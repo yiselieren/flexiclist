@@ -9,26 +9,26 @@ Use "Edit" icon in right of a checklist name in order to edit it
 Use "Menu" -> "Create new checklist" and specify name (this is only a filename, title you can specify in a checklist itself). The empty template for a checklist will be created. Just edit it using edit button
 
 ## Checklists import
-You can prepare file in advance with you checklist and then download it on your device and import to the application. Use "Menu" -> "Import checklist from file" for import checklist from the file. The file format must be:
-```
-***** Title ****
-  Topic 1
-Item 1
-Item 2
-...
-Item n
+Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from file** and select it.
 
-  Topic 2
-Item 1
-Item 2
-...
-Item n
+```markdown
+# Example Checklist
+
+## Engine Settings
+
+- Mixture - Lean
+- RPM 1000 - Set
+
+## Paperwork
+
+- Logbook - Update
 ```
 
-Note that checklist may be imported from an URL as well ("Menu" -> "Import checklist from URL")
+Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bullet for each item. The first ` - ` in an item separates its description and action. An item with only a description can omit the action.
 
 ## Checklist export
-If you edited your checklist and wish to save oit to the future it may be exported to any file using "Menu" -> "Export checklist to file".
+
+Choose **Export checklist to file** in the app menu, select a checklist, and choose where to save the `.md` file. You can open, edit, and export checklists already saved in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
 
 ## Thanks to:
 

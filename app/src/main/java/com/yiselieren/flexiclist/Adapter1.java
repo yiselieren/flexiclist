@@ -57,7 +57,7 @@ public class Adapter1 extends BaseAdapter {
 
         TextView tv = (TextView) v.findViewById(R.id.cl_text);
         //tv.setText(list.get(position));
-        tv.setText(titles.get(list.get(position)));
+        tv.setText(titles.get(names.get(position)));
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_fontsize));
         tv.setTextColor(cntx.getResources().getColor(R.color.main_cl_fg));
@@ -85,7 +85,6 @@ public class Adapter1 extends BaseAdapter {
         ImageButton rb = (ImageButton) v.findViewById(R.id.cl_remove);
         rb.setOnClickListener(new View.OnClickListener() {
                                   public void onClick(View v) {
-                                      //Utils.Debug("REMOVE");
                                       AlertDialog.Builder b = new AlertDialog.Builder(cntx);
                                       b.setTitle(cntx.getResources().getString(R.string.remove_cl));
                                       b.setMessage(
@@ -117,7 +116,6 @@ public class Adapter1 extends BaseAdapter {
             public void onClick(View v) {
                 Intent intent = new Intent(cntx, Editor.class);
                 intent.putExtra("filename", names.get(position));
-                intent.putExtra("title", titles.get(list.get(position)));
                 ((Activity)cntx).startActivityForResult(intent, MainActivity.EDIT_FILE);
             }
         });

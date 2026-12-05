@@ -1,256 +1,280 @@
 package com.yiselieren.flexiclist;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
-import android.content.Context;
 import android.text.InputType;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
-    public static Context GlobalContext = null;
-    public static final int FILE_SELECT_CODE = 56;
-    public static final int EDIT_FILE = 57;
+    private static final String TAG = "FlexiCList";
+    private static final int IMPORT_FILE = 56;
+    static final int EDIT_FILE = 57;
+    private static final int EXPORT_FILE = 58;
+    private static final String EXPORT_NAME = "exportName";
+    private static final String MARKDOWN_MIME_TYPE = "text/markdown";
+
     private ListView lv;
-    private TextView tv;
+    private String pendingExportName;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        GlobalContext = this;
-        Utils.Debug("****  onCreate: " + savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingExportName = savedInstanceState.getString(EXPORT_NAME);
+        }
 
         setContentView(R.layout.activity_main);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+        Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
-        lv = (ListView) findViewById(R.id.main_lv);
-        tv = (TextView) findViewById(R.id.main_tv);
+        lv = findViewById(R.id.main_lv);
+        lv.setBackgroundColor(getResources().getColor(R.color.main_cl_bg));
+        TextView emptyView = findViewById(R.id.main_tv);
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setText(R.string.no_checklist);
+        emptyView.setBackgroundColor(getResources().getColor(R.color.main_no_cl_bg));
+        emptyView.setTextColor(getResources().getColor(R.color.main_no_cl_fg));
+        emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
+        lv.setEmptyView(emptyView);
 
         File dir = getFilesDir();
-        File[] subFiles = dir.listFiles();
-
-        // If empty - add predefined file // TODO: Remove that
-        if (subFiles.length < 1) {
-            Utils.importInternal(this, R.raw.c172_hebrew, dir, "c172_hebrew.txt");
-            subFiles = dir.listFiles();
+        File bundledChecklist = new File(dir, "c172_hebrew.md");
+        Map<File, String> checklists = Utils.checklistTitles(dir);
+        if (checklists.isEmpty() && !bundledChecklist.exists()) {
+            try {
+                Utils.copyResource(this, R.raw.c172_hebrew, bundledChecklist);
+                checklists = Utils.checklistTitles(dir);
+            } catch (IOException e) {
+                showFileError(R.string.checklist_save_error, e);
+            }
         }
+        showChecklists(checklists);
+    }
 
-        if (subFiles.length > 0)
-            refreshList();
-        else {
-            // No checklist found
-            ((ViewGroup) lv.getParent()).removeView(lv);
-            tv.setGravity(Gravity.CENTER);
-            tv.setText(getResources().getString(R.string.no_checklist));
-            tv.setBackgroundColor(getResources().getColor(R.color.main_no_cl_bg));
-            tv.setTextColor(getResources().getColor(R.color.main_no_cl_fg));
-            tv.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
-        }
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putString(EXPORT_NAME, pendingExportName);
+        super.onSaveInstanceState(outState);
     }
 
     private void refreshList() {
-        File dir = getFilesDir();
-        File[] subFiles = dir.listFiles();
+        showChecklists(Utils.checklistTitles(getFilesDir()));
+    }
 
-        // Checklists found
-        ArrayList<String> clists = new ArrayList<String>();
-        ArrayList<String> origs = new ArrayList<String>();
-        HashMap<String, String> titles = new HashMap<String, String>();
+    private void showChecklists(Map<File, String> checklists) {
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> stems = new ArrayList<>();
+        HashMap<String, String> titles = new HashMap<>();
 
-        for (int i = 0; i < subFiles.length; i++) {
-            String name = subFiles[i].getName();
-            origs.add(name);
-            int pos = name.lastIndexOf(".");
-            if (pos > 0) {
-                name = name.substring(0, pos);
-            }
-            clists.add(name);
-            titles.put(name, Utils.getTitle(dir, origs.get(origs.size() - 1), name));
-            //Utils.Debug("TITLES[" + name + "] = \"" + Utils.getTitle(dir, origs.get(origs.size() - 1), name) + "\"");
+        for (Map.Entry<File, String> checklist : checklists.entrySet()) {
+            File file = checklist.getKey();
+            names.add(file.getName());
+            stems.add(Utils.fileStem(file.getName()));
+            titles.put(file.getName(), checklist.getValue());
         }
 
-        Adapter1 ad = new Adapter1(this, clists, origs, titles);
-        lv.setAdapter(ad);
-        lv.setBackgroundColor(getResources().getColor(R.color.main_cl_bg));
+        lv.setAdapter(new Adapter1(this, stems, names, titles));
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar if it is present.
         getMenuInflater().inflate(R.menu.menu_main, menu);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
         int id = item.getItemId();
-
         if (id == R.id.action_settings) {
-            // ************
-            // *** Settings
-            // ************
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(getResources().getString(R.string.nothing_to_set_title));
-            b.setMessage(getResources().getString(R.string.nothing_to_set_text));
-            b.setPositiveButton(getResources().getString(R.string.ok),
-                    new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int whichButton) {
-                        }
-                    });
-            b.show();
-            return true;
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.nothing_to_set_title)
+                    .setMessage(R.string.nothing_to_set_text)
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
         } else if (id == R.id.action_create) {
-            //  **************
-            //  *** Create new
-            //  **************
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-
-            final Context cntx = this;
-            final EditText input = new EditText(this);
-            input.setInputType(InputType.TYPE_CLASS_TEXT);
-            builder.setView(input);
-            builder.setTitle(R.string.create_new_title);
-            builder.setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    final File dir = getFilesDir();
-                    final File[] subFiles = dir.listFiles();
-                    final String new_file = input.getText().toString();
-                    ArrayList<String> names = new ArrayList<String>();
-                    for (int i = 0; i < subFiles.length; i++)
-                        names.add(subFiles[i].getName());
-                    if (names.contains(new_file)) {
-                        AlertDialog.Builder b = new AlertDialog.Builder(cntx);
-                        b.setTitle(getResources().getString(R.string.already_exists_title));
-                        b.setMessage(getResources().getString(R.string.already_exists_text));
-                        b.setPositiveButton(getResources().getString(R.string.ok),
-                                new DialogInterface.OnClickListener() {
-                                    public void onClick(DialogInterface dialog, int whichButton) {
-                                    }
-                                });
-                        b.show();
-                    } else {
-                        Utils.importInternal(cntx, R.raw.template, dir, new_file);
-                        Intent intent = new Intent(cntx, Editor.class);
-                        intent.putExtra("filename", new_file);
-                        intent.putExtra("title", Utils.getTitle(dir, new_file, new_file));
-                        startActivityForResult(intent, EDIT_FILE);
-                    }
-                }
-            });
-            builder.setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    dialog.cancel();
-                }
-            });
-
-            builder.show();
-            return true;
+            createChecklist();
         } else if (id == R.id.action_import_url) {
-            // *******************
-            // *** Import from URL
-            // *******************
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(getResources().getString(R.string.not_implemented_title));
-            b.setMessage(R.string.not_implemented_url);
-            b.setPositiveButton(R.string.ok,
-                    new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int whichButton) {
-                            ;
-                        }
-                    });
-            b.show();
-            return true;
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.not_implemented_title)
+                    .setMessage(R.string.not_implemented_url)
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
         } else if (id == R.id.action_import_file) {
-            // ********************
-            // *** Import from file
-            // ********************
             importFromFile();
-            return true;
         } else if (id == R.id.action_export_file) {
-            // ******************
-            // *** Export to file
-            // ******************
             exportToFile();
-            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
+        return true;
+    }
 
-        return super.onOptionsItemSelected(item);
+    private void createChecklist() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.create_new_title)
+                .setView(input)
+                .setPositiveButton(R.string.ok, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty() || name.equals(".") || name.equals("..")
+                            || name.equalsIgnoreCase(".md") || name.indexOf('/') >= 0
+                            || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0) {
+                        input.setError(getString(R.string.invalid_checklist_name));
+                        return;
+                    }
+
+                    File file = new File(getFilesDir(), Utils.markdownFileName(name));
+                    if (file.exists() || new File(getFilesDir(), name).exists()) {
+                        input.setError(getString(R.string.already_exists_text));
+                        return;
+                    }
+
+                    try {
+                        Utils.copyResource(this, R.raw.template, file);
+                        Intent intent = new Intent(this, Editor.class);
+                        intent.putExtra("filename", file.getName());
+                        dialog.dismiss();
+                        startActivityForResult(intent, EDIT_FILE);
+                    } catch (IOException e) {
+                        showFileError(R.string.checklist_save_error, e);
+                    }
+                }));
+        dialog.show();
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        switch (requestCode) {
-            case FILE_SELECT_CODE:
-                if (resultCode == RESULT_OK) {
-                    // Get the Uri of the selected file
-                    if (data == null || data.getData() == null) break;
-                    Uri uri = data.getData();
+        super.onActivityResult(requestCode, resultCode, data);
+        Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        if (requestCode == EDIT_FILE) {
+            refreshList();
+        } else if (requestCode == IMPORT_FILE && uri != null) {
+            importChecklist(uri);
+        } else if (requestCode == EXPORT_FILE) {
+            String source = pendingExportName;
+            pendingExportName = null;
+            if (uri != null && source != null) {
+                writeExport(source, uri);
+            }
+        }
+    }
 
-                    String oname = Utils.getDisplayName(this, uri);
-                    int pos = oname.lastIndexOf(".");
-                    if (pos > 0) {
-                        oname = oname.substring(0, pos);
-                    }
-                    Utils.importExternal(this, uri, getFilesDir(), oname);
-                    refreshList();
+    private void importFromFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*");
+        try {
+            startActivityForResult(intent, IMPORT_FILE);
+        } catch (ActivityNotFoundException e) {
+            showFileError(R.string.document_picker_unavailable, e);
+        }
+    }
+
+    private void importChecklist(Uri uri) {
+        try {
+            Checklist checklist;
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) {
+                    throw new IOException("Document provider did not open the file");
                 }
-                break;
-            case EDIT_FILE:
-                refreshList();
-                break;
+                try (BufferedReader reader = Utils.utf8Reader(input)) {
+                    checklist = Checklist.readMarkdown(reader);
+                }
+            }
+            File destination = Utils.uniqueImportFile(getFilesDir(), Utils.getDisplayName(this, uri));
+            Utils.saveChecklist(destination, checklist);
+            refreshList();
+        } catch (Checklist.FormatException e) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.checklist_import_error)
+                    .setMessage(getString(R.string.checklist_format_error, e.lineNumber))
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
+        } catch (IOException | SecurityException e) {
+            showFileError(R.string.checklist_import_error, e);
         }
     }
 
     private void exportToFile() {
-        AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle(getResources().getString(R.string.not_implemented_title));
-        b.setMessage(R.string.not_implemented_export);
-        b.setPositiveButton(R.string.ok,
-                new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface dialog, int whichButton) {
-                        ;
-                    }
-                });
-        b.show();
+        Map<File, String> checklists = Utils.checklistTitles(getFilesDir());
+        if (checklists.isEmpty()) {
+            Toast.makeText(this, R.string.no_checklist, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        File[] files = checklists.keySet().toArray(new File[0]);
+        String[] labels = new String[files.length];
+        for (int i = 0; i < files.length; i++) {
+            labels[i] = getString(R.string.checklist_export_choice,
+                    checklists.get(files[i]), files[i].getName());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.checklist_choose_export)
+                .setItems(labels, (dialog, which) -> chooseExportDestination(files[which]))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
-    private void importFromFile() {
-        Intent getContentIntent = FileUtils.createGetContentIntent();
-        Intent intent = Intent.createChooser(getContentIntent, "Select a file");
+    private void chooseExportDestination(File source) {
+        pendingExportName = source.getName();
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(MARKDOWN_MIME_TYPE)
+                .putExtra(Intent.EXTRA_TITLE,
+                        Utils.markdownFileName(Utils.fileStem(pendingExportName)));
         try {
-            startActivityForResult(intent, FILE_SELECT_CODE);
-        } catch(
-                android.content.ActivityNotFoundException e)
-        {
-            Toast.makeText(this, "Please install some File Manager.",
-                    Toast.LENGTH_SHORT).show();
+            startActivityForResult(intent, EXPORT_FILE);
+        } catch (ActivityNotFoundException e) {
+            pendingExportName = null;
+            showFileError(R.string.document_picker_unavailable, e);
         }
+    }
+
+    private void writeExport(String source, Uri destination) {
+        try {
+            Checklist checklist = Utils.readChecklist(new File(getFilesDir(), source));
+            try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
+                if (output == null) {
+                    throw new IOException("Document provider did not open the destination");
+                }
+                Utils.writeMarkdown(output, checklist);
+            }
+            Toast.makeText(this, R.string.checklist_export_success, Toast.LENGTH_SHORT).show();
+        } catch (IOException | SecurityException e) {
+            showFileError(R.string.checklist_export_error, e);
+        }
+    }
+
+    private void showFileError(int message, Exception error) {
+        Log.e(TAG, getString(message), error);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 }

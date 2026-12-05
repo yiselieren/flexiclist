@@ -1,7 +1,5 @@
 package com.yiselieren.flexiclist;
 
-import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -11,77 +9,60 @@ import android.widget.BaseAdapter;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
 
 public class Adapter2 extends BaseAdapter {
-    final ArrayList<String> prakim;
-    final HashMap<String, Boolean> checked;
-    final HashMap<String, ArrayList<String>> tohen;
-    final Context cntx;
+    private final Items activity;
+    private final List<Checklist.Topic> topics;
+    private final boolean[] checked;
 
-    public Adapter2(Context context,
-                    ArrayList<String> p,
-                    HashMap<String, ArrayList<String>> t,
-                    HashMap<String, Boolean> c)
-    {
-        this.cntx = context;
-        this.prakim = p;
-        this.checked = c;
-        this.tohen = t;
-    }
-
-    public int getCount() {
-        return prakim.size();
-    }
-
-    public Object getItem(int pos) {
-        return prakim.get(pos);
-    }
-
-    public long getItemId(int position) {
-        return 0;
+    Adapter2(Items activity, List<Checklist.Topic> topics, boolean[] checked) {
+        this.activity = activity;
+        this.topics = topics;
+        this.checked = checked;
     }
 
     @Override
-    public View getView(final int position, View convertView, ViewGroup parent) {
-        View v = convertView;
-        if (v == null) {
-            LayoutInflater inflater = (LayoutInflater) cntx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-            v = inflater.inflate(R.layout.topics_view_layout, null);
+    public int getCount() {
+        return topics.size();
+    }
+
+    @Override
+    public Checklist.Topic getItem(int position) {
+        return topics.get(position);
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return position;
+    }
+
+    @Override
+    public View getView(int position, View convertView, ViewGroup parent) {
+        View view = convertView;
+        if (view == null) {
+            view = LayoutInflater.from(activity).inflate(R.layout.topics_view_layout, parent, false);
         }
 
-        TextView tv = (TextView) v.findViewById(R.id.items_txt);
-        tv.setText(prakim.get(position));
-        tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(cntx.getResources().getDimension(R.dimen.items_fontsize));
-        tv.setTextColor(cntx.getResources().getColor(R.color.items_fg));
+        Checklist.Topic topic = getItem(position);
+        TextView title = view.findViewById(R.id.items_txt);
+        title.setText(topic.name);
+        title.setGravity(Gravity.CENTER);
+        title.setTextSize(activity.getResources().getDimension(R.dimen.items_fontsize));
+        title.setTextColor(activity.getResources().getColor(R.color.items_fg));
+        title.setBackgroundColor(activity.getResources().getColor(
+                checked[position] ? R.color.items_checked_bg : R.color.items_unchecked_bg));
 
-        //boolean chk = true;
-        //for (int j = 0; j < tohen.get(prakim.get(position)).size(); j++) {
-        //    if (!checked.get(prakim.get(j))) {
-        //        chk = false;
-        //        break;
-        //    }
-        //}
-        boolean chk = checked.get(prakim.get(position));
-        if (chk)
-            tv.setBackgroundColor(cntx.getResources().getColor(R.color.items_checked_bg));
-        else
-            tv.setBackgroundColor(cntx.getResources().getColor(R.color.items_unchecked_bg));
-        tv.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Intent intent = new Intent(cntx, Item.class);
-                intent.putExtra("items_list", tohen.get(prakim.get(position)));
-                intent.putExtra("perek", prakim.get(position));
-                ((Activity)cntx).startActivityForResult(intent, 1);
+        title.setOnClickListener(ignored -> {
+            ArrayList<String> items = new ArrayList<>();
+            for (Checklist.Entry item : topic.items) {
+                items.add(item.text());
             }
+            Intent intent = new Intent(activity, Item.class);
+            intent.putStringArrayListExtra("items_list", items);
+            intent.putExtra(Items.TOPIC_INDEX, position);
+            activity.startActivityForResult(intent, Items.RUN_TOPIC);
         });
-        return v;
+        return view;
     }
-
-    public void setChecked(String p, boolean c)
-    {
-        checked.put(p, c);
-    }
-
 }
