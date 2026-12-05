@@ -1,6 +1,5 @@
 package com.yiselieren.flexiclist;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -13,6 +12,8 @@ import android.widget.BaseAdapter;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.PopupMenu;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,10 +22,10 @@ public class Adapter1 extends BaseAdapter {
 
     final ArrayList<String> list;
     final ArrayList<String> names;
-    final Context cntx;
+    final MainActivity cntx;
     final HashMap<String, String> titles;
 
-    public Adapter1(Context context,
+    public Adapter1(MainActivity context,
                     ArrayList<String> items,
                     ArrayList<String> names,
                     HashMap<String, String> t)
@@ -55,29 +56,31 @@ public class Adapter1 extends BaseAdapter {
             v = inflater.inflate(R.layout.cl_view_layout, null);
         }
 
+        String filename = names.get(position);
+        String title = titles.get(filename);
+
         TextView tv = (TextView) v.findViewById(R.id.cl_text);
-        //tv.setText(list.get(position));
-        tv.setText(titles.get(names.get(position)));
+        tv.setText(title);
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_fontsize));
         tv.setTextColor(cntx.getResources().getColor(R.color.main_cl_fg));
         tv.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Intent intent = new Intent(cntx, Items.class);
-                intent.putExtra("filename", names.get(position));
+                intent.putExtra("filename", filename);
                 cntx.startActivity(intent);
             }
         });
 
         TextView tv1 = (TextView) v.findViewById(R.id.cl_note);
-        tv1.setText(names.get(position));
+        tv1.setText(filename);
         tv1.setGravity(Gravity.RIGHT);
         tv1.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_notesize));
         tv1.setTextColor(cntx.getResources().getColor(R.color.main_cl_note_fg));
         tv1.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Intent intent = new Intent(cntx, Items.class);
-                intent.putExtra("filename", names.get(position));
+                intent.putExtra("filename", filename);
                 cntx.startActivity(intent);
             }
         });
@@ -115,9 +118,28 @@ public class Adapter1 extends BaseAdapter {
         eb.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Intent intent = new Intent(cntx, Editor.class);
-                intent.putExtra("filename", names.get(position));
-                ((Activity)cntx).startActivityForResult(intent, MainActivity.EDIT_FILE);
+                intent.putExtra("filename", filename);
+                cntx.startActivityForResult(intent, MainActivity.EDIT_FILE);
             }
+        });
+
+        View more = v.findViewById(R.id.cl_more);
+        more.setContentDescription(cntx.getString(R.string.checklist_options, title));
+        more.setOnClickListener(anchor -> {
+            PopupMenu menu = new PopupMenu(cntx, anchor, Gravity.END);
+            menu.inflate(R.menu.menu_checklist);
+            menu.setOnMenuItemClickListener(item -> {
+                if (item.getItemId() == R.id.action_save_markdown) {
+                    cntx.saveAsMarkdown(filename);
+                    return true;
+                }
+                if (item.getItemId() == R.id.action_share_markdown) {
+                    cntx.shareMarkdown(filename);
+                    return true;
+                }
+                return false;
+            });
+            menu.show();
         });
         return v;
     }

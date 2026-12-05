@@ -2,6 +2,7 @@ package com.yiselieren.flexiclist;
 
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,9 +18,11 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.FileProvider;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -34,6 +37,10 @@ public class MainActivity extends AppCompatActivity {
     private static final int EXPORT_FILE = 58;
     private static final String EXPORT_NAME = "exportName";
     private static final String MARKDOWN_MIME_TYPE = "text/markdown";
+    private static final String[] IMPORT_MIME_TYPES = {
+            MARKDOWN_MIME_TYPE, "text/x-markdown", "application/x-markdown",
+            "text/plain", "application/octet-stream"
+    };
 
     private ListView lv;
     private String pendingExportName;
@@ -123,8 +130,6 @@ public class MainActivity extends AppCompatActivity {
                     .show();
         } else if (id == R.id.action_import_file) {
             importFromFile();
-        } else if (id == R.id.action_export_file) {
-            exportToFile();
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -190,7 +195,8 @@ public class MainActivity extends AppCompatActivity {
     private void importFromFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*");
+                .setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, IMPORT_MIME_TYPES);
         try {
             startActivityForResult(intent, IMPORT_FILE);
         } catch (ActivityNotFoundException e) {
@@ -223,39 +229,54 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void exportToFile() {
-        Map<File, String> checklists = Utils.checklistTitles(getFilesDir());
-        if (checklists.isEmpty()) {
-            Toast.makeText(this, R.string.no_checklist, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        File[] files = checklists.keySet().toArray(new File[0]);
-        String[] labels = new String[files.length];
-        for (int i = 0; i < files.length; i++) {
-            labels[i] = getString(R.string.checklist_export_choice,
-                    checklists.get(files[i]), files[i].getName());
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.checklist_choose_export)
-                .setItems(labels, (dialog, which) -> chooseExportDestination(files[which]))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void chooseExportDestination(File source) {
-        pendingExportName = source.getName();
+    void saveAsMarkdown(String filename) {
+        pendingExportName = filename;
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(MARKDOWN_MIME_TYPE)
-                .putExtra(Intent.EXTRA_TITLE,
-                        Utils.markdownFileName(Utils.fileStem(pendingExportName)));
+                .putExtra(Intent.EXTRA_TITLE, markdownExportName(filename));
         try {
             startActivityForResult(intent, EXPORT_FILE);
         } catch (ActivityNotFoundException e) {
             pendingExportName = null;
             showFileError(R.string.document_picker_unavailable, e);
         }
+    }
+
+    void shareMarkdown(String filename) {
+        File attachment = null;
+        try {
+            Checklist checklist = Utils.readChecklist(new File(getFilesDir(), filename));
+            File directory = new File(getCacheDir(), "shared-checklists");
+            if (!directory.isDirectory() && !directory.mkdirs()) {
+                throw new IOException("Unable to create the checklist sharing directory");
+            }
+
+            attachment = File.createTempFile("checklist-", ".md", directory);
+            try (OutputStream output = new FileOutputStream(attachment)) {
+                Utils.writeMarkdown(output, checklist);
+            }
+
+            String displayName = markdownExportName(filename);
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".checklistshare",
+                    attachment, displayName);
+            Intent share = new Intent(Intent.ACTION_SEND)
+                    .setType(MARKDOWN_MIME_TYPE)
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            share.setClipData(ClipData.newRawUri(displayName, uri));
+            startActivity(Intent.createChooser(share, null));
+        } catch (IOException | ActivityNotFoundException | IllegalArgumentException
+                 | SecurityException e) {
+            if (attachment != null) {
+                attachment.delete();
+            }
+            showFileError(R.string.checklist_share_error, e);
+        }
+    }
+
+    private static String markdownExportName(String filename) {
+        return Utils.markdownFileName(Utils.fileStem(filename));
     }
 
     private void writeExport(String source, Uri destination) {

@@ -9,7 +9,7 @@ Use "Edit" icon in right of a checklist name in order to edit it
 Use "Menu" -> "Create new checklist" and specify name (this is only a filename, title you can specify in a checklist itself). The empty template for a checklist will be created. Just edit it using edit button
 
 ## Checklists import
-Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from file** and select it.
+Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import Markdown** and select it in Android’s file picker.
 
 ```markdown
 # Example Checklist
@@ -26,9 +26,11 @@ Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **
 
 Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bullet for each item. The first ` - ` in an item separates its description and action. An item with only a description can omit the action.
 
-## Checklist export
+## Save or share a checklist
 
-Choose **Export checklist to file** in the app menu, select a checklist, and choose where to save the `.md` file. You can open, edit, and export checklists already saved in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
+Open the **⋮** menu beside a checklist. Choose **Save as Markdown** to pick where to save the `.md` file, or **Share Markdown** to send the file to another app.
+
+You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
 
 ## Thanks to:
 

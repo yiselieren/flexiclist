@@ -24,5 +24,15 @@
         <activity android:name=".Items" android:exported="false" />
         <activity android:name=".Item" android:exported="false" />
 
+        <provider
+            android:name=".ChecklistShareProvider"
+            android:authorities="${applicationId}.checklistshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/checklist_share_paths" />
+        </provider>
+
     </application>
 </manifest>

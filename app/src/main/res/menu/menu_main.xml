@@ -8,13 +8,8 @@
         android:title="@string/action_settings"
         app:showAsAction="never" />
     <item
-        android:id="@+id/action_export_file"
-        android:orderInCategory="100"
-        android:title="@string/action_export_file"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/action_import_file"
-        android:orderInCategory="100"
+        android:orderInCategory="10"
         android:title="@string/action_import_file"
         app:showAsAction="never" />
 
