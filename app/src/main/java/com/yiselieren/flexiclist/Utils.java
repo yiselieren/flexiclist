@@ -1,7 +1,9 @@
 package com.yiselieren.flexiclist;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.util.Log;
 
 import java.io.BufferedReader;
@@ -62,79 +64,33 @@ public class Utils {
         }
     }
 
-    public static void importExternal(Context cntx, Uri uri, File dir, String oname)
-    {
-        BufferedReader br = null;
-        BufferedWriter bw = null;
-        boolean abort = false;
-
-        //Utils.Debug("importExternal :");
-        //Utils.Debug("     Authority: " + uri.getAuthority());
-        //Utils.Debug("     Fragment: " + uri.getFragment());
-        //Utils.Debug("     Port: " + uri.getPort());
-        //Utils.Debug("     Query: " + uri.getQuery());
-        //Utils.Debug("     Scheme: " + uri.getScheme());
-        //Utils.Debug("     Host: " + uri.getHost());
-        //Utils.Debug("     Segments: " + uri.getPathSegments().toString());
-
-        // Input
-        String iname = uri.getPath();
-        Utils.Debug("1: importExternal('" + iname + "', " + dir + "', '" + oname + "')");
-        try {
-            br = new BufferedReader(new FileReader(new File(iname)));
-        } catch (IOException e) {
-            abort = true;
-        }
-        if (abort) {
-            abort = false;
-            iname = uri.getLastPathSegment();
-            Utils.Debug("2: importExternal('" + iname + "', " + dir + "', '" + oname + "')");
-            try {
-                br = new BufferedReader(new FileReader(new File(iname)));
-            } catch (IOException e) {
-                abort = true;
+    public static String getDisplayName(Context context, Uri uri) {
+        try (Cursor cursor = context.getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.trim().isEmpty()) return name;
             }
+        } catch (Exception ignored) {
         }
-        if (abort) {
-            abort = false;
-            iname = FileUtils.getPath(cntx, uri);
-            Utils.Debug("3: importExternal('" + iname + "', " + dir + "', '" + oname + "')");
-            try {
-                br = new BufferedReader(new FileReader(new File(iname)));
-            } catch (IOException e) {
-                abort = true;
+        String name = uri.getLastPathSegment();
+        if (name == null) return "checklist.txt";
+        int separator = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        return separator >= 0 ? name.substring(separator + 1) : name;
+    }
+
+    public static void importExternal(Context context, Uri uri, File dir, String oname) {
+        File destination = new File(dir, oname);
+        try (InputStream input = context.getContentResolver().openInputStream(uri);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(input, "UTF-8"));
+             BufferedWriter writer = new BufferedWriter(new FileWriter(destination))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                writer.write(line);
+                writer.newLine();
             }
-        }
-        if (abort) {
-            Utils.Debug("importExternal - can't open");
-            return;
-        }
-
-        // Output
-        try {
-            bw = new BufferedWriter(new FileWriter(new File(dir, oname)));
-        } catch (IOException e) {
-            abort = true;
-        }
-        if (abort)
-            return;
-
-        // Copy
-        try {
-            String readLine;
-            while ((readLine = br.readLine()) != null) {
-                readLine += "\n";
-                bw.write(readLine, 0, readLine.length());
-            }
-        } catch (IOException e) {
-        }
-
-        try {
-            if (br != null)
-                br.close();
-            if (bw != null)
-                bw.close();
-        } catch (IOException e) {
+        } catch (IOException | NullPointerException e) {
+            Log.e("Flexiclist", "Unable to import selected checklist", e);
         }
     }
 

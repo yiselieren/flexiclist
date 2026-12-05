@@ -1,16 +1,12 @@
 package com.yiselieren.flexiclist;
 
-import android.Manifest;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.content.ContextCompat;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.Toolbar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.content.Context;
 import android.text.InputType;
 import android.view.Gravity;
@@ -36,30 +32,8 @@ public class MainActivity extends AppCompatActivity {
     public static Context GlobalContext = null;
     public static final int FILE_SELECT_CODE = 56;
     public static final int EDIT_FILE = 57;
-    public static final int READ_REQUEST = 58;
-    public static final int WRITE_REQUEST = 59;
     private ListView lv;
     private TextView tv;
-
-    private boolean askForRead() {
-        int perm = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE);
-        return perm == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void reqRead() {
-        ActivityCompat.requestPermissions(this,
-                new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, READ_REQUEST);
-    }
-
-    private boolean askForWrite() {
-        int perm = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        return perm == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void reqWrite() {
-        ActivityCompat.requestPermissions(this,
-                new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, WRITE_REQUEST);
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -217,25 +191,13 @@ public class MainActivity extends AppCompatActivity {
             // ********************
             // *** Import from file
             // ********************
-            if (askForRead()) {
-                Utils.Debug("READ granted");
-                importFromFile();
-            } else {
-                Utils.Debug("Ask for READ");
-                reqRead();
-            }
+            importFromFile();
             return true;
         } else if (id == R.id.action_export_file) {
             // ******************
             // *** Export to file
             // ******************
-            if (askForWrite()) {
-                Utils.Debug("WRITE granted");
-                exportToFile();
-            } else {
-                Utils.Debug("Ask for WRITE");
-                reqWrite();
-            }
+            exportToFile();
             return true;
         }
 
@@ -248,10 +210,10 @@ public class MainActivity extends AppCompatActivity {
             case FILE_SELECT_CODE:
                 if (resultCode == RESULT_OK) {
                     // Get the Uri of the selected file
+                    if (data == null || data.getData() == null) break;
                     Uri uri = data.getData();
 
-                    String path = uri.getLastPathSegment();
-                    String oname = path.substring(path.lastIndexOf("/") + 1);
+                    String oname = Utils.getDisplayName(this, uri);
                     int pos = oname.lastIndexOf(".");
                     if (pos > 0) {
                         oname = oname.substring(0, pos);
@@ -263,34 +225,6 @@ public class MainActivity extends AppCompatActivity {
             case EDIT_FILE:
                 refreshList();
                 break;
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode,
-                                           String permissions[], int[] grantResults) {
-        Utils.Debug("**** onRequestPermissionsResult(" + requestCode + "," + permissions + "," + grantResults);
-        switch (requestCode) {
-            case READ_REQUEST:
-                if (grantResults != null && grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    Utils.Debug("READ granted (1)");
-                    importFromFile();
-                } else {
-                    Utils.Debug("READ denied (1)");
-                }
-                return;
-
-            case WRITE_REQUEST:
-                if (grantResults != null && grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    Utils.Debug("WRITE granted (1)");
-                    exportToFile();
-
-                } else {
-                    Utils.Debug("WRITE denied (1)");
-                }
-                return;
         }
     }
 

@@ -18,7 +18,7 @@ package com.yiselieren.flexiclist;
 
 import android.content.Context;
 import android.os.FileObserver;
-import android.support.v4.content.AsyncTaskLoader;
+import androidx.loader.content.AsyncTaskLoader;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
