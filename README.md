@@ -9,7 +9,9 @@ Use "Edit" icon in right of a checklist name in order to edit it
 Use "Menu" -> "Create new checklist" and specify name (this is only a filename, title you can specify in a checklist itself). The empty template for a checklist will be created. Just edit it using edit button
 
 ## Checklists import
-Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import Markdown** and select it in Android’s file picker.
+Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker.
+
+If the file is online, choose **Import checklist from url** and paste its direct HTTP or HTTPS link. On GitHub, use the **Raw** link to the file. URL imports support files up to 1 MiB. Open **Help** in the app menu to see a Markdown example.
 
 ```markdown
 # Example Checklist
@@ -24,13 +26,17 @@ Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **
 - Logbook - Update
 ```
 
-Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bullet for each item. The first ` - ` in an item separates its description and action. An item with only a description can omit the action.
+Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bullet for each item. The first ` - ` in an item separates its description and action. An item with only a description can omit the action. The app displays the action on a separate line.
 
 ## Save or share a checklist
 
 Open the **⋮** menu beside a checklist. Choose **Save as Markdown** to pick where to save the `.md` file, or **Share Markdown** to send the file to another app.
 
 You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
+
+## Item appearance
+
+Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter colors as hex values such as `#404080` and use the preview before saving.
 
 ## Thanks to:
 

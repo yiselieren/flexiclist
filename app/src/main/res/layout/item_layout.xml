@@ -54,7 +54,7 @@
         android:layout_marginTop="2.7dp"
         android:layout_weight="1"
         android:background="@color/item_bg"
-        android:inputType="textMultiLine"
+        android:singleLine="false"
         android:textStyle="bold"
         android:textSize="@dimen/item_fontsize"
         android:text="ITEM"

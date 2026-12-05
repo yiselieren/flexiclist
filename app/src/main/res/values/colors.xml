@@ -20,6 +20,7 @@
 
     <color name="item_bg">#404080</color>
     <color name="item_fg">#FFFFFF</color>
+    <color name="item_action_fg">#00FFFF</color>
     <color name="item_back_bg">#D04040</color>
     <color name="item_back_fg">#D0D040</color>
     <color name="item_number_bg">#FFFFFF</color>

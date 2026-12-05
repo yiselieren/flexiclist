@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 
@@ -17,6 +16,7 @@ public class Item extends Activity {
     int                  topicIndex;
     boolean[]            checked;
     int                  index;
+    private ItemAppearance appearance;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +56,8 @@ public class Item extends Activity {
             public void onClick(View v) { back(); }});
         number = (AutoResizeTextView) findViewById(R.id.item_number);
         item = (AutoResizeTextView) findViewById(R.id.item_txt);
+        appearance = ItemAppearance.load(this);
+        appearance.applyTo(item);
         if (savedInstanceState == null) {
             index = 1;
             checked = new boolean[list.size()];
@@ -64,8 +66,7 @@ public class Item extends Activity {
             index = savedInstanceState.getInt("index");
             checked = savedInstanceState.getBooleanArray("checked");
         }
-        item.setText(list.get(index - 1));
-        number.setText(index + "/" + list.size());
+        showCurrentItem();
 
         item.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -82,8 +83,7 @@ public class Item extends Activity {
         else
         {
             index -= 1;
-            number.setText(index + "/" + list.size());
-            item.setText(list.get(index-1));
+            showCurrentItem();
         }
     }
     public void next()
@@ -93,9 +93,13 @@ public class Item extends Activity {
         else
         {
             index += 1;
-            number.setText(index + "/" + list.size());
-            item.setText(list.get(index-1));
+            showCurrentItem();
         }
+    }
+
+    private void showCurrentItem() {
+        number.setText(index + "/" + list.size());
+        item.setText(appearance.formatEntry(new Checklist.Entry(list.get(index - 1))));
     }
 
     @Override

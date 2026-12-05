@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Checklist URLs are supplied by the user and can point to any host. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

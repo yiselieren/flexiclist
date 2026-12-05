@@ -4,6 +4,7 @@ import android.content.Context;
 import android.text.Layout.Alignment;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.TextView;
@@ -136,6 +137,7 @@ public class AutoResizeTextView extends androidx.appcompat.widget.AppCompatTextV
      */
     public void setMaxTextSize(float maxTextSize) {
         mMaxTextSize = maxTextSize;
+        mNeedsResize = true;
         requestLayout();
         invalidate();
     }
@@ -154,6 +156,7 @@ public class AutoResizeTextView extends androidx.appcompat.widget.AppCompatTextV
      */
     public void setMinTextSize(float minTextSize) {
         mMinTextSize = minTextSize;
+        mNeedsResize = true;
         requestLayout();
         invalidate();
     }
@@ -276,10 +279,11 @@ public class AutoResizeTextView extends androidx.appcompat.widget.AppCompatTextV
                     float ellipseWidth = paintCopy.measureText(mEllipsis);
 
                     // Trim characters off until we have enough room to draw the ellipsis
-                    while(width < lineWidth + ellipseWidth) {
-                        lineWidth = paintCopy.measureText(text.subSequence(start, --end + 1).toString());
+                    while (end > start && width < lineWidth + ellipseWidth) {
+                        end--;
+                        lineWidth = paintCopy.measureText(text.subSequence(start, end).toString());
                     }
-                    setText(text.subSequence(0, end) + mEllipsis);
+                    setText(TextUtils.concat(text.subSequence(0, end), mEllipsis));
                 }
             }
         }

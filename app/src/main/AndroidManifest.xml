@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@drawable/icon"
         android:label="@string/app_label"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
@@ -23,6 +26,10 @@
         <activity android:name=".Editor" android:exported="false" />
         <activity android:name=".Items" android:exported="false" />
         <activity android:name=".Item" android:exported="false" />
+        <activity
+            android:name=".ItemSettingsActivity"
+            android:exported="false"
+            android:label="@string/action_settings" />
 
         <provider
             android:name=".ChecklistShareProvider"

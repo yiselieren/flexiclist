@@ -1,0 +1,90 @@
+package com.yiselieren.flexiclist;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
+
+import androidx.core.content.ContextCompat;
+
+final class ItemAppearance {
+    static final int AUTO_FONT_SIZE = 0;
+    static final int MIN_FONT_SP = 12;
+    static final int MAX_FONT_SP = 128;
+
+    private static final String PREFERENCES = "item_appearance";
+    private static final String FONT_SIZE = "font_size_sp";
+    private static final String BACKGROUND = "background";
+    private static final String DESCRIPTION_COLOR = "description_color";
+    private static final String ACTION_COLOR = "action_color";
+    private static final String DISPLAY_SPACER = "\n\u00A0\n";
+    private static final int ITEM_GAP_DP = 6;
+
+    final int fontSizeSp;
+    final int background;
+    final int descriptionColor;
+    final int actionColor;
+
+    ItemAppearance(int fontSizeSp, int background, int descriptionColor, int actionColor) {
+        this.fontSizeSp = fontSizeSp;
+        this.background = background;
+        this.descriptionColor = descriptionColor;
+        this.actionColor = actionColor;
+    }
+
+    static ItemAppearance defaults(Context context) {
+        return new ItemAppearance(AUTO_FONT_SIZE, ContextCompat.getColor(context, R.color.item_bg),
+                ContextCompat.getColor(context, R.color.item_fg),
+                ContextCompat.getColor(context, R.color.item_action_fg));
+    }
+
+    static ItemAppearance load(Context context) {
+        ItemAppearance defaults = defaults(context);
+        SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        return new ItemAppearance(
+                preferences.getInt(FONT_SIZE, defaults.fontSizeSp),
+                preferences.getInt(BACKGROUND, defaults.background),
+                preferences.getInt(DESCRIPTION_COLOR, defaults.descriptionColor),
+                preferences.getInt(ACTION_COLOR, defaults.actionColor));
+    }
+
+    void save(Context context) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(FONT_SIZE, fontSizeSp)
+                .putInt(BACKGROUND, background)
+                .putInt(DESCRIPTION_COLOR, descriptionColor)
+                .putInt(ACTION_COLOR, actionColor)
+                .apply();
+    }
+
+    void applyTo(AutoResizeTextView view) {
+        view.setBackgroundColor(background);
+        view.setTextColor(descriptionColor);
+
+        float maxSize = fontSizeSp == AUTO_FONT_SIZE
+                ? AutoResizeTextView.MAX_TEXT_SIZE
+                : TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSizeSp,
+                        view.getResources().getDisplayMetrics());
+        view.setMinTextSize(Math.min(AutoResizeTextView.MIN_TEXT_SIZE, maxSize));
+        view.setMaxTextSize(maxSize);
+    }
+
+    CharSequence formatEntry(Checklist.Entry entry) {
+        if (entry.action.isEmpty()) {
+            return entry.description;
+        }
+        int actionStart = entry.description.length() + DISPLAY_SPACER.length();
+        SpannableString result = new SpannableString(
+                entry.description + DISPLAY_SPACER + entry.action);
+        // Keep the spacer small even when Android scales the item text to fit.
+        result.setSpan(new AbsoluteSizeSpan(ITEM_GAP_DP, true), entry.description.length() + 1,
+                actionStart, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        result.setSpan(new ForegroundColorSpan(actionColor), actionStart, result.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return result;
+    }
+}
