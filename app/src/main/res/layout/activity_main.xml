@@ -27,11 +27,11 @@
         </com.google.android.material.appbar.AppBarLayout>
 
         <ProgressBar
-            android:id="@+id/url_import_progress"
+            android:id="@+id/checklist_import_progress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:contentDescription="@string/checklist_url_downloading"
+            android:contentDescription="@string/checklist_import_in_progress"
             android:indeterminate="true"
             android:visibility="gone" />
 

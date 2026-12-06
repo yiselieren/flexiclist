@@ -1,5 +1,6 @@
 package com.yiselieren.flexiclist;
 
+import android.content.Context;
 import android.net.Uri;
 
 import java.io.BufferedReader;
@@ -43,6 +44,21 @@ final class ChecklistDownload {
 
     static ChecklistDownload directory(ChecklistDirectory directory) {
         return new ChecklistDownload(null, null, directory);
+    }
+
+    static ChecklistDownload fromDocument(Context context, Uri uri) throws IOException {
+        long deadline = System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
+        Checklist checklist;
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input == null) {
+                throw new IOException("Document provider did not open the file");
+            }
+            byte[] body = readBytes(input, deadline);
+            try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(body))) {
+                checklist = Checklist.readMarkdown(reader);
+            }
+        }
+        return new ChecklistDownload(checklist, Utils.getDisplayName(context, uri), null);
     }
 
     static URL parseUrl(String address) throws MalformedURLException {
@@ -164,19 +180,23 @@ final class ChecklistDownload {
             throw new SizeLimitException();
         }
         try (InputStream input = connection.getInputStream()) {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                checkDeadline(deadline);
-                if (count > MAX_BYTES - bytes.size()) {
-                    throw new SizeLimitException();
-                }
-                bytes.write(buffer, 0, count);
-            }
-            checkDeadline(deadline);
-            return bytes.toByteArray();
+            return readBytes(input, deadline);
         }
+    }
+
+    private static byte[] readBytes(InputStream input, long deadline) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            checkDeadline(deadline);
+            if (count > MAX_BYTES - bytes.size()) {
+                throw new SizeLimitException();
+            }
+            bytes.write(buffer, 0, count);
+        }
+        checkDeadline(deadline);
+        return bytes.toByteArray();
     }
 
     private static boolean isRedirect(int status) {

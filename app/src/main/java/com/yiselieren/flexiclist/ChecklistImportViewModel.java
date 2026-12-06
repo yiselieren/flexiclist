@@ -1,5 +1,8 @@
 package com.yiselieren.flexiclist;
 
+import android.content.Context;
+import android.net.Uri;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -11,8 +14,10 @@ import java.util.Deque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class UrlImportViewModel extends ViewModel {
-    private static final ImportState DOWNLOADING = new ImportState(null, null);
+public final class ChecklistImportViewModel extends ViewModel {
+    enum Source { URL, SHARE, OPEN }
+
+    private static final ImportState IMPORTING = new ImportState(null, null, null);
 
     private final MutableLiveData<ImportState> state = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -22,24 +27,33 @@ public final class UrlImportViewModel extends ViewModel {
         return state;
     }
 
-    boolean isDownloading() {
-        return state.getValue() == DOWNLOADING;
+    boolean isImporting() {
+        return state.getValue() == IMPORTING;
     }
 
-    void start(URL url) {
-        if (isDownloading()) {
+    void startFromUrl(URL url) {
+        if (isImporting()) {
             return;
         }
         previousDirectories.clear();
-        download(url, true);
+        runImport(() -> ChecklistDownload.fetch(url, true), Source.URL);
+    }
+
+    boolean startFromDocument(Context context, Uri uri, Source source) {
+        if (state.getValue() != null) {
+            return false;
+        }
+        Context application = context.getApplicationContext();
+        runImport(() -> ChecklistDownload.fromDocument(application, uri), source);
+        return true;
     }
 
     void select(ChecklistDirectory directory, ChecklistDirectory.Entry entry) {
-        if (isDownloading()) {
+        if (isImporting()) {
             return;
         }
         previousDirectories.push(directory);
-        download(entry.url, false);
+        runImport(() -> ChecklistDownload.fetch(entry.url, false), Source.URL);
     }
 
     boolean canGoBack() {
@@ -51,17 +65,17 @@ public final class UrlImportViewModel extends ViewModel {
         if (previous == null) {
             clearResult();
         } else {
-            state.setValue(new ImportState(ChecklistDownload.directory(previous), null));
+            state.setValue(new ImportState(ChecklistDownload.directory(previous), null, Source.URL));
         }
     }
 
-    private void download(URL url, boolean allowHttpFallback) {
-        state.setValue(DOWNLOADING);
+    private void runImport(ImportTask task, Source source) {
+        state.setValue(IMPORTING);
         executor.execute(() -> {
             try {
-                state.postValue(new ImportState(ChecklistDownload.fetch(url, allowHttpFallback), null));
+                state.postValue(new ImportState(task.read(), null, source));
             } catch (IOException | IllegalArgumentException | SecurityException e) {
-                state.postValue(new ImportState(null, e));
+                state.postValue(new ImportState(null, e, source));
             }
         });
     }
@@ -77,13 +91,19 @@ public final class UrlImportViewModel extends ViewModel {
         super.onCleared();
     }
 
+    private interface ImportTask {
+        ChecklistDownload read() throws IOException;
+    }
+
     static final class ImportState {
         final ChecklistDownload download;
         final Exception error;
+        final Source source;
 
-        ImportState(ChecklistDownload download, Exception error) {
+        ImportState(ChecklistDownload download, Exception error, Source source) {
             this.download = download;
             this.error = error;
+            this.source = source;
         }
     }
 }

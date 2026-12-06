@@ -13,9 +13,11 @@ import java.util.ArrayList;
 public class Items extends Activity {
     static final int RUN_TOPIC = 1;
     static final String TOPIC_INDEX = "topicIndex";
+    static final String TEMPORARY_CHECKLIST = "temporaryChecklist";
 
     private boolean[] checked;
     private Adapter2 adapter;
+    private File temporaryChecklist;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,9 +29,17 @@ public class Items extends Activity {
             return;
         }
 
+        File file;
+        if (getIntent().getBooleanExtra(TEMPORARY_CHECKLIST, false)) {
+            temporaryChecklist = new File(getCacheDir(), filename);
+            file = temporaryChecklist;
+        } else {
+            file = new File(getFilesDir(), filename);
+        }
+
         Checklist checklist;
         try {
-            checklist = Utils.readChecklist(new File(getFilesDir(), filename));
+            checklist = Utils.readChecklist(file);
         } catch (IOException e) {
             Toast.makeText(this, R.string.checklist_read_error, Toast.LENGTH_LONG).show();
             finish();
@@ -54,6 +64,14 @@ public class Items extends Activity {
         ListView lv = findViewById(R.id.items_lv);
         adapter = new Adapter2(this, topics, checked);
         lv.setAdapter(adapter);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && temporaryChecklist != null) {
+            temporaryChecklist.delete();
+        }
+        super.onDestroy();
     }
 
     @Override

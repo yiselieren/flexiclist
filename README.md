@@ -11,6 +11,10 @@ Use "Menu" -> "Create new checklist" and specify name (this is only a filename, 
 ## Checklists import
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker.
 
+You can also share a Markdown checklist from another app. Choose **FlexiCList** in the Android share menu to import the file into your checklist list.
+
+To view a checklist directly from a file manager, choose **Open with → FlexiCList**. This opens its topics using a temporary copy. Shared and opened files can be up to 1 MiB.
+
 If the file is online, choose **Import checklist from url** and paste a file or directory address. You can leave out the scheme. The app tries HTTPS first and retries over HTTP if the HTTPS connection is unavailable. On GitHub, use the **Raw** link to the file.
 
 If the server publishes a directory listing, select a `.md`, `.markdown`, or `.txt` file or open a subfolder. Selected files must contain UTF-8 Markdown in the format below and be at most 1 MiB. Open **Help** in the app menu to see a Markdown example.

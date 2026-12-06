@@ -3,8 +3,10 @@ package com.yiselieren.flexiclist;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.BadParcelableException;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.Log;
@@ -20,6 +22,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
+import androidx.core.content.IntentCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.BufferedReader;
@@ -52,12 +55,12 @@ public class MainActivity extends AppCompatActivity {
 
     private ListView lv;
     private String pendingExportName;
-    private UrlImportViewModel urlImport;
+    private ChecklistImportViewModel checklistImport;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        urlImport = new ViewModelProvider(this).get(UrlImportViewModel.class);
+        checklistImport = new ViewModelProvider(this).get(ChecklistImportViewModel.class);
         if (savedInstanceState != null) {
             pendingExportName = savedInstanceState.getString(EXPORT_NAME);
         }
@@ -89,7 +92,17 @@ public class MainActivity extends AppCompatActivity {
         }
         showChecklists(checklists);
 
-        urlImport.state().observe(this, this::onUrlImportChanged);
+        checklistImport.state().observe(this, this::onImportChanged);
+        if (savedInstanceState == null) {
+            handleIncomingChecklist(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingChecklist(intent);
     }
 
     @Override
@@ -125,7 +138,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        menu.findItem(R.id.action_import_url).setEnabled(!urlImport.isDownloading());
+        menu.findItem(R.id.action_import_url).setEnabled(!checklistImport.isImporting());
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -242,24 +255,63 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     dialog.dismiss();
-                    urlImport.start(url);
+                    checklistImport.startFromUrl(url);
                 }));
         dialog.show();
     }
 
-    private void onUrlImportChanged(UrlImportViewModel.ImportState state) {
-        boolean downloading = urlImport.isDownloading();
-        findViewById(R.id.url_import_progress).setVisibility(downloading ? View.VISIBLE : View.GONE);
+    private void handleIncomingChecklist(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+
+        ChecklistImportViewModel.Source source;
+        Uri uri;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            source = ChecklistImportViewModel.Source.OPEN;
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            source = ChecklistImportViewModel.Source.SHARE;
+            uri = sharedFileUri(intent);
+        } else {
+            return;
+        }
+
+        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            showImportError(getString(R.string.checklist_external_no_file));
+        } else if (!checklistImport.startFromDocument(this, uri, source)) {
+            Toast.makeText(this, R.string.checklist_import_busy, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Uri sharedFileUri(Intent intent) {
+        try {
+            Uri uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class);
+            ClipData clip = intent.getClipData();
+            if (uri == null && clip != null && clip.getItemCount() > 0) {
+                uri = clip.getItemAt(0).getUri();
+            }
+            return uri == null ? intent.getData() : uri;
+        } catch (BadParcelableException | ClassCastException e) {
+            return null;
+        }
+    }
+
+    private void onImportChanged(ChecklistImportViewModel.ImportState state) {
+        boolean importing = checklistImport.isImporting();
+        findViewById(R.id.checklist_import_progress).setVisibility(importing ? View.VISIBLE : View.GONE);
         supportInvalidateOptionsMenu();
-        if (state == null || downloading) {
+        if (state == null || importing) {
             return;
         }
         if (state.error != null) {
+            int title = state.source == ChecklistImportViewModel.Source.OPEN
+                    ? R.string.checklist_read_error : R.string.checklist_import_error;
             new AlertDialog.Builder(this)
-                    .setTitle(R.string.checklist_import_error)
-                    .setMessage(urlImportError(state.error))
-                    .setPositiveButton(R.string.ok, (dialog, which) -> urlImport.goBack())
-                    .setOnCancelListener(dialog -> urlImport.goBack())
+                    .setTitle(title)
+                    .setMessage(importError(state))
+                    .setPositiveButton(R.string.ok, (dialog, which) -> checklistImport.goBack())
+                    .setOnCancelListener(dialog -> checklistImport.goBack())
                     .show();
             return;
         }
@@ -268,12 +320,36 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        urlImport.clearResult();
+        checklistImport.clearResult();
+        if (state.source == ChecklistImportViewModel.Source.OPEN) {
+            openChecklist(state.download.checklist);
+            return;
+        }
         try {
             saveImportedChecklist(state.download.checklist, state.download.filename);
             Toast.makeText(this, R.string.checklist_import_success, Toast.LENGTH_SHORT).show();
         } catch (IOException e) {
             showFileError(R.string.checklist_save_error, e);
+        }
+    }
+
+    private void openChecklist(Checklist checklist) {
+        File preview = null;
+        try {
+            preview = File.createTempFile("opened-checklist-", ".md", getCacheDir());
+            try (OutputStream output = new FileOutputStream(preview)) {
+                Utils.writeMarkdown(output, checklist);
+            }
+
+            Intent viewer = new Intent(this, Items.class)
+                    .putExtra("filename", preview.getName())
+                    .putExtra(Items.TEMPORARY_CHECKLIST, true);
+            startActivity(viewer);
+        } catch (IOException | ActivityNotFoundException e) {
+            if (preview != null) {
+                preview.delete();
+            }
+            showFileError(R.string.checklist_read_error, e);
         }
     }
 
@@ -287,29 +363,34 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog.Builder picker = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.checklist_url_choose_file, directory.path))
                 .setItems(labels, (dialog, index) ->
-                        urlImport.select(directory, directory.entries.get(index)))
-                .setNegativeButton(R.string.cancel, (dialog, which) -> urlImport.clearResult())
-                .setOnCancelListener(dialog -> urlImport.goBack());
-        if (urlImport.canGoBack()) {
-            picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> urlImport.goBack());
+                        checklistImport.select(directory, directory.entries.get(index)))
+                .setNegativeButton(R.string.cancel, (dialog, which) -> checklistImport.clearResult())
+                .setOnCancelListener(dialog -> checklistImport.goBack());
+        if (checklistImport.canGoBack()) {
+            picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> checklistImport.goBack());
         }
         picker.show();
     }
 
-    private String urlImportError(Exception error) {
+    private String importError(ChecklistImportViewModel.ImportState state) {
+        Exception error = state.error;
         if (error instanceof Checklist.FormatException) {
-            return getString(R.string.checklist_url_format_error,
-                    ((Checklist.FormatException) error).lineNumber);
+            int message = state.source == ChecklistImportViewModel.Source.URL
+                    ? R.string.checklist_url_format_error : R.string.checklist_format_error;
+            return getString(message, ((Checklist.FormatException) error).lineNumber);
         }
         if (error instanceof CharacterCodingException) {
-            return getString(R.string.checklist_url_encoding_error);
+            return getString(R.string.checklist_import_encoding_error);
         }
         if (error instanceof ChecklistDownload.HttpStatusException) {
             return getString(R.string.checklist_url_http_error,
                     ((ChecklistDownload.HttpStatusException) error).status);
         }
         if (error instanceof ChecklistDownload.SizeLimitException) {
-            return getString(R.string.checklist_url_size_error);
+            return getString(R.string.checklist_import_size_error);
+        }
+        if (state.source != ChecklistImportViewModel.Source.URL) {
+            return getString(R.string.checklist_external_read_error);
         }
         if (error instanceof ChecklistDownload.DirectoryListingException) {
             return getString(R.string.checklist_url_directory_empty);
