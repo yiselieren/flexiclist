@@ -30,7 +30,7 @@ Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bul
 
 ## Save or share a checklist
 
-Open the **⋮** menu beside a checklist. Choose **Save as Markdown** to pick where to save the `.md` file, or **Share Markdown** to send the file to another app.
+Open the **⋮** menu beside a checklist. Choose **Save as markdown** to pick where to save the `.md` file, or **Share as markdown** to send the file to another app.
 
 You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
 

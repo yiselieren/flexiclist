@@ -11,8 +11,8 @@
     <string name="action_help">Help</string>
     <string name="action_create">Create new checklist</string>
     <string name="action_import_file">Import checklist from local file</string>
-    <string name="action_save_markdown">Save as Markdown</string>
-    <string name="action_share_markdown">Share Markdown</string>
+    <string name="action_save_markdown">Save as markdown</string>
+    <string name="action_share_markdown">Share as markdown</string>
     <string name="action_import_url">Import checklist from url</string>
     <string name="no_checklist">No checklists found.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
