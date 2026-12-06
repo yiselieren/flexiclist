@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.appcompat.widget.PopupMenu;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 
 public class Adapter1 extends BaseAdapter {
@@ -83,10 +84,18 @@ public class Adapter1 extends BaseAdapter {
         more.setOnClickListener(anchor -> {
             PopupMenu menu = new PopupMenu(cntx, anchor, Gravity.END);
             menu.inflate(R.menu.menu_checklist);
+            int row = names.indexOf(filename);
+            menu.getMenu().findItem(R.id.action_move_checklist_up).setVisible(row > 0);
+            menu.getMenu().findItem(R.id.action_move_checklist_down)
+                    .setVisible(row >= 0 && row < names.size() - 1);
             menu.setOnMenuItemClickListener(item -> {
                 int action = item.getItemId();
                 if (action == R.id.action_edit_checklist) {
                     cntx.editChecklist(filename);
+                } else if (action == R.id.action_move_checklist_up) {
+                    moveChecklist(filename, -1);
+                } else if (action == R.id.action_move_checklist_down) {
+                    moveChecklist(filename, 1);
                 } else if (action == R.id.action_save_markdown) {
                     cntx.saveAsMarkdown(filename);
                 } else if (action == R.id.action_share_markdown) {
@@ -101,5 +110,16 @@ public class Adapter1 extends BaseAdapter {
             menu.show();
         });
         return v;
+    }
+
+    private void moveChecklist(String filename, int offset) {
+        int from = names.indexOf(filename);
+        int to = from + offset;
+        if (from < 0 || to < 0 || to >= names.size()) {
+            return;
+        }
+        Collections.swap(names, from, to);
+        ChecklistOrder.save(cntx, names);
+        notifyDataSetChanged();
     }
 }

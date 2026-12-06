@@ -12,6 +12,8 @@
     <string name="action_create">Create new checklist</string>
     <string name="action_import_file">Import checklist from local file</string>
     <string name="action_edit_checklist">Edit</string>
+    <string name="action_move_checklist_up">Move up</string>
+    <string name="action_move_checklist_down">Move down</string>
     <string name="action_delete_checklist">Delete</string>
     <string name="action_save_markdown">Save as markdown</string>
     <string name="action_share_markdown">Share as markdown</string>

@@ -5,6 +5,9 @@ This is a general checklist application. Checklist itself can be imported from a
 ## Checklists editing
 Open the **⋮** menu beside a checklist and choose **Edit**. To remove it from your list, choose **Delete** and confirm.
 
+## Checklist order
+Open the **⋮** menu beside a checklist and choose **Move up** or **Move down**. The app remembers your order and adds new checklists at the end.
+
 ## Checklists creation
 Choose **Create new checklist** from the app menu and enter a filename. The app opens a template in the editor, where you can set the checklist title and add items.
 

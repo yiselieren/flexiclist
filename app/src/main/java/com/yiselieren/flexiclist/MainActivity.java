@@ -125,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
             titles.put(file.getName(), checklist.getValue());
         }
 
-        lv.setAdapter(new Adapter1(this, names, titles));
+        lv.setAdapter(new Adapter1(this, ChecklistOrder.load(this, names), titles));
     }
 
     @Override

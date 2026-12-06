@@ -4,6 +4,12 @@
         android:id="@+id/action_edit_checklist"
         android:title="@string/action_edit_checklist" />
     <item
+        android:id="@+id/action_move_checklist_up"
+        android:title="@string/action_move_checklist_up" />
+    <item
+        android:id="@+id/action_move_checklist_down"
+        android:title="@string/action_move_checklist_down" />
+    <item
         android:id="@+id/action_save_markdown"
         android:title="@string/action_save_markdown" />
     <item
