@@ -117,17 +117,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void showChecklists(Map<File, String> checklists) {
         ArrayList<String> names = new ArrayList<>();
-        ArrayList<String> stems = new ArrayList<>();
         HashMap<String, String> titles = new HashMap<>();
 
         for (Map.Entry<File, String> checklist : checklists.entrySet()) {
             File file = checklist.getKey();
             names.add(file.getName());
-            stems.add(Utils.fileStem(file.getName()));
             titles.put(file.getName(), checklist.getValue());
         }
 
-        lv.setAdapter(new Adapter1(this, stems, names, titles));
+        lv.setAdapter(new Adapter1(this, names, titles));
     }
 
     @Override
@@ -193,10 +191,8 @@ public class MainActivity extends AppCompatActivity {
 
                     try {
                         Utils.copyResource(this, R.raw.template, file);
-                        Intent intent = new Intent(this, Editor.class);
-                        intent.putExtra("filename", file.getName());
                         dialog.dismiss();
-                        startActivityForResult(intent, EDIT_FILE);
+                        editChecklist(file.getName());
                     } catch (IOException e) {
                         showFileError(R.string.checklist_save_error, e);
                     }
@@ -354,22 +350,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void chooseRemoteFile(ChecklistDirectory directory) {
-        String[] labels = new String[directory.entries.size()];
-        for (int index = 0; index < labels.length; index++) {
+        String[] labels = new String[directory.entries.size() + 1];
+        labels[0] = "..";
+        for (int index = 0; index < directory.entries.size(); index++) {
             ChecklistDirectory.Entry entry = directory.entries.get(index);
-            labels[index] = entry.directory ? entry.name + "/" : entry.name;
+            labels[index + 1] = entry.directory ? entry.name + "/" : entry.name;
         }
 
         AlertDialog.Builder picker = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.checklist_url_choose_file, directory.path))
-                .setItems(labels, (dialog, index) ->
-                        checklistImport.select(directory, directory.entries.get(index)))
+                .setItems(labels, null)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> checklistImport.clearResult())
                 .setOnCancelListener(dialog -> checklistImport.goBack());
         if (checklistImport.canGoBack()) {
             picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> checklistImport.goBack());
         }
-        picker.show();
+        AlertDialog dialog = picker.show();
+        dialog.getListView().setOnItemClickListener((list, row, position, id) -> {
+            if (position == 0 && directory.parentUrl == null) {
+                return;
+            }
+            dialog.dismiss();
+            if (position == 0) {
+                checklistImport.selectParent(directory);
+            } else {
+                checklistImport.select(directory, directory.entries.get(position - 1));
+            }
+        });
     }
 
     private String importError(ChecklistImportViewModel.ImportState state) {
@@ -391,9 +398,6 @@ public class MainActivity extends AppCompatActivity {
         }
         if (state.source != ChecklistImportViewModel.Source.URL) {
             return getString(R.string.checklist_external_read_error);
-        }
-        if (error instanceof ChecklistDownload.DirectoryListingException) {
-            return getString(R.string.checklist_url_directory_empty);
         }
         if (error instanceof SSLException) {
             return getString(R.string.checklist_url_tls_error);
@@ -434,6 +438,26 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle(R.string.checklist_import_error)
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    void editChecklist(String filename) {
+        Intent intent = new Intent(this, Editor.class).putExtra("filename", filename);
+        startActivityForResult(intent, EDIT_FILE);
+    }
+
+    void confirmDeleteChecklist(String filename, String title) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_cl)
+                .setMessage(getString(R.string.checklist_delete_confirm, title, filename))
+                .setPositiveButton(R.string.action_delete_checklist, (dialog, which) -> {
+                    if (new File(getFilesDir(), filename).delete()) {
+                        refreshList();
+                    } else {
+                        Toast.makeText(this, R.string.checklist_delete_error, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 

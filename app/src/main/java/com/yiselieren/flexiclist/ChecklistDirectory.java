@@ -25,11 +25,15 @@ final class ChecklistDirectory {
     private static final Pattern CHARSET = Pattern.compile(
             ";\\s*charset\\s*=\\s*[\\\"']?([^;\\\"'\\s]+)", Pattern.CASE_INSENSITIVE);
 
+    final URL url;
+    final URL parentUrl;
     final String path;
     final List<Entry> entries;
 
-    private ChecklistDirectory(String path, List<Entry> entries) {
-        this.path = path;
+    private ChecklistDirectory(URI directory, List<Entry> entries) throws MalformedURLException {
+        url = directory.toURL();
+        parentUrl = "/".equals(directory.getRawPath()) ? null : directory.resolve("../").toURL();
+        path = directory.getPath();
         this.entries = entries;
     }
 
@@ -40,6 +44,7 @@ final class ChecklistDirectory {
         }
 
         URI directory;
+        boolean directoryAddress = true;
         try {
             URI address = page.toURI().normalize();
             String urlPath = address.getRawPath();
@@ -52,6 +57,7 @@ final class ChecklistDirectory {
                 if (lastSegment.equals("index.html") || lastSegment.equals("index.htm")) {
                     urlPath = urlPath.substring(0, urlPath.lastIndexOf('/') + 1);
                 } else {
+                    directoryAddress = lastSegment.indexOf('.') < 0;
                     urlPath += "/";
                 }
             }
@@ -75,7 +81,7 @@ final class ChecklistDirectory {
             }
             return first.name.compareToIgnoreCase(second.name);
         });
-        return new ChecklistDirectory(directory.getPath(), entries);
+        return entries.isEmpty() && !directoryAddress ? null : new ChecklistDirectory(directory, entries);
     }
 
     private static Entry parseEntry(URL page, URI directory, String link) {

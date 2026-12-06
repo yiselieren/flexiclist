@@ -11,6 +11,8 @@
     <string name="action_help">Help</string>
     <string name="action_create">Create new checklist</string>
     <string name="action_import_file">Import checklist from local file</string>
+    <string name="action_edit_checklist">Edit</string>
+    <string name="action_delete_checklist">Delete</string>
     <string name="action_save_markdown">Save as markdown</string>
     <string name="action_share_markdown">Share as markdown</string>
     <string name="action_import_url">Import checklist from url</string>
@@ -30,7 +32,6 @@
     <string name="checklist_url_http_error">The server returned HTTP %1$d. Check that you can access the file directly.</string>
     <string name="checklist_url_choose_file">Choose a checklist in %1$s</string>
     <string name="checklist_url_back">Back</string>
-    <string name="checklist_url_directory_empty">No checklist files are listed here. Try a direct link to a Markdown file.</string>
     <string name="checklist_url_tls_error">Could not establish a secure connection. Check the link and the server certificate.</string>
     <string name="checklist_import_size_error">The file is too large. The limit is 1 MB.</string>
     <string name="checklist_url_timeout">The download timed out. Try again.</string>
@@ -45,10 +46,9 @@
     <string name="checklist_format_error">Check the Markdown format on line %1$d. Use # for the title, ## for each topic, and a dash followed by a space for each item.</string>
     <string name="document_picker_unavailable">No document picker is available</string>
 
-    <string name="remove_cl">Remove checklist</string>
-    <string name="remove_cl1">Remove \"</string>
-    <string name="remove_cl2">\" checklist (\"</string>
-    <string name="remove_cl3">\" file). Are you sure?</string>
+    <string name="remove_cl">Delete checklist</string>
+    <string name="checklist_delete_confirm">Delete “%1$s” (%2$s)?</string>
+    <string name="checklist_delete_error">Could not delete the checklist.</string>
 
     <string name="editor_layout_save">Save</string>
     <string name="editor_layout_cancel">Cancel</string>

@@ -49,11 +49,28 @@ public final class ChecklistImportViewModel extends ViewModel {
     }
 
     void select(ChecklistDirectory directory, ChecklistDirectory.Entry entry) {
+        browseFrom(directory, entry.url);
+    }
+
+    void selectParent(ChecklistDirectory directory) {
+        if (directory.parentUrl == null || isImporting()) {
+            return;
+        }
+        ChecklistDirectory previous = previousDirectories.peek();
+        if (previous != null
+                && previous.url.toExternalForm().equals(directory.parentUrl.toExternalForm())) {
+            goBack();
+        } else {
+            browseFrom(directory, directory.parentUrl);
+        }
+    }
+
+    private void browseFrom(ChecklistDirectory directory, URL target) {
         if (isImporting()) {
             return;
         }
         previousDirectories.push(directory);
-        runImport(() -> ChecklistDownload.fetch(entry.url, false), Source.URL);
+        runImport(() -> ChecklistDownload.fetch(target, false), Source.URL);
     }
 
     boolean canGoBack() {

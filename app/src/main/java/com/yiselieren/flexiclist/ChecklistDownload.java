@@ -135,11 +135,8 @@ final class ChecklistDownload {
             return new ChecklistDownload(checklist, filename, null);
         } catch (Checklist.FormatException | CharacterCodingException e) {
             ChecklistDirectory directory = ChecklistDirectory.read(url, contentType, body);
-            if (directory != null && !directory.entries.isEmpty()) {
+            if (directory != null) {
                 return directory(directory);
-            }
-            if (directory != null && (url.getPath().isEmpty() || url.getPath().endsWith("/"))) {
-                throw new DirectoryListingException();
             }
             throw e;
         }
@@ -237,6 +234,4 @@ final class ChecklistDownload {
     static final class SizeLimitException extends IOException {
     }
 
-    static final class DirectoryListingException extends IOException {
-    }
 }
