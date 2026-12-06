@@ -36,6 +36,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.net.ssl.SSLException;
+
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "FlexiCList";
     private static final int IMPORT_FILE = 56;
@@ -252,18 +254,46 @@ public class MainActivity extends AppCompatActivity {
         if (state == null || downloading) {
             return;
         }
-        urlImport.clearResult();
-
         if (state.error != null) {
-            showImportError(urlImportError(state.error));
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.checklist_import_error)
+                    .setMessage(urlImportError(state.error))
+                    .setPositiveButton(R.string.ok, (dialog, which) -> urlImport.goBack())
+                    .setOnCancelListener(dialog -> urlImport.goBack())
+                    .show();
             return;
         }
+        if (state.download.directory != null) {
+            chooseRemoteFile(state.download.directory);
+            return;
+        }
+
+        urlImport.clearResult();
         try {
             saveImportedChecklist(state.download.checklist, state.download.filename);
             Toast.makeText(this, R.string.checklist_import_success, Toast.LENGTH_SHORT).show();
         } catch (IOException e) {
             showFileError(R.string.checklist_save_error, e);
         }
+    }
+
+    private void chooseRemoteFile(ChecklistDirectory directory) {
+        String[] labels = new String[directory.entries.size()];
+        for (int index = 0; index < labels.length; index++) {
+            ChecklistDirectory.Entry entry = directory.entries.get(index);
+            labels[index] = entry.directory ? entry.name + "/" : entry.name;
+        }
+
+        AlertDialog.Builder picker = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.checklist_url_choose_file, directory.path))
+                .setItems(labels, (dialog, index) ->
+                        urlImport.select(directory, directory.entries.get(index)))
+                .setNegativeButton(R.string.cancel, (dialog, which) -> urlImport.clearResult())
+                .setOnCancelListener(dialog -> urlImport.goBack());
+        if (urlImport.canGoBack()) {
+            picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> urlImport.goBack());
+        }
+        picker.show();
     }
 
     private String urlImportError(Exception error) {
@@ -280,6 +310,12 @@ public class MainActivity extends AppCompatActivity {
         }
         if (error instanceof ChecklistDownload.SizeLimitException) {
             return getString(R.string.checklist_url_size_error);
+        }
+        if (error instanceof ChecklistDownload.DirectoryListingException) {
+            return getString(R.string.checklist_url_directory_empty);
+        }
+        if (error instanceof SSLException) {
+            return getString(R.string.checklist_url_tls_error);
         }
         if (error instanceof SocketTimeoutException) {
             return getString(R.string.checklist_url_timeout);

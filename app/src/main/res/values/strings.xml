@@ -19,12 +19,16 @@
     <string name="checklist_help_message">Use UTF-8 .md files for import and export. Use one # title, a ## heading for each topic, and a bullet for each item.\n\n# Example checklist\n\n## Engine settings\n- Mixture - Lean\n- RPM 1000 - Set\n\nIn the file, the first dash surrounded by spaces separates the description and action. Leave out the separator and action for items that only have a description.</string>
     <string name="checklist_import">Import</string>
     <string name="checklist_import_success">Checklist imported</string>
-    <string name="checklist_url_hint">https://example.com/checklist.md</string>
+    <string name="checklist_url_hint">example.com/checklists/</string>
     <string name="checklist_url_invalid">Enter a valid HTTP or HTTPS link without a username or password.</string>
     <string name="checklist_url_downloading">Downloading checklist</string>
     <string name="checklist_url_format_error">The download does not match the checklist format at line %1$d. Use a direct link to the Markdown file.</string>
     <string name="checklist_url_encoding_error">The linked file must be saved as UTF-8 Markdown.</string>
     <string name="checklist_url_http_error">The server returned HTTP %1$d. Check that you can access the file directly.</string>
+    <string name="checklist_url_choose_file">Choose a checklist in %1$s</string>
+    <string name="checklist_url_back">Back</string>
+    <string name="checklist_url_directory_empty">No checklist files are listed here. Try a direct link to a Markdown file.</string>
+    <string name="checklist_url_tls_error">Could not establish a secure connection. Check the link and the server certificate.</string>
     <string name="checklist_url_size_error">The linked file is too large. The limit is 1 MB.</string>
     <string name="checklist_url_timeout">The download timed out. Try again.</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
