@@ -2,6 +2,8 @@
 
 This is a general checklist application. Checklist itself can be imported from any external file or just created/edited in the application. One checklist (Cessna172, Hebrew version) is already included in application - if you don't need it just delete it in a main screen.
 
+Tap the **FlexiCList** title bar or choose **Help** from the main menu for a guide to using the app. Choose **Help format** for the Markdown checklist format.
+
 ## Checklists editing
 Open the **⋮** menu beside a checklist and choose **Edit**. To remove it from your list, choose **Delete** and confirm.
 
@@ -20,7 +22,7 @@ To view a checklist directly from a file manager, choose **Open with → FlexiCL
 
 If the file is online, choose **Import checklist from url** and paste a file or directory address. You can leave out the scheme. The app tries HTTPS first and retries over HTTP if the HTTPS connection is unavailable. On GitHub, use the **Raw** link to the file.
 
-If the server publishes a directory listing, select a `.md`, `.markdown`, or `.txt` file or open a subfolder. The `..` entry at the top goes up one level and appears even when the directory has no matching files. Selected files must contain UTF-8 Markdown in the format below and be at most 1 MiB. Open **Help** in the app menu to see a Markdown example.
+If the server publishes a directory listing, select a `.md`, `.markdown`, or `.txt` file or open a subfolder. The `..` entry at the top goes up one level and appears even when the directory has no matching files. Selected files must contain UTF-8 Markdown in the format below and be at most 1 MiB. Open **Help format** in the app menu to see a Markdown example.
 
 ```markdown
 # Example Checklist

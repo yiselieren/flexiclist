@@ -18,12 +18,18 @@
             android:layout_height="wrap_content"
             android:theme="@style/AppTheme.AppBarOverlay">
 
-            <androidx.appcompat.widget.Toolbar
+            <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?attr/colorPrimary"
-                app:popupTheme="@style/AppTheme.PopupOverlay" />
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:minHeight="?attr/actionBarSize"
+                app:popupTheme="@style/AppTheme.PopupOverlay"
+                app:titleCentered="true"
+                app:titleTextAppearance="@style/TextAppearance.FlexiCList.ToolbarTitle"
+                app:titleTextColor="@color/main_title_fg" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <ProgressBar

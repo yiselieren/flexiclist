@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.BadParcelableException;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.util.Linkify;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.Menu;
@@ -23,6 +24,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
 import androidx.core.content.IntentCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.BufferedReader;
@@ -68,6 +71,9 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        toolbar.setOnClickListener(view -> showGeneralHelp());
+        ViewCompat.replaceAccessibilityAction(toolbar, AccessibilityActionCompat.ACTION_CLICK,
+                getString(R.string.action_help), (view, arguments) -> view.performClick());
 
         lv = findViewById(R.id.main_lv);
         lv.setBackgroundColor(getResources().getColor(R.color.main_cl_bg));
@@ -146,11 +152,11 @@ public class MainActivity extends AppCompatActivity {
         if (id == R.id.action_settings) {
             startActivity(new Intent(this, ItemSettingsActivity.class));
         } else if (id == R.id.action_help) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.checklist_help_title)
-                    .setMessage(R.string.checklist_help_message)
-                    .setPositiveButton(R.string.ok, null)
-                    .show();
+            showGeneralHelp();
+        } else if (id == R.id.action_help_format) {
+            showFormatHelp();
+        } else if (id == R.id.action_about) {
+            showAbout();
         } else if (id == R.id.action_create) {
             createChecklist();
         } else if (id == R.id.action_import_url) {
@@ -161,6 +167,35 @@ public class MainActivity extends AppCompatActivity {
             return super.onOptionsItemSelected(item);
         }
         return true;
+    }
+
+    private void showGeneralHelp() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.action_help)
+                .setMessage(R.string.general_help_message)
+                .setNeutralButton(R.string.action_help_format, (dialog, which) -> showFormatHelp())
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    private void showFormatHelp() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.checklist_help_title)
+                .setMessage(R.string.checklist_help_message)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    private void showAbout() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.action_about)
+                .setMessage(R.string.about_message)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) {
+            Linkify.addLinks(message, Linkify.EMAIL_ADDRESSES | Linkify.WEB_URLS);
+        }
     }
 
     private void createChecklist() {
