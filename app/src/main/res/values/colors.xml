@@ -31,5 +31,6 @@
     <color name="items_fg">#000000</color>
     <color name="items_checked_bg">#00FF00</color>
     <color name="items_unchecked_bg">#FF0000</color>
+    <color name="items_count_bg">#102340</color>
 
 </resources>

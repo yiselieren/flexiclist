@@ -49,6 +49,8 @@ You can open, edit, save, and share checklists already stored in the older forma
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter colors as hex values such as `#404080` and use the preview before saving.
 
+Turn off **Show item counts in topics** and tap **Save** to hide the count badges on the topic list.
+
 ## Thanks to:
 
 *   Follow files:

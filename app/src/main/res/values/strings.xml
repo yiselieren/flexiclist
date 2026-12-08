@@ -60,6 +60,12 @@
     <string name="editor_layout_cancel">Cancel</string>
 
     <string name="item_back_txt">BACK</string>
+    <string name="topic_row_description">%1$s, %2$s</string>
+    <plurals name="topic_item_count_description">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="item_settings_show_topic_counts">Show item counts in topics</string>
     <string name="item_settings_font">Maximum item font size (sp)</string>
     <string name="item_settings_font_auto">Automatic (default)</string>
     <string name="item_settings_font_error">Enter a size from %1$d to %2$d sp, or leave it blank for automatic sizing.</string>

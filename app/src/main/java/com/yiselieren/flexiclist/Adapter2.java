@@ -1,7 +1,6 @@
 package com.yiselieren.flexiclist;
 
 import android.content.Intent;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,11 +14,13 @@ public class Adapter2 extends BaseAdapter {
     private final Items activity;
     private final List<Checklist.Topic> topics;
     private final boolean[] checked;
+    private final boolean showTopicItemCounts;
 
     Adapter2(Items activity, List<Checklist.Topic> topics, boolean[] checked) {
         this.activity = activity;
         this.topics = topics;
         this.checked = checked;
+        showTopicItemCounts = ItemAppearance.load(activity).showTopicItemCounts;
     }
 
     @Override
@@ -47,13 +48,24 @@ public class Adapter2 extends BaseAdapter {
         Checklist.Topic topic = getItem(position);
         TextView title = view.findViewById(R.id.items_txt);
         title.setText(topic.name);
-        title.setGravity(Gravity.CENTER);
         title.setTextSize(activity.getResources().getDimension(R.dimen.items_fontsize));
-        title.setTextColor(activity.getResources().getColor(R.color.items_fg));
-        title.setBackgroundColor(activity.getResources().getColor(
+
+        TextView count = view.findViewById(R.id.topic_item_count);
+        count.setVisibility(showTopicItemCounts ? View.VISIBLE : View.GONE);
+        if (showTopicItemCounts) {
+            int itemCount = topic.items.size();
+            count.setText(Integer.toString(itemCount));
+            String countDescription = activity.getResources().getQuantityString(
+                    R.plurals.topic_item_count_description, itemCount, itemCount);
+            view.setContentDescription(activity.getString(
+                    R.string.topic_row_description, topic.name, countDescription));
+        } else {
+            view.setContentDescription(topic.name);
+        }
+        view.setBackgroundColor(activity.getResources().getColor(
                 checked[position] ? R.color.items_checked_bg : R.color.items_unchecked_bg));
 
-        title.setOnClickListener(ignored -> {
+        view.setOnClickListener(ignored -> {
             ArrayList<String> items = new ArrayList<>();
             for (Checklist.Entry item : topic.items) {
                 items.add(item.text());

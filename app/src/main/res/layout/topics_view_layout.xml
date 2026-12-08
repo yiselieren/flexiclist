@@ -1,20 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal">
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:paddingLeft="8dp"
+    android:paddingTop="3dp"
+    android:paddingRight="8dp"
+    android:paddingBottom="6dp">
 
     <TextView
         android:id="@+id/items_txt"
-        android:layout_marginTop="2.7dp"
-        android:textStyle="bold"
-        android:textSize="@dimen/items_fontsize"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:gravity="center"
-        android:background="@color/main_cl_bg"
-        android:text="CL Item" />
+        android:importantForAccessibility="no"
+        android:textColor="@color/items_fg"
+        android:textDirection="firstStrong"
+        android:textSize="@dimen/items_fontsize"
+        android:textStyle="bold"
+        tools:text="Topic title" />
+
+    <TextView
+        android:id="@+id/topic_item_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginLeft="8dp"
+        android:background="@drawable/topic_item_count_background"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:minWidth="24dp"
+        android:paddingLeft="8dp"
+        android:paddingTop="2dp"
+        android:paddingRight="8dp"
+        android:paddingBottom="2dp"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="12" />
 
 </LinearLayout>

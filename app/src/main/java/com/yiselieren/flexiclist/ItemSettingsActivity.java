@@ -9,10 +9,12 @@ import android.widget.EditText;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 
 import java.util.Locale;
 
 public final class ItemSettingsActivity extends AppCompatActivity {
+    private SwitchCompat showTopicItemCounts;
     private EditText fontSize;
     private EditText background;
     private EditText descriptionColor;
@@ -29,6 +31,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
+        showTopicItemCounts = findViewById(R.id.item_settings_show_topic_counts);
         fontSize = findViewById(R.id.item_settings_font);
         background = findViewById(R.id.item_settings_background);
         descriptionColor = findViewById(R.id.item_settings_description_color);
@@ -72,6 +75,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
     }
 
     private void showValues(ItemAppearance appearance) {
+        showTopicItemCounts.setChecked(appearance.showTopicItemCounts);
         fontSize.setText(appearance.fontSizeSp == ItemAppearance.AUTO_FONT_SIZE
                 ? "" : Integer.toString(appearance.fontSizeSp));
         background.setText(hexColor(appearance.background));
@@ -96,7 +100,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         if (size == null || bg == null || description == null || action == null) {
             return null;
         }
-        return new ItemAppearance(size, bg, description, action);
+        return new ItemAppearance(size, bg, description, action, showTopicItemCounts.isChecked());
     }
 
     private Integer readFontSize(boolean showError) {

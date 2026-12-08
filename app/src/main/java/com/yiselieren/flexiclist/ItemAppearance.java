@@ -20,6 +20,7 @@ final class ItemAppearance {
     private static final String BACKGROUND = "background";
     private static final String DESCRIPTION_COLOR = "description_color";
     private static final String ACTION_COLOR = "action_color";
+    private static final String SHOW_TOPIC_ITEM_COUNTS = "show_topic_item_counts";
     private static final String DISPLAY_SPACER = "\n\u00A0\n";
     private static final int ITEM_GAP_DP = 6;
 
@@ -27,18 +28,21 @@ final class ItemAppearance {
     final int background;
     final int descriptionColor;
     final int actionColor;
+    final boolean showTopicItemCounts;
 
-    ItemAppearance(int fontSizeSp, int background, int descriptionColor, int actionColor) {
+    ItemAppearance(int fontSizeSp, int background, int descriptionColor, int actionColor,
+                   boolean showTopicItemCounts) {
         this.fontSizeSp = fontSizeSp;
         this.background = background;
         this.descriptionColor = descriptionColor;
         this.actionColor = actionColor;
+        this.showTopicItemCounts = showTopicItemCounts;
     }
 
     static ItemAppearance defaults(Context context) {
         return new ItemAppearance(AUTO_FONT_SIZE, ContextCompat.getColor(context, R.color.item_bg),
                 ContextCompat.getColor(context, R.color.item_fg),
-                ContextCompat.getColor(context, R.color.item_action_fg));
+                ContextCompat.getColor(context, R.color.item_action_fg), true);
     }
 
     static ItemAppearance load(Context context) {
@@ -48,7 +52,8 @@ final class ItemAppearance {
                 preferences.getInt(FONT_SIZE, defaults.fontSizeSp),
                 preferences.getInt(BACKGROUND, defaults.background),
                 preferences.getInt(DESCRIPTION_COLOR, defaults.descriptionColor),
-                preferences.getInt(ACTION_COLOR, defaults.actionColor));
+                preferences.getInt(ACTION_COLOR, defaults.actionColor),
+                preferences.getBoolean(SHOW_TOPIC_ITEM_COUNTS, defaults.showTopicItemCounts));
     }
 
     void save(Context context) {
@@ -58,6 +63,7 @@ final class ItemAppearance {
                 .putInt(BACKGROUND, background)
                 .putInt(DESCRIPTION_COLOR, descriptionColor)
                 .putInt(ACTION_COLOR, actionColor)
+                .putBoolean(SHOW_TOPIC_ITEM_COUNTS, showTopicItemCounts)
                 .apply();
     }
 
