@@ -353,7 +353,7 @@ public class MainActivity extends AppCompatActivity {
 
         checklistImport.clearResult();
         if (state.source == ChecklistImportViewModel.Source.OPEN) {
-            openChecklist(state.download.checklist);
+            openChecklist(state.download.checklist, state.download.documentUri);
             return;
         }
         try {
@@ -364,7 +364,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void openChecklist(Checklist checklist) {
+    private void openChecklist(Checklist checklist, Uri documentUri) {
         File preview = null;
         try {
             preview = File.createTempFile("opened-checklist-", ".md", getCacheDir());
@@ -373,6 +373,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             Intent viewer = new Intent(this, Items.class)
+                    .setData(documentUri)
                     .putExtra("filename", preview.getName())
                     .putExtra(Items.TEMPORARY_CHECKLIST, true);
             startActivity(viewer);
@@ -487,6 +488,7 @@ public class MainActivity extends AppCompatActivity {
                 .setMessage(getString(R.string.checklist_delete_confirm, title, filename))
                 .setPositiveButton(R.string.action_delete_checklist, (dialog, which) -> {
                     if (new File(getFilesDir(), filename).delete()) {
+                        ChecklistProgress.forgetSaved(this, filename);
                         refreshList();
                     } else {
                         Toast.makeText(this, R.string.checklist_delete_error, Toast.LENGTH_LONG).show();

@@ -1,0 +1,115 @@
+package com.yiselieren.flexiclist;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.util.Base64;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+final class ChecklistProgress {
+    private static final String PREFERENCES = "checklist_progress";
+    private static final String SAVED_PREFIX = "saved:";
+
+    final List<Topic> topics = new ArrayList<>();
+    private final SharedPreferences preferences;
+    private final String checklistKey;
+
+    ChecklistProgress(Context context, File file, Uri documentUri) throws IOException {
+        Checklist checklist = Utils.readChecklist(file);
+        preferences = preferences(context);
+        checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
+                : "document:" + hash(documentUri.toString());
+
+        // Match unchanged text after edits and keep repeated headings and items distinct.
+        Map<String, Integer> occurrences = new HashMap<>();
+        for (Checklist.Topic topic : checklist.topics) {
+            int occurrence = nextOccurrence(occurrences, topic.name);
+            if (!topic.items.isEmpty()) {
+                topics.add(new Topic(topic, hash(topic.name) + "/" + occurrence));
+            }
+        }
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    }
+
+    static void forgetSaved(Context context, String filename) {
+        preferences(context).edit().remove(SAVED_PREFIX + filename).apply();
+    }
+
+    Set<String> checkedItems() {
+        return preferences.getStringSet(checklistKey, Collections.emptySet());
+    }
+
+    void setChecked(String itemKey, boolean checked) {
+        Set<String> current = checkedItems();
+        if (current.contains(itemKey) == checked) {
+            return;
+        }
+        Set<String> updated = new HashSet<>(current);
+        if (checked) {
+            updated.add(itemKey);
+        } else {
+            updated.remove(itemKey);
+        }
+        preferences.edit().putStringSet(checklistKey, updated).apply();
+    }
+
+    void reset() {
+        preferences.edit().remove(checklistKey).apply();
+    }
+
+    private static int nextOccurrence(Map<String, Integer> occurrences, String text) {
+        Integer count = occurrences.get(text);
+        int occurrence = count == null ? 1 : count + 1;
+        occurrences.put(text, occurrence);
+        return occurrence;
+    }
+
+    private static String hash(String text) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8));
+            return Base64.encodeToString(bytes, Base64.NO_WRAP);
+        } catch (NoSuchAlgorithmException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    static final class Topic {
+        final Checklist.Topic content;
+        private final String key;
+        private List<String> itemKeys;
+
+        Topic(Checklist.Topic content, String key) {
+            this.content = content;
+            this.key = key;
+        }
+
+        List<String> itemKeys() {
+            if (itemKeys == null) {
+                itemKeys = new ArrayList<>(content.items.size());
+                Map<String, Integer> occurrences = new HashMap<>();
+                for (Checklist.Entry item : content.items) {
+                    String text = item.text();
+                    int occurrence = nextOccurrence(occurrences, text);
+                    itemKeys.add(key + "/" + hash(text) + "/" + occurrence);
+                }
+            }
+            return itemKeys;
+        }
+    }
+}

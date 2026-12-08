@@ -35,15 +35,18 @@ final class ChecklistDownload {
     final Checklist checklist;
     final String filename;
     final ChecklistDirectory directory;
+    final Uri documentUri;
 
-    private ChecklistDownload(Checklist checklist, String filename, ChecklistDirectory directory) {
+    private ChecklistDownload(Checklist checklist, String filename, ChecklistDirectory directory,
+                              Uri documentUri) {
         this.checklist = checklist;
         this.filename = filename;
         this.directory = directory;
+        this.documentUri = documentUri;
     }
 
     static ChecklistDownload directory(ChecklistDirectory directory) {
-        return new ChecklistDownload(null, null, directory);
+        return new ChecklistDownload(null, null, directory, null);
     }
 
     static ChecklistDownload fromDocument(Context context, Uri uri) throws IOException {
@@ -58,7 +61,7 @@ final class ChecklistDownload {
                 checklist = Checklist.readMarkdown(reader);
             }
         }
-        return new ChecklistDownload(checklist, Utils.getDisplayName(context, uri), null);
+        return new ChecklistDownload(checklist, Utils.getDisplayName(context, uri), null, uri);
     }
 
     static URL parseUrl(String address) throws MalformedURLException {
@@ -132,7 +135,7 @@ final class ChecklistDownload {
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(body))) {
             Checklist checklist = Checklist.readMarkdown(reader);
             String filename = Uri.parse(url.toExternalForm()).getLastPathSegment();
-            return new ChecklistDownload(checklist, filename, null);
+            return new ChecklistDownload(checklist, filename, null, null);
         } catch (Checklist.FormatException | CharacterCodingException e) {
             ChecklistDirectory directory = ChecklistDirectory.read(url, contentType, body);
             if (directory != null) {

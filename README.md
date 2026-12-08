@@ -43,7 +43,13 @@ Use one `#` heading for the title, a `##` heading for each topic, and a `- ` bul
 
 Open the **⋮** menu beside a checklist. Choose **Save as markdown** to pick where to save the `.md` file, or **Share as markdown** to send the file to another app.
 
-You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown. Checked items are tracked in the app while you use a checklist.
+You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown.
+
+## Checklist progress
+
+Tap an item to mark it passed and advance. **Skip** advances without changing its state. **Uncheck** clears a passed item and advances. A green frame and **Passed** label identify previously completed items.
+
+Progress is saved between app sessions. Topics turn green when every item has passed. Partly completed topics show a diagonal red and green background and a passed/total badge when item counts are enabled. Opening one resumes at its first unchecked item. **Reset all** clears progress for the current checklist.
 
 ## Item appearance
 
