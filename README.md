@@ -59,13 +59,15 @@ You can open, edit, save, and share checklists already stored in the older forma
 
 Tap an item to mark it passed and jump to the next unchecked item, wrapping to the beginning if needed. When every item in the topic or single-layer checklist has passed, the app returns to the previous screen. **Forward** advances one item without changing progress and returns to the previous screen from the last item. A green frame and the **Passed (tap to uncheck)** button identify passed items. Tap the button to uncheck the item and advance.
 
-Progress is saved between app sessions. On the topic list, green fills each row from the left in proportion to the items passed, with red on the right for the items still unchecked. Partly completed topics show a passed/total badge when item counts are enabled and open at the first unchecked item. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is available on the topic list or on the item screen for a checklist without topics.
+Progress is saved between app sessions. The main screen shows a progress bar and a passed/total count across each whole checklist. On the topic list, green fills each row from the left in proportion to the items passed, with red on the right for the items still unchecked. Partly completed topics show a passed/total badge when item counts are enabled and open at the first unchecked item. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is at the top of the topic list or the item screen for a checklist without topics.
 
 ## Item appearance
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter colors as hex values such as `#404080` and use the preview before saving.
 
 Turn off **Show item counts in topics** and tap **Save** to hide the count badges on the topic list.
+
+By default, right-to-left items show **Forward** on the left and **Back** on the right. To keep **Back** on the left for every item, turn off **Swap Back and Forward for right-to-left text** in **Settings** and tap **Save**.
 
 ## Thanks to:
 

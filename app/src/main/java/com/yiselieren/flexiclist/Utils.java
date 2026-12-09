@@ -24,22 +24,22 @@ final class Utils {
 
     private Utils() {}
 
-    static Map<File, String> checklistTitles(File dir) {
-        Map<File, String> titles = new LinkedHashMap<>();
-        File[] files = dir.listFiles(file -> {
+    static Map<String, ChecklistProgress> savedChecklists(Context context) {
+        Map<String, ChecklistProgress> checklists = new LinkedHashMap<>();
+        File[] files = context.getFilesDir().listFiles(file -> {
             String name = file.getName();
             return file.isFile() && !(name.startsWith(TEMP_PREFIX) && name.endsWith(TEMP_SUFFIX));
         });
         if (files != null) {
             for (File file : files) {
                 try {
-                    titles.put(file, readChecklist(file).title);
+                    checklists.put(file.getName(), new ChecklistProgress(context, file, null));
                 } catch (IOException ignored) {
                     // Android libraries can store their own files in this directory.
                 }
             }
         }
-        return titles;
+        return checklists;
     }
 
     static String getDisplayName(Context context, Uri uri) {

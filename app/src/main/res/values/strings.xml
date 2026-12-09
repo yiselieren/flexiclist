@@ -43,6 +43,7 @@
     <string name="checklist_url_timeout">The download timed out. Try again.</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
+    <string name="checklist_progress_description">%1$d of %2$d items passed</string>
     <string name="checklist_export_success">Markdown file saved</string>
     <string name="checklist_import_error">Could not import the checklist</string>
     <string name="checklist_export_error">Could not save the Markdown file</string>
@@ -69,6 +70,7 @@
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>
     <string name="topic_row_description">%1$s, %2$d of %3$d items passed</string>
     <string name="item_settings_show_topic_counts">Show item counts in topics</string>
+    <string name="item_settings_mirror_navigation_for_rtl">Swap Back and Forward for right-to-left text</string>
     <string name="item_settings_font">Maximum item font size (sp)</string>
     <string name="item_settings_font_auto">Automatic (default)</string>
     <string name="item_settings_font_error">Enter a size from %1$d to %2$d sp, or leave it blank for automatic sizing.</string>

@@ -63,6 +63,14 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
+    <Button
+        android:id="@+id/item_reset_all"
+        style="@style/ChecklistResetButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone" />
+
     <com.yiselieren.flexiclist.AutoResizeTextView
         android:id="@+id/item_txt"
         android:layout_width="match_parent"
@@ -78,6 +86,7 @@
         android:textColor="@color/item_fg" />
 
     <TextView
+        android:id="@+id/item_hint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
@@ -86,15 +95,5 @@
         android:paddingEnd="12dp"
         android:paddingBottom="6dp"
         android:text="@string/item_tap_hint"
-        android:textColor="?android:attr/textColorSecondary"
         android:textSize="14sp" />
-
-    <Button
-        android:id="@+id/item_reset_all"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:text="@string/items_reset_all"
-        android:textAllCaps="false"
-        android:visibility="gone" />
 </LinearLayout>

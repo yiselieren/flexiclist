@@ -8,14 +8,10 @@
 
     <Button
         android:id="@+id/items_reset_all"
+        style="@style/ChecklistResetButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:minWidth="104dp"
-        android:minHeight="56dp"
-        android:text="@string/items_reset_all"
-        android:textAllCaps="false"
-        android:textSize="16sp" />
+        android:layout_gravity="center_horizontal" />
 
     <ListView
         android:id="@+id/items_lv"

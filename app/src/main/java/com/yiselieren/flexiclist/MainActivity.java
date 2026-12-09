@@ -40,7 +40,6 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.CharacterCodingException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 
 import javax.net.ssl.SSLException;
@@ -58,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
     };
 
     private ListView lv;
+    private Adapter1 checklistAdapter;
     private String pendingExportName;
     private ChecklistImportViewModel checklistImport;
 
@@ -88,11 +88,11 @@ public class MainActivity extends AppCompatActivity {
 
         File dir = getFilesDir();
         File bundledChecklist = new File(dir, "c172_hebrew.md");
-        Map<File, String> checklists = Utils.checklistTitles(dir);
+        Map<String, ChecklistProgress> checklists = Utils.savedChecklists(this);
         if (checklists.isEmpty() && !bundledChecklist.exists()) {
             try {
                 Utils.copyResource(this, R.raw.c172_hebrew, bundledChecklist);
-                checklists = Utils.checklistTitles(dir);
+                checklists = Utils.savedChecklists(this);
             } catch (IOException e) {
                 showFileError(R.string.checklist_save_error, e);
             }
@@ -103,6 +103,12 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             handleIncomingChecklist(getIntent());
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checklistAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -119,20 +125,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshList() {
-        showChecklists(Utils.checklistTitles(getFilesDir()));
+        showChecklists(Utils.savedChecklists(this));
     }
 
-    private void showChecklists(Map<File, String> checklists) {
-        ArrayList<String> names = new ArrayList<>();
-        HashMap<String, String> titles = new HashMap<>();
-
-        for (Map.Entry<File, String> checklist : checklists.entrySet()) {
-            File file = checklist.getKey();
-            names.add(file.getName());
-            titles.put(file.getName(), checklist.getValue());
-        }
-
-        lv.setAdapter(new Adapter1(this, ChecklistOrder.load(this, names), titles));
+    private void showChecklists(Map<String, ChecklistProgress> checklists) {
+        ArrayList<String> names = new ArrayList<>(checklists.keySet());
+        checklistAdapter = new Adapter1(this, ChecklistOrder.load(this, names), checklists);
+        lv.setAdapter(checklistAdapter);
     }
 
     @Override

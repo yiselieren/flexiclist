@@ -22,6 +22,7 @@ final class ChecklistProgress {
     private static final String PREFERENCES = "checklist_progress";
     private static final String SAVED_PREFIX = "saved:";
 
+    final String title;
     final ItemList flatItems;
     final List<ItemList> topics = new ArrayList<>();
     private final SharedPreferences preferences;
@@ -29,6 +30,7 @@ final class ChecklistProgress {
 
     ChecklistProgress(Context context, File file, Uri documentUri) throws IOException {
         Checklist checklist = Utils.readChecklist(file);
+        title = checklist.title;
         preferences = preferences(context);
         checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
                 : "document:" + hash(documentUri.toString());
@@ -55,6 +57,21 @@ final class ChecklistProgress {
 
     Set<String> checkedItems() {
         return preferences.getStringSet(checklistKey, Collections.emptySet());
+    }
+
+    Counts totalCounts() {
+        Set<String> checked = checkedItems();
+        if (flatItems != null) {
+            return new Counts(flatItems.passedCount(checked), flatItems.entries.size());
+        }
+
+        int passed = 0;
+        int total = 0;
+        for (ItemList topic : topics) {
+            passed += topic.passedCount(checked);
+            total += topic.entries.size();
+        }
+        return new Counts(passed, total);
     }
 
     void setChecked(String itemKey, boolean checked) {
@@ -92,6 +109,16 @@ final class ChecklistProgress {
         }
     }
 
+    static final class Counts {
+        final int passed;
+        final int total;
+
+        Counts(int passed, int total) {
+            this.passed = passed;
+            this.total = total;
+        }
+    }
+
     static final class ItemList {
         final String name;
         final List<Checklist.Entry> entries;
@@ -102,6 +129,19 @@ final class ChecklistProgress {
             this.name = name;
             this.entries = entries;
             this.key = key;
+        }
+
+        int passedCount(Set<String> checked) {
+            if (checked.isEmpty()) {
+                return 0;
+            }
+            int passed = 0;
+            for (String key : itemKeys()) {
+                if (checked.contains(key)) {
+                    passed++;
+                }
+            }
+            return passed;
         }
 
         List<String> itemKeys() {

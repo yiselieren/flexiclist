@@ -15,6 +15,7 @@ import java.util.Locale;
 
 public final class ItemSettingsActivity extends AppCompatActivity {
     private SwitchCompat showTopicItemCounts;
+    private SwitchCompat mirrorNavigationForRtl;
     private EditText fontSize;
     private EditText background;
     private EditText descriptionColor;
@@ -32,6 +33,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
         showTopicItemCounts = findViewById(R.id.item_settings_show_topic_counts);
+        mirrorNavigationForRtl = findViewById(R.id.item_settings_mirror_navigation_for_rtl);
         fontSize = findViewById(R.id.item_settings_font);
         background = findViewById(R.id.item_settings_background);
         descriptionColor = findViewById(R.id.item_settings_description_color);
@@ -76,6 +78,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
 
     private void showValues(ItemAppearance appearance) {
         showTopicItemCounts.setChecked(appearance.showTopicItemCounts);
+        mirrorNavigationForRtl.setChecked(appearance.mirrorNavigationForRtl);
         fontSize.setText(appearance.fontSizeSp == ItemAppearance.AUTO_FONT_SIZE
                 ? "" : Integer.toString(appearance.fontSizeSp));
         background.setText(hexColor(appearance.background));
@@ -100,7 +103,8 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         if (size == null || bg == null || description == null || action == null) {
             return null;
         }
-        return new ItemAppearance(size, bg, description, action, showTopicItemCounts.isChecked());
+        return new ItemAppearance(size, bg, description, action, showTopicItemCounts.isChecked(),
+                mirrorNavigationForRtl.isChecked());
     }
 
     private Integer readFontSize(boolean showError) {

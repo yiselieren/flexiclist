@@ -1,33 +1,33 @@
 package com.yiselieren.flexiclist;
 
-import android.content.Context;
 import android.content.Intent;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.PopupMenu;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.Map;
 
 public class Adapter1 extends BaseAdapter {
 
     final ArrayList<String> names;
     final MainActivity cntx;
-    final HashMap<String, String> titles;
+    private final Map<String, ChecklistProgress> checklists;
 
     public Adapter1(MainActivity context,
                     ArrayList<String> names,
-                    HashMap<String, String> t)
+                    Map<String, ChecklistProgress> checklists)
     {
         this.cntx = context;
         this.names = names;
-        this.titles = t;
+        this.checklists = checklists;
     }
 
     public int getCount() {
@@ -46,37 +46,36 @@ public class Adapter1 extends BaseAdapter {
     public View getView(final int position, View convertView, ViewGroup parent) {
         View v = convertView;
         if (v == null) {
-            LayoutInflater inflater = (LayoutInflater) cntx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-            v = inflater.inflate(R.layout.cl_view_layout, null);
+            v = LayoutInflater.from(cntx).inflate(R.layout.cl_view_layout, parent, false);
         }
 
         String filename = names.get(position);
-        String title = titles.get(filename);
+        ChecklistProgress checklist = checklists.get(filename);
+        String title = checklist.title;
 
-        TextView tv = (TextView) v.findViewById(R.id.cl_text);
-        tv.setText(title);
-        tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_fontsize));
-        tv.setTextColor(cntx.getResources().getColor(R.color.main_cl_fg));
-        tv.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Intent intent = new Intent(cntx, Items.class);
-                intent.putExtra("filename", filename);
-                cntx.startActivity(intent);
-            }
-        });
+        TextView titleView = v.findViewById(R.id.cl_text);
+        titleView.setText(title);
+        titleView.setGravity(Gravity.CENTER);
+        titleView.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_fontsize));
+        titleView.setTextColor(cntx.getResources().getColor(R.color.main_cl_fg));
 
-        TextView tv1 = (TextView) v.findViewById(R.id.cl_note);
-        tv1.setText(filename);
-        tv1.setGravity(Gravity.RIGHT);
-        tv1.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_notesize));
-        tv1.setTextColor(cntx.getResources().getColor(R.color.main_cl_note_fg));
-        tv1.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Intent intent = new Intent(cntx, Items.class);
-                intent.putExtra("filename", filename);
-                cntx.startActivity(intent);
-            }
+        TextView filenameView = v.findViewById(R.id.cl_note);
+        filenameView.setText(filename);
+        filenameView.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_notesize));
+        filenameView.setTextColor(cntx.getResources().getColor(R.color.main_cl_note_fg));
+
+        ChecklistProgress.Counts counts = checklist.totalCounts();
+        ProgressBar progressBar = v.findViewById(R.id.cl_progress);
+        progressBar.setMax(Math.max(1, counts.total));
+        progressBar.setProgress(counts.passed);
+        TextView progressCount = v.findViewById(R.id.cl_progress_count);
+        progressCount.setText(cntx.getString(R.string.item_count_fraction, counts.passed, counts.total));
+        progressCount.setContentDescription(cntx.getString(
+                R.string.checklist_progress_description, counts.passed, counts.total));
+
+        v.setOnClickListener(view -> {
+            Intent intent = new Intent(cntx, Items.class).putExtra("filename", filename);
+            cntx.startActivity(intent);
         });
 
         View more = v.findViewById(R.id.cl_more);

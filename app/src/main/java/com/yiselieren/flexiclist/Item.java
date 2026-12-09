@@ -1,15 +1,18 @@
 package com.yiselieren.flexiclist;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextDirectionHeuristics;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -76,6 +79,11 @@ public class Item extends Activity {
         passedButton = findViewById(R.id.item_passed);
         appearance = ItemAppearance.load(this);
         appearance.applyTo(item);
+        TextView hint = findViewById(R.id.item_hint);
+        hint.setBackgroundColor(appearance.background);
+        double whiteContrast = ColorUtils.calculateContrast(Color.WHITE, appearance.background);
+        double blackContrast = ColorUtils.calculateContrast(Color.BLACK, appearance.background);
+        hint.setTextColor(whiteContrast >= blackContrast ? Color.WHITE : Color.BLACK);
         uncheckedBackground = item.getBackground();
         GradientDrawable frame = new GradientDrawable();
         frame.setColor(appearance.background);
@@ -143,7 +151,8 @@ public class Item extends Activity {
     private void showCurrentItem() {
         boolean passed = progress.checkedItems().contains(itemKeys.get(index));
         CharSequence text = appearance.formatEntry(entries.get(index));
-        boolean isRtl = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+        boolean isRtl = appearance.mirrorNavigationForRtl
+                && TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
         navigation.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
         item.setText(text);

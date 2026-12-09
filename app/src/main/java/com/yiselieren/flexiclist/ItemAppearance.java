@@ -21,6 +21,7 @@ final class ItemAppearance {
     private static final String DESCRIPTION_COLOR = "description_color";
     private static final String ACTION_COLOR = "action_color";
     private static final String SHOW_TOPIC_ITEM_COUNTS = "show_topic_item_counts";
+    private static final String MIRROR_NAVIGATION_FOR_RTL = "mirror_navigation_for_rtl";
     private static final String DISPLAY_SPACER = "\n\u00A0\n";
     private static final int ITEM_GAP_DP = 6;
 
@@ -29,20 +30,22 @@ final class ItemAppearance {
     final int descriptionColor;
     final int actionColor;
     final boolean showTopicItemCounts;
+    final boolean mirrorNavigationForRtl;
 
     ItemAppearance(int fontSizeSp, int background, int descriptionColor, int actionColor,
-                   boolean showTopicItemCounts) {
+                   boolean showTopicItemCounts, boolean mirrorNavigationForRtl) {
         this.fontSizeSp = fontSizeSp;
         this.background = background;
         this.descriptionColor = descriptionColor;
         this.actionColor = actionColor;
         this.showTopicItemCounts = showTopicItemCounts;
+        this.mirrorNavigationForRtl = mirrorNavigationForRtl;
     }
 
     static ItemAppearance defaults(Context context) {
         return new ItemAppearance(AUTO_FONT_SIZE, ContextCompat.getColor(context, R.color.item_bg),
                 ContextCompat.getColor(context, R.color.item_fg),
-                ContextCompat.getColor(context, R.color.item_action_fg), true);
+                ContextCompat.getColor(context, R.color.item_action_fg), true, true);
     }
 
     static ItemAppearance load(Context context) {
@@ -53,7 +56,8 @@ final class ItemAppearance {
                 preferences.getInt(BACKGROUND, defaults.background),
                 preferences.getInt(DESCRIPTION_COLOR, defaults.descriptionColor),
                 preferences.getInt(ACTION_COLOR, defaults.actionColor),
-                preferences.getBoolean(SHOW_TOPIC_ITEM_COUNTS, defaults.showTopicItemCounts));
+                preferences.getBoolean(SHOW_TOPIC_ITEM_COUNTS, defaults.showTopicItemCounts),
+                preferences.getBoolean(MIRROR_NAVIGATION_FOR_RTL, defaults.mirrorNavigationForRtl));
     }
 
     void save(Context context) {
@@ -64,6 +68,7 @@ final class ItemAppearance {
                 .putInt(DESCRIPTION_COLOR, descriptionColor)
                 .putInt(ACTION_COLOR, actionColor)
                 .putBoolean(SHOW_TOPIC_ITEM_COUNTS, showTopicItemCounts)
+                .putBoolean(MIRROR_NAVIGATION_FOR_RTL, mirrorNavigationForRtl)
                 .apply();
     }
 

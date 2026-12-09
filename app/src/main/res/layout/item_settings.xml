@@ -16,9 +16,16 @@
             android:id="@+id/item_settings_show_topic_counts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
             android:minHeight="48dp"
             android:text="@string/item_settings_show_topic_counts" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/item_settings_mirror_navigation_for_rtl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:minHeight="48dp"
+            android:text="@string/item_settings_mirror_navigation_for_rtl" />
 
         <TextView
             android:layout_width="match_parent"

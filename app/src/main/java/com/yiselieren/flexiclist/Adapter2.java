@@ -13,8 +13,6 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
-import java.util.Set;
-
 public class Adapter2 extends BaseAdapter {
     private final Items activity;
     private final ChecklistProgress progress;
@@ -58,13 +56,7 @@ public class Adapter2 extends BaseAdapter {
         title.setTextSize(activity.getResources().getDimension(R.dimen.items_fontsize));
 
         int total = topic.entries.size();
-        Set<String> checked = progress.checkedItems();
-        int passed = 0;
-        for (String key : topic.itemKeys()) {
-            if (checked.contains(key)) {
-                passed++;
-            }
-        }
+        int passed = topic.passedCount(progress.checkedItems());
         boolean partlyPassed = passed > 0 && passed < total;
         if (partlyPassed) {
             view.setBackground(partialBackground(passed, total));
