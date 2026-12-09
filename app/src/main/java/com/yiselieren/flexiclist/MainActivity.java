@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -199,40 +200,39 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void createChecklist() {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.create_new_title)
-                .setView(input)
+                .setView(R.layout.create_checklist_dialog)
                 .setPositiveButton(R.string.ok, null)
                 .setNegativeButton(R.string.cancel, null)
-                .create();
+                .show();
+        EditText input = dialog.findViewById(R.id.create_checklist_filename);
+        CheckBox useTopics = dialog.findViewById(R.id.create_checklist_use_topics);
 
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> {
-                    String name = input.getText().toString().trim();
-                    if (name.isEmpty() || name.equals(".") || name.equals("..")
-                            || name.equalsIgnoreCase(".md") || name.indexOf('/') >= 0
-                            || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0) {
-                        input.setError(getString(R.string.invalid_checklist_name));
-                        return;
-                    }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty() || name.equals(".") || name.equals("..")
+                    || name.equalsIgnoreCase(".md") || name.indexOf('/') >= 0
+                    || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0) {
+                input.setError(getString(R.string.invalid_checklist_name));
+                return;
+            }
 
-                    File file = new File(getFilesDir(), Utils.markdownFileName(name));
-                    if (file.exists() || new File(getFilesDir(), name).exists()) {
-                        input.setError(getString(R.string.already_exists_text));
-                        return;
-                    }
+            File file = new File(getFilesDir(), Utils.markdownFileName(name));
+            if (file.exists() || new File(getFilesDir(), name).exists()) {
+                input.setError(getString(R.string.already_exists_text));
+                return;
+            }
 
-                    try {
-                        Utils.copyResource(this, R.raw.template, file);
-                        dialog.dismiss();
-                        editChecklist(file.getName());
-                    } catch (IOException e) {
-                        showFileError(R.string.checklist_save_error, e);
-                    }
-                }));
-        dialog.show();
+            try {
+                int template = useTopics.isChecked() ? R.raw.template : R.raw.template_flat;
+                Utils.copyResource(this, template, file);
+                dialog.dismiss();
+                editChecklist(file.getName());
+            } catch (IOException e) {
+                showFileError(R.string.checklist_save_error, e);
+            }
+        });
     }
 
     @Override

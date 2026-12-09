@@ -22,7 +22,8 @@ final class ChecklistProgress {
     private static final String PREFERENCES = "checklist_progress";
     private static final String SAVED_PREFIX = "saved:";
 
-    final List<Topic> topics = new ArrayList<>();
+    final ItemList flatItems;
+    final List<ItemList> topics = new ArrayList<>();
     private final SharedPreferences preferences;
     private final String checklistKey;
 
@@ -31,13 +32,15 @@ final class ChecklistProgress {
         preferences = preferences(context);
         checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
                 : "document:" + hash(documentUri.toString());
+        flatItems = checklist.topics.isEmpty()
+                ? new ItemList(checklist.title, checklist.items, "flat") : null;
 
         // Match unchanged text after edits and keep repeated headings and items distinct.
         Map<String, Integer> occurrences = new HashMap<>();
         for (Checklist.Topic topic : checklist.topics) {
             int occurrence = nextOccurrence(occurrences, topic.name);
             if (!topic.items.isEmpty()) {
-                topics.add(new Topic(topic, hash(topic.name) + "/" + occurrence));
+                topics.add(new ItemList(topic.name, topic.items, hash(topic.name) + "/" + occurrence));
             }
         }
     }
@@ -89,21 +92,23 @@ final class ChecklistProgress {
         }
     }
 
-    static final class Topic {
-        final Checklist.Topic content;
+    static final class ItemList {
+        final String name;
+        final List<Checklist.Entry> entries;
         private final String key;
         private List<String> itemKeys;
 
-        Topic(Checklist.Topic content, String key) {
-            this.content = content;
+        ItemList(String name, List<Checklist.Entry> entries, String key) {
+            this.name = name;
+            this.entries = entries;
             this.key = key;
         }
 
         List<String> itemKeys() {
             if (itemKeys == null) {
-                itemKeys = new ArrayList<>(content.items.size());
+                itemKeys = new ArrayList<>(entries.size());
                 Map<String, Integer> occurrences = new HashMap<>();
-                for (Checklist.Entry item : content.items) {
+                for (Checklist.Entry item : entries) {
                     String text = item.text();
                     int occurrence = nextOccurrence(occurrences, text);
                     itemKeys.add(key + "/" + hash(text) + "/" + occurrence);

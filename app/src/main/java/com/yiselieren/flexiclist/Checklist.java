@@ -12,6 +12,7 @@ final class Checklist {
     private static final String ACTION_SEPARATOR = " - ";
 
     String title;
+    final List<Entry> items = new ArrayList<>();
     final List<Topic> topics = new ArrayList<>();
 
     private Checklist(String title) {
@@ -95,16 +96,17 @@ final class Checklist {
             }
             if (line.startsWith(TOPIC)) {
                 String name = line.substring(TOPIC.length()).trim();
-                if (name.isEmpty()) {
+                if (name.isEmpty() || !checklist.items.isEmpty()) {
                     throw new FormatException(lineNumber);
                 }
                 topic = checklist.addTopic(name);
-            } else if (line.startsWith(ITEM) && topic != null) {
+            } else if (line.startsWith(ITEM)) {
                 Entry entry = new Entry(line.substring(ITEM.length()));
                 if (entry.description.isEmpty()) {
                     throw new FormatException(lineNumber);
                 }
-                topic.items.add(entry);
+                List<Entry> items = topic == null ? checklist.items : topic.items;
+                items.add(entry);
             } else {
                 throw new FormatException(lineNumber);
             }
@@ -149,15 +151,21 @@ final class Checklist {
 
     String toMarkdown() {
         StringBuilder markdown = new StringBuilder(TITLE).append(title).append('\n');
+        appendItems(markdown, items);
         for (Topic topic : topics) {
             markdown.append('\n').append(TOPIC).append(topic.name).append('\n');
-            if (!topic.items.isEmpty()) {
-                markdown.append('\n');
-            }
-            for (Entry item : topic.items) {
-                markdown.append(ITEM).append(item.text()).append('\n');
-            }
+            appendItems(markdown, topic.items);
         }
         return markdown.toString();
+    }
+
+    private static void appendItems(StringBuilder markdown, List<Entry> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        markdown.append('\n');
+        for (Entry item : items) {
+            markdown.append(ITEM).append(item.text()).append('\n');
+        }
     }
 }

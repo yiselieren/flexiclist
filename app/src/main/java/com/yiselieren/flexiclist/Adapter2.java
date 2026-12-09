@@ -1,9 +1,10 @@
 package com.yiselieren.flexiclist;
 
-import android.graphics.LinearGradient;
-import android.graphics.Shader;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.RectShape;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,7 +36,7 @@ public class Adapter2 extends BaseAdapter {
     }
 
     @Override
-    public ChecklistProgress.Topic getItem(int position) {
+    public ChecklistProgress.ItemList getItem(int position) {
         return progress.topics.get(position);
     }
 
@@ -51,12 +52,12 @@ public class Adapter2 extends BaseAdapter {
             view = LayoutInflater.from(activity).inflate(R.layout.topics_view_layout, parent, false);
         }
 
-        ChecklistProgress.Topic topic = getItem(position);
+        ChecklistProgress.ItemList topic = getItem(position);
         TextView title = view.findViewById(R.id.items_txt);
-        title.setText(topic.content.name);
+        title.setText(topic.name);
         title.setTextSize(activity.getResources().getDimension(R.dimen.items_fontsize));
 
-        int total = topic.content.items.size();
+        int total = topic.entries.size();
         Set<String> checked = progress.checkedItems();
         int passed = 0;
         for (String key : topic.itemKeys()) {
@@ -66,7 +67,7 @@ public class Adapter2 extends BaseAdapter {
         }
         boolean partlyPassed = passed > 0 && passed < total;
         if (partlyPassed) {
-            view.setBackground(partialBackground());
+            view.setBackground(partialBackground(passed, total));
         } else {
             view.setBackgroundColor(passed == 0 ? uncheckedColor : checkedColor);
         }
@@ -79,24 +80,17 @@ public class Adapter2 extends BaseAdapter {
                     : activity.getString(R.string.item_count_total, total));
         }
         view.setContentDescription(activity.getString(
-                R.string.topic_row_description, topic.content.name, passed, total));
+                R.string.topic_row_description, topic.name, passed, total));
         view.setOnClickListener(ignored -> activity.openTopic(position));
         return view;
     }
 
-    private ShapeDrawable partialBackground() {
-        ShapeDrawable background = new ShapeDrawable(new RectShape());
-        background.setShaderFactory(new ShapeDrawable.ShaderFactory() {
-            @Override
-            public Shader resize(int width, int height) {
-                // Two stops at the midpoint make a sharp diagonal through the center.
-                float centerX = width / 2f;
-                float halfHeight = height / 2f;
-                return new LinearGradient(centerX - halfHeight, 0, centerX + halfHeight, height,
-                        new int[]{uncheckedColor, uncheckedColor, checkedColor, checkedColor},
-                        new float[]{0f, .5f, .5f, 1f}, Shader.TileMode.CLAMP);
-            }
-        });
+    private LayerDrawable partialBackground(int passed, int total) {
+        ClipDrawable passedArea = new ClipDrawable(
+                new ColorDrawable(checkedColor), Gravity.LEFT, ClipDrawable.HORIZONTAL);
+        LayerDrawable background = new LayerDrawable(
+                new Drawable[]{new ColorDrawable(uncheckedColor), passedArea});
+        background.setLevel(Math.round(10_000f * passed / total));
         return background;
     }
 }

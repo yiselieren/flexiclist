@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextDirectionHeuristics;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -20,13 +21,14 @@ public class Item extends Activity {
 
     private AutoResizeTextView number;
     private AutoResizeTextView item;
-    private View passedLabel;
-    private Button uncheck;
+    private View navigation;
+    private Button passedButton;
     private ItemAppearance appearance;
     private Drawable uncheckedBackground;
     private Drawable checkedBackground;
 
     private ChecklistProgress progress;
+    private File temporaryChecklist;
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
     private int index;
@@ -37,9 +39,13 @@ public class Item extends Activity {
 
         File file = Items.checklistFile(this, getIntent());
         int topicIndex = getIntent().getIntExtra(Items.TOPIC_INDEX, -1);
-        if (file == null || topicIndex < 0) {
+        if (file == null || topicIndex < -1) {
             finish();
             return;
+        }
+        boolean flat = topicIndex == -1;
+        if (flat && getIntent().getBooleanExtra(Items.TEMPORARY_CHECKLIST, false)) {
+            temporaryChecklist = file;
         }
 
         try {
@@ -53,17 +59,21 @@ public class Item extends Activity {
             finish();
             return;
         }
-        ChecklistProgress.Topic topic = progress.topics.get(topicIndex);
-        entries = topic.content.items;
-        itemKeys = topic.itemKeys();
-        index = savedInstanceState == null ? firstUnchecked() : savedInstanceState.getInt(ITEM_INDEX);
+        ChecklistProgress.ItemList items = flat ? progress.flatItems : progress.topics.get(topicIndex);
+        if (items == null || items.entries.isEmpty()) {
+            finish();
+            return;
+        }
+        entries = items.entries;
+        itemKeys = items.itemKeys();
+        index = savedInstanceState == null ? findUncheckedFrom(0) : savedInstanceState.getInt(ITEM_INDEX);
         index = Math.min(Math.max(index, 0), entries.size() - 1);
 
         setContentView(R.layout.item_layout);
         number = findViewById(R.id.item_number);
         item = findViewById(R.id.item_txt);
-        passedLabel = findViewById(R.id.item_passed);
-        uncheck = findViewById(R.id.item_uncheck);
+        navigation = findViewById(R.id.item_navigation);
+        passedButton = findViewById(R.id.item_passed);
         appearance = ItemAppearance.load(this);
         appearance.applyTo(item);
         uncheckedBackground = item.getBackground();
@@ -74,26 +84,42 @@ public class Item extends Activity {
         checkedBackground = frame;
 
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
-        findViewById(R.id.item_back2).setOnClickListener(view -> back());
-        findViewById(R.id.item_skip).setOnClickListener(view -> next());
-        uncheck.setOnClickListener(view -> {
+        findViewById(R.id.item_forward).setOnClickListener(view -> next());
+        passedButton.setOnClickListener(view -> {
             progress.setChecked(itemKeys.get(index), false);
             next();
         });
         item.setOnClickListener(view -> {
             progress.setChecked(itemKeys.get(index), true);
-            next();
+            int nextUnchecked = findUncheckedFrom(index + 1);
+            if (nextUnchecked < 0) {
+                finish();
+            } else {
+                index = nextUnchecked;
+                showCurrentItem();
+            }
         });
+        if (flat) {
+            View reset = findViewById(R.id.item_reset_all);
+            reset.setVisibility(View.VISIBLE);
+            reset.setOnClickListener(view -> {
+                progress.reset();
+                index = 0;
+                showCurrentItem();
+            });
+        }
     }
 
-    private int firstUnchecked() {
+    private int findUncheckedFrom(int start) {
         Set<String> checked = progress.checkedItems();
-        for (int i = 0; i < itemKeys.size(); i++) {
-            if (!checked.contains(itemKeys.get(i))) {
-                return i;
+        int count = itemKeys.size();
+        for (int offset = 0; offset < count; offset++) {
+            int candidate = (start + offset) % count;
+            if (!checked.contains(itemKeys.get(candidate))) {
+                return candidate;
             }
         }
-        return 0;
+        return -1;
     }
 
     private void back() {
@@ -116,11 +142,13 @@ public class Item extends Activity {
 
     private void showCurrentItem() {
         boolean passed = progress.checkedItems().contains(itemKeys.get(index));
+        CharSequence text = appearance.formatEntry(entries.get(index));
+        boolean isRtl = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+        navigation.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
-        item.setText(appearance.formatEntry(entries.get(index)));
+        item.setText(text);
         item.setBackground(passed ? checkedBackground : uncheckedBackground);
-        passedLabel.setVisibility(passed ? View.VISIBLE : View.GONE);
-        uncheck.setEnabled(passed);
+        passedButton.setVisibility(passed ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -135,5 +163,13 @@ public class Item extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(ITEM_INDEX, index);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && temporaryChecklist != null) {
+            temporaryChecklist.delete();
+        }
+        super.onDestroy();
     }
 }

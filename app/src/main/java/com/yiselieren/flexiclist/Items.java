@@ -49,6 +49,18 @@ public class Items extends Activity {
             return;
         }
 
+        if (progress.flatItems != null) {
+            if (progress.flatItems.entries.isEmpty()) {
+                Toast.makeText(this, R.string.checklist_no_items, Toast.LENGTH_SHORT).show();
+            } else {
+                startActivity(itemIntent());
+                // The flat checklist's item screen now owns the temporary copy.
+                temporaryChecklist = null;
+            }
+            finish();
+            return;
+        }
+
         setContentView(R.layout.items_layout);
         ListView topics = findViewById(R.id.items_lv);
         adapter = new Adapter2(this, progress);
@@ -60,11 +72,13 @@ public class Items extends Activity {
     }
 
     void openTopic(int position) {
-        Intent intent = new Intent(this, Item.class)
+        startActivity(itemIntent().putExtra(TOPIC_INDEX, position));
+    }
+
+    private Intent itemIntent() {
+        return new Intent(this, Item.class)
                 .putExtras(getIntent())
-                .setData(getIntent().getData())
-                .putExtra(TOPIC_INDEX, position);
-        startActivity(intent);
+                .setData(getIntent().getData());
     }
 
     @Override
