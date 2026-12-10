@@ -1,17 +1,15 @@
 package com.yiselieren.flexiclist;
 
-import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.EditText;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
-
-import java.util.Locale;
 
 public final class ItemSettingsActivity extends AppCompatActivity {
     private SwitchCompat showTopicItemCounts;
@@ -41,6 +39,20 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         preview = findViewById(R.id.item_settings_preview);
         previewEntry = new Checklist.Entry(getString(R.string.item_settings_preview_example));
         showValues(ItemAppearance.load(this));
+
+        getSupportFragmentManager().setFragmentResultListener(
+                ItemColorPickerDialog.RESULT, this, (requestKey, result) -> {
+                    EditText field = findViewById(result.getInt(ItemColorPickerDialog.FIELD_ID));
+                    field.setText(ItemAppearance.hexColor(result.getInt(ItemColorPickerDialog.COLOR)));
+                    field.setError(null);
+                });
+        ItemAppearance defaults = ItemAppearance.defaults(this);
+        bindColorPicker(R.id.item_settings_choose_background, background,
+                R.string.item_settings_background, defaults.background);
+        bindColorPicker(R.id.item_settings_choose_description_color, descriptionColor,
+                R.string.item_settings_description_color, defaults.descriptionColor);
+        bindColorPicker(R.id.item_settings_choose_action_color, actionColor,
+                R.string.item_settings_action_color, defaults.actionColor);
 
         TextWatcher previewWatcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
@@ -81,10 +93,21 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         mirrorNavigationForRtl.setChecked(appearance.mirrorNavigationForRtl);
         fontSize.setText(appearance.fontSizeSp == ItemAppearance.AUTO_FONT_SIZE
                 ? "" : Integer.toString(appearance.fontSizeSp));
-        background.setText(hexColor(appearance.background));
-        descriptionColor.setText(hexColor(appearance.descriptionColor));
-        actionColor.setText(hexColor(appearance.actionColor));
+        background.setText(ItemAppearance.hexColor(appearance.background));
+        descriptionColor.setText(ItemAppearance.hexColor(appearance.descriptionColor));
+        actionColor.setText(ItemAppearance.hexColor(appearance.actionColor));
         updatePreview();
+    }
+
+    private void bindColorPicker(int buttonId, EditText field, int titleRes, int defaultColor) {
+        View button = findViewById(buttonId);
+        button.setContentDescription(getString(R.string.item_settings_choose_color_description,
+                getString(titleRes)));
+        button.setOnClickListener(view -> {
+            Integer color = readColor(field, false);
+            ItemColorPickerDialog.show(getSupportFragmentManager(), field.getId(), titleRes,
+                    color == null ? defaultColor : color);
+        });
     }
 
     private void updatePreview() {
@@ -127,17 +150,10 @@ public final class ItemSettingsActivity extends AppCompatActivity {
     }
 
     private Integer readColor(EditText field, boolean showError) {
-        String text = field.getText().toString().trim();
-        if (text.matches("#?[0-9A-Fa-f]{6}")) {
-            return Color.parseColor(text.startsWith("#") ? text : "#" + text);
-        }
-        if (showError) {
+        Integer color = ItemAppearance.parseHexColor(field.getText());
+        if (color == null && showError) {
             field.setError(getString(R.string.item_settings_color_error));
         }
-        return null;
-    }
-
-    private static String hexColor(int color) {
-        return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+        return color;
     }
 }

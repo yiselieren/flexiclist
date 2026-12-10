@@ -63,7 +63,7 @@ Progress is saved between app sessions. The main screen shows a progress bar and
 
 ## Item appearance
 
-Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter colors as hex values such as `#404080` and use the preview before saving.
+Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 
 Turn off **Show item counts in topics** and tap **Save** to hide the count badges on the topic list.
 

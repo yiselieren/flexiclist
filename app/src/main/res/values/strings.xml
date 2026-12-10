@@ -22,7 +22,7 @@
     <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items.\n\nTap an item to mark it passed and jump to the next unchecked item. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
     <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out ## headings for a single list, or group every item under a ## topic.\n\n# Example checklist\n\n- Mixture - Lean\n- RPM 1000 - Set\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
-    <string name="about_message">FlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
+    <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
     <string name="checklist_import">Import</string>
     <string name="checklist_import_success">Checklist imported</string>
     <string name="checklist_url_hint">example.com/checklists/</string>
@@ -79,6 +79,15 @@
     <string name="item_settings_action_color">Action text color</string>
     <string name="item_settings_color_hint" translatable="false">#RRGGBB</string>
     <string name="item_settings_color_error">Enter a color such as #404080.</string>
+    <string name="item_settings_choose_color">Choose color</string>
+    <string name="item_settings_choose_color_description">%1$s picker</string>
+    <string name="item_color_picker_swatch">Color %1$s</string>
+    <string name="item_color_picker_current">Current color %1$s</string>
+    <string name="item_color_picker_check_mark" translatable="false">✓</string>
+    <string name="item_color_picker_custom">Custom color</string>
+    <string name="item_color_picker_plane">Saturation and brightness</string>
+    <string name="item_color_picker_hue">Hue</string>
+    <string name="item_color_picker_hex">Hex code</string>
     <string name="item_settings_preview">Preview</string>
     <string name="item_settings_preview_example">Description - Action</string>
     <string name="item_settings_defaults">Restore defaults</string>

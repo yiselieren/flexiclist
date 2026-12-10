@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <com.yiselieren.flexiclist.ItemColorPlaneView
+            android:id="@+id/item_color_picker_plane"
+            android:layout_width="match_parent"
+            android:layout_height="176dp"
+            android:contentDescription="@string/item_color_picker_plane"
+            android:focusable="true" />
+
+        <SeekBar
+            android:id="@+id/item_color_picker_hue"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="@string/item_color_picker_hue"
+            android:layoutDirection="ltr"
+            android:max="359"
+            android:maxHeight="12dp"
+            android:minHeight="12dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:saveEnabled="false" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:labelFor="@+id/item_color_picker_hex"
+            android:text="@string/item_color_picker_hex" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@id/item_color_picker_hex"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="7"
+                android:saveEnabled="false"
+                android:singleLine="true" />
+
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="12dp"
+                android:background="@android:color/darker_gray"
+                android:importantForAccessibility="no"
+                android:padding="1dp">
+
+                <View
+                    android:id="@+id/item_color_picker_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

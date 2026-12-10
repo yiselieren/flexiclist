@@ -48,13 +48,29 @@
             android:labelFor="@+id/item_settings_background"
             android:text="@string/item_settings_background" />
 
-        <EditText
-            android:id="@id/item_settings_background"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/item_settings_color_hint"
-            android:inputType="textCapCharacters|textNoSuggestions"
-            android:singleLine="true" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@id/item_settings_background"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/item_settings_color_hint"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:singleLine="true" />
+
+            <Button
+                android:id="@+id/item_settings_choose_background"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/item_settings_choose_color"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -63,13 +79,29 @@
             android:labelFor="@+id/item_settings_description_color"
             android:text="@string/item_settings_description_color" />
 
-        <EditText
-            android:id="@id/item_settings_description_color"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/item_settings_color_hint"
-            android:inputType="textCapCharacters|textNoSuggestions"
-            android:singleLine="true" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@id/item_settings_description_color"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/item_settings_color_hint"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:singleLine="true" />
+
+            <Button
+                android:id="@+id/item_settings_choose_description_color"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/item_settings_choose_color"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -78,13 +110,29 @@
             android:labelFor="@+id/item_settings_action_color"
             android:text="@string/item_settings_action_color" />
 
-        <EditText
-            android:id="@id/item_settings_action_color"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/item_settings_color_hint"
-            android:inputType="textCapCharacters|textNoSuggestions"
-            android:singleLine="true" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@id/item_settings_action_color"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/item_settings_color_hint"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:singleLine="true" />
+
+            <Button
+                android:id="@+id/item_settings_choose_action_color"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/item_settings_choose_color"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

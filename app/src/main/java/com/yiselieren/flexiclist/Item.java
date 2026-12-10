@@ -1,7 +1,6 @@
 package com.yiselieren.flexiclist;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -12,7 +11,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -81,9 +79,7 @@ public class Item extends Activity {
         appearance.applyTo(item);
         TextView hint = findViewById(R.id.item_hint);
         hint.setBackgroundColor(appearance.background);
-        double whiteContrast = ColorUtils.calculateContrast(Color.WHITE, appearance.background);
-        double blackContrast = ColorUtils.calculateContrast(Color.BLACK, appearance.background);
-        hint.setTextColor(whiteContrast >= blackContrast ? Color.WHITE : Color.BLACK);
+        hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
         uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
         checkedBackground = createItemFrame(R.color.item_passed_bg);
 

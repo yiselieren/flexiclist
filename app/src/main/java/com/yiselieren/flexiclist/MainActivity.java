@@ -213,7 +213,7 @@ public class MainActivity extends AppCompatActivity {
     private void showAbout() {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.action_about)
-                .setMessage(R.string.about_message)
+                .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
                 .setPositiveButton(R.string.ok, null)
                 .show();
         TextView message = dialog.findViewById(android.R.id.message);

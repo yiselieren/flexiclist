@@ -2,6 +2,7 @@ package com.yiselieren.flexiclist;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.AbsoluteSizeSpan;
@@ -9,6 +10,9 @@ import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+
+import java.util.Locale;
 
 final class ItemAppearance {
     static final int AUTO_FONT_SIZE = 0;
@@ -81,6 +85,24 @@ final class ItemAppearance {
                 : Math.max(1, Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
                         fontSizeSp, view.getResources().getDisplayMetrics())));
         view.setTextSizeRange(Math.min(AutoResizeTextView.MIN_TEXT_SIZE_PX, maxSizePx), maxSizePx);
+    }
+
+    static int contrastingTextColor(int backgroundColor) {
+        double whiteContrast = ColorUtils.calculateContrast(Color.WHITE, backgroundColor);
+        double blackContrast = ColorUtils.calculateContrast(Color.BLACK, backgroundColor);
+        return whiteContrast >= blackContrast ? Color.WHITE : Color.BLACK;
+    }
+
+    static String hexColor(int color) {
+        return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+    }
+
+    static Integer parseHexColor(CharSequence input) {
+        String text = input.toString().trim();
+        if (text.matches("#?[0-9A-Fa-f]{6}")) {
+            return Color.parseColor(text.startsWith("#") ? text : "#" + text);
+        }
+        return null;
     }
 
     CharSequence formatEntry(Checklist.Entry entry) {
