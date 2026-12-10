@@ -24,6 +24,11 @@
         android:title="@string/action_create"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_reset_all_progress"
+        android:orderInCategory="105"
+        android:title="@string/action_reset_all_progress"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_help"
         android:orderInCategory="110"
         android:title="@string/action_help"

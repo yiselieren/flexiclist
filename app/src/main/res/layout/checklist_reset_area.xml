@@ -3,7 +3,7 @@
     android:id="@+id/checklist_reset_area"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/checklist_reset_area_bg"
+    android:background="@color/main_cl_bg"
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
 

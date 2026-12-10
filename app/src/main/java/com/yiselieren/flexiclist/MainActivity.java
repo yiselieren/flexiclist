@@ -180,6 +180,9 @@ public class MainActivity extends AppCompatActivity {
             showAbout();
         } else if (id == R.id.action_create) {
             createChecklist();
+        } else if (id == R.id.action_reset_all_progress) {
+            ChecklistProgress.resetAll(this);
+            checklistAdapter.notifyDataSetChanged();
         } else if (id == R.id.action_import_url) {
             importFromUrl();
         } else if (id == R.id.action_import_file) {

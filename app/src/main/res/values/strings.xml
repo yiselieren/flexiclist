@@ -9,6 +9,7 @@
     <string name="action_help_format">Help format</string>
     <string name="action_about">About</string>
     <string name="action_create">Create new checklist</string>
+    <string name="action_reset_all_progress">Reset all progress</string>
     <string name="action_import_file">Import checklist from local file</string>
     <string name="action_edit_checklist">Edit</string>
     <string name="action_move_checklist_up">Move up</string>

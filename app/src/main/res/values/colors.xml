@@ -29,7 +29,6 @@
     <color name="item_number_fg">#000000</color>
     <color name="item_passed_bg">#18723F</color>
     <color name="item_unchecked_border">#E6A93D</color>
-    <color name="checklist_reset_area_bg">#A0A0FF</color>
 
     <color name="items_fg">#000000</color>
     <color name="items_checked_bg">#00FF00</color>

@@ -55,6 +55,10 @@ final class ChecklistProgress {
         preferences(context).edit().remove(SAVED_PREFIX + filename).apply();
     }
 
+    static void resetAll(Context context) {
+        preferences(context).edit().clear().apply();
+    }
+
     Set<String> checkedItems() {
         return preferences.getStringSet(checklistKey, Collections.emptySet());
     }
