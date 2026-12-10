@@ -24,6 +24,9 @@ final class ItemAppearance {
     private static final String BACKGROUND = "background";
     private static final String DESCRIPTION_COLOR = "description_color";
     private static final String ACTION_COLOR = "action_color";
+    private static final String LIST_BACKGROUND = "list_background";
+    private static final String UNCHECKED_TOPIC_COLOR = "unchecked_topic_color";
+    private static final String PASSED_TOPIC_COLOR = "passed_topic_color";
     private static final String SHOW_TOPIC_ITEM_COUNTS = "show_topic_item_counts";
     private static final String MIRROR_NAVIGATION_FOR_RTL = "mirror_navigation_for_rtl";
     private static final String DISPLAY_SPACER = "\n\u00A0\n";
@@ -54,7 +57,7 @@ final class ItemAppearance {
 
     static ItemAppearance load(Context context) {
         ItemAppearance defaults = defaults(context);
-        SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        SharedPreferences preferences = preferences(context);
         return new ItemAppearance(
                 preferences.getInt(FONT_SIZE, defaults.fontSizeSp),
                 preferences.getInt(BACKGROUND, defaults.background),
@@ -64,16 +67,49 @@ final class ItemAppearance {
                 preferences.getBoolean(MIRROR_NAVIGATION_FOR_RTL, defaults.mirrorNavigationForRtl));
     }
 
-    void save(Context context) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-                .edit()
+    void save(Context context, ListColors listColors) {
+        preferences(context).edit()
                 .putInt(FONT_SIZE, fontSizeSp)
                 .putInt(BACKGROUND, background)
                 .putInt(DESCRIPTION_COLOR, descriptionColor)
                 .putInt(ACTION_COLOR, actionColor)
+                .putInt(LIST_BACKGROUND, listColors.background)
+                .putInt(UNCHECKED_TOPIC_COLOR, listColors.unchecked)
+                .putInt(PASSED_TOPIC_COLOR, listColors.passed)
                 .putBoolean(SHOW_TOPIC_ITEM_COUNTS, showTopicItemCounts)
                 .putBoolean(MIRROR_NAVIGATION_FOR_RTL, mirrorNavigationForRtl)
                 .apply();
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+    }
+
+    static final class ListColors {
+        final int background;
+        final int unchecked;
+        final int passed;
+
+        ListColors(int background, int unchecked, int passed) {
+            this.background = background;
+            this.unchecked = unchecked;
+            this.passed = passed;
+        }
+
+        static ListColors defaults(Context context) {
+            return new ListColors(ContextCompat.getColor(context, R.color.main_cl_bg),
+                    ContextCompat.getColor(context, R.color.items_unchecked_bg),
+                    ContextCompat.getColor(context, R.color.items_checked_bg));
+        }
+
+        static ListColors load(Context context) {
+            ListColors defaults = defaults(context);
+            SharedPreferences preferences = preferences(context);
+            return new ListColors(
+                    preferences.getInt(LIST_BACKGROUND, defaults.background),
+                    preferences.getInt(UNCHECKED_TOPIC_COLOR, defaults.unchecked),
+                    preferences.getInt(PASSED_TOPIC_COLOR, defaults.passed));
+        }
     }
 
     void applyTo(AutoResizeTextView view) {

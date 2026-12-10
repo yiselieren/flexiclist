@@ -1,5 +1,6 @@
 package com.yiselieren.flexiclist;
 
+import android.graphics.Color;
 import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -11,21 +12,23 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 public class Adapter2 extends BaseAdapter {
     private final Items activity;
     private final ChecklistProgress progress;
     private final boolean showTopicItemCounts;
     private final int uncheckedColor;
     private final int checkedColor;
+    private final int uncheckedTextColor;
+    private final int checkedTextColor;
 
-    Adapter2(Items activity, ChecklistProgress progress) {
+    Adapter2(Items activity, ChecklistProgress progress, ItemAppearance.ListColors colors) {
         this.activity = activity;
         this.progress = progress;
         showTopicItemCounts = ItemAppearance.load(activity).showTopicItemCounts;
-        uncheckedColor = ContextCompat.getColor(activity, R.color.items_unchecked_bg);
-        checkedColor = ContextCompat.getColor(activity, R.color.items_checked_bg);
+        uncheckedColor = colors.unchecked;
+        checkedColor = colors.passed;
+        uncheckedTextColor = ItemAppearance.contrastingTextColor(uncheckedColor);
+        checkedTextColor = ItemAppearance.contrastingTextColor(checkedColor);
     }
 
     @Override
@@ -63,6 +66,11 @@ public class Adapter2 extends BaseAdapter {
         } else {
             view.setBackgroundColor(passed == 0 ? uncheckedColor : checkedColor);
         }
+        boolean needsOutline = partlyPassed && uncheckedTextColor != checkedTextColor;
+        int titleColor = passed == 0 ? uncheckedTextColor : checkedTextColor;
+        title.setTextColor(needsOutline ? Color.WHITE : titleColor);
+        float shadowRadius = needsOutline ? 2 * activity.getResources().getDisplayMetrics().density : 0f;
+        title.setShadowLayer(shadowRadius, 0, 0, Color.BLACK);
 
         TextView count = view.findViewById(R.id.topic_item_count);
         count.setVisibility(showTopicItemCounts ? View.VISIBLE : View.GONE);

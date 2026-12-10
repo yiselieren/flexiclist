@@ -77,6 +77,9 @@
     <string name="item_settings_background">Item background color</string>
     <string name="item_settings_description_color">Description text color</string>
     <string name="item_settings_action_color">Action text color</string>
+    <string name="item_settings_list_background">General list background color</string>
+    <string name="item_settings_unchecked_color">Unchecked topic color</string>
+    <string name="item_settings_passed_color">Passed topic color</string>
     <string name="item_settings_color_hint" translatable="false">#RRGGBB</string>
     <string name="item_settings_color_error">Enter a color such as #404080.</string>
     <string name="item_settings_choose_color">Choose color</string>
@@ -90,6 +93,9 @@
     <string name="item_color_picker_hex">Hex code</string>
     <string name="item_settings_preview">Preview</string>
     <string name="item_settings_preview_example">Description - Action</string>
+    <string name="item_settings_list_preview">List preview</string>
+    <string name="item_settings_unchecked_preview">Unchecked topic</string>
+    <string name="item_settings_passed_preview">Passed topic</string>
     <string name="item_settings_defaults">Restore defaults</string>
     <string name="item_settings_save">Save</string>
 

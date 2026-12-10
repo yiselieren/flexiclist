@@ -100,7 +100,9 @@ public class Item extends Activity {
             }
         });
         if (flat) {
-            findViewById(R.id.checklist_reset_area).setVisibility(View.VISIBLE);
+            View resetArea = findViewById(R.id.checklist_reset_area);
+            resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
+            resetArea.setVisibility(View.VISIBLE);
             findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
                 progress.reset();
                 index = 0;

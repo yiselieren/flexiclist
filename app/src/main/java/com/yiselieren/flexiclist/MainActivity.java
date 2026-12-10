@@ -95,7 +95,6 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.action_help), (view, arguments) -> view.performClick());
 
         lv = findViewById(R.id.main_lv);
-        lv.setBackgroundColor(getResources().getColor(R.color.main_cl_bg));
         TextView emptyView = findViewById(R.id.main_tv);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setText(R.string.no_checklist);
@@ -127,6 +126,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
+        lv.setBackgroundColor(colors.background);
+        checklistAdapter.setListColors(colors);
         checklistAdapter.notifyDataSetChanged();
     }
 

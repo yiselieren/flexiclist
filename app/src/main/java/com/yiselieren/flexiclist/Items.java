@@ -62,8 +62,11 @@ public class Items extends Activity {
         }
 
         setContentView(R.layout.items_layout);
+        ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
+        findViewById(R.id.items_screen).setBackgroundColor(colors.background);
+        findViewById(R.id.checklist_reset_area).setBackgroundColor(colors.background);
         ListView topics = findViewById(R.id.items_lv);
-        adapter = new Adapter2(this, progress);
+        adapter = new Adapter2(this, progress, colors);
         topics.setAdapter(adapter);
         findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
             progress.reset();

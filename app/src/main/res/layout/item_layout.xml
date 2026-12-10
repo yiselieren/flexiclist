@@ -18,7 +18,7 @@
 
         <Button
             android:id="@+id/item_back1"
-            style="@style/ChecklistButton"
+            style="@style/ChecklistNavigationButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -46,7 +46,7 @@
 
         <Button
             android:id="@+id/item_forward"
-            style="@style/ChecklistButton"
+            style="@style/ChecklistNavigationButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"

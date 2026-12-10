@@ -6,6 +6,7 @@ import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,8 +19,14 @@ public final class ItemSettingsActivity extends AppCompatActivity {
     private EditText background;
     private EditText descriptionColor;
     private EditText actionColor;
+    private EditText listBackground;
+    private EditText uncheckedColor;
+    private EditText passedColor;
     private AutoResizeTextView preview;
     private Checklist.Entry previewEntry;
+    private View listPreview;
+    private TextView uncheckedPreview;
+    private TextView passedPreview;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,9 +43,15 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         background = findViewById(R.id.item_settings_background);
         descriptionColor = findViewById(R.id.item_settings_description_color);
         actionColor = findViewById(R.id.item_settings_action_color);
+        listBackground = findViewById(R.id.item_settings_list_background);
+        uncheckedColor = findViewById(R.id.item_settings_unchecked_color);
+        passedColor = findViewById(R.id.item_settings_passed_color);
         preview = findViewById(R.id.item_settings_preview);
         previewEntry = new Checklist.Entry(getString(R.string.item_settings_preview_example));
-        showValues(ItemAppearance.load(this));
+        listPreview = findViewById(R.id.item_settings_list_preview);
+        uncheckedPreview = findViewById(R.id.item_settings_unchecked_preview);
+        passedPreview = findViewById(R.id.item_settings_passed_preview);
+        showValues(ItemAppearance.load(this), ItemAppearance.ListColors.load(this));
 
         getSupportFragmentManager().setFragmentResultListener(
                 ItemColorPickerDialog.RESULT, this, (requestKey, result) -> {
@@ -53,27 +66,24 @@ public final class ItemSettingsActivity extends AppCompatActivity {
                 R.string.item_settings_description_color, defaults.descriptionColor);
         bindColorPicker(R.id.item_settings_choose_action_color, actionColor,
                 R.string.item_settings_action_color, defaults.actionColor);
+        ItemAppearance.ListColors listDefaults = ItemAppearance.ListColors.defaults(this);
+        bindColorPicker(R.id.item_settings_choose_list_background, listBackground,
+                R.string.item_settings_list_background, listDefaults.background);
+        bindColorPicker(R.id.item_settings_choose_unchecked_color, uncheckedColor,
+                R.string.item_settings_unchecked_color, listDefaults.unchecked);
+        bindColorPicker(R.id.item_settings_choose_passed_color, passedColor,
+                R.string.item_settings_passed_color, listDefaults.passed);
 
-        TextWatcher previewWatcher = new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                updatePreview();
-            }
-        };
-        fontSize.addTextChangedListener(previewWatcher);
-        background.addTextChangedListener(previewWatcher);
-        descriptionColor.addTextChangedListener(previewWatcher);
-        actionColor.addTextChangedListener(previewWatcher);
+        watchPreview(this::updatePreview, fontSize, background, descriptionColor, actionColor);
+        watchPreview(this::updateListPreview, listBackground, uncheckedColor, passedColor);
 
         findViewById(R.id.item_settings_defaults)
-                .setOnClickListener(view -> showValues(ItemAppearance.defaults(this)));
+                .setOnClickListener(view -> showValues(defaults, listDefaults));
         findViewById(R.id.item_settings_save).setOnClickListener(view -> {
             ItemAppearance appearance = readFields(true);
-            if (appearance != null) {
-                appearance.save(this);
+            ItemAppearance.ListColors listColors = readListColors(true);
+            if (appearance != null && listColors != null) {
+                appearance.save(this, listColors);
                 finish();
             }
         });
@@ -88,7 +98,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-    private void showValues(ItemAppearance appearance) {
+    private void showValues(ItemAppearance appearance, ItemAppearance.ListColors listColors) {
         showTopicItemCounts.setChecked(appearance.showTopicItemCounts);
         mirrorNavigationForRtl.setChecked(appearance.mirrorNavigationForRtl);
         fontSize.setText(appearance.fontSizeSp == ItemAppearance.AUTO_FONT_SIZE
@@ -96,7 +106,26 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         background.setText(ItemAppearance.hexColor(appearance.background));
         descriptionColor.setText(ItemAppearance.hexColor(appearance.descriptionColor));
         actionColor.setText(ItemAppearance.hexColor(appearance.actionColor));
+        listBackground.setText(ItemAppearance.hexColor(listColors.background));
+        uncheckedColor.setText(ItemAppearance.hexColor(listColors.unchecked));
+        passedColor.setText(ItemAppearance.hexColor(listColors.passed));
         updatePreview();
+        updateListPreview();
+    }
+
+    private void watchPreview(Runnable update, EditText... fields) {
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                update.run();
+            }
+        };
+        for (EditText field : fields) {
+            field.addTextChangedListener(watcher);
+        }
     }
 
     private void bindColorPicker(int buttonId, EditText field, int titleRes, int defaultColor) {
@@ -118,6 +147,17 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         }
     }
 
+    private void updateListPreview() {
+        ItemAppearance.ListColors colors = readListColors(false);
+        if (colors != null) {
+            listPreview.setBackgroundColor(colors.background);
+            uncheckedPreview.setBackgroundColor(colors.unchecked);
+            uncheckedPreview.setTextColor(ItemAppearance.contrastingTextColor(colors.unchecked));
+            passedPreview.setBackgroundColor(colors.passed);
+            passedPreview.setTextColor(ItemAppearance.contrastingTextColor(colors.passed));
+        }
+    }
+
     private ItemAppearance readFields(boolean showErrors) {
         Integer size = readFontSize(showErrors);
         Integer bg = readColor(background, showErrors);
@@ -128,6 +168,16 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         }
         return new ItemAppearance(size, bg, description, action, showTopicItemCounts.isChecked(),
                 mirrorNavigationForRtl.isChecked());
+    }
+
+    private ItemAppearance.ListColors readListColors(boolean showErrors) {
+        Integer bg = readColor(listBackground, showErrors);
+        Integer unchecked = readColor(uncheckedColor, showErrors);
+        Integer passed = readColor(passedColor, showErrors);
+        if (bg == null || unchecked == null || passed == null) {
+            return null;
+        }
+        return new ItemAppearance.ListColors(bg, unchecked, passed);
     }
 
     private Integer readFontSize(boolean showError) {
