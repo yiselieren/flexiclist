@@ -71,19 +71,5 @@ By default, right-to-left items show **Forward** on the left and **Back** on the
 
 ## Thanks to:
 
-*   Follow files:
-**    FileListFragment.java
-**    FileLoader.java
-**    FileChooserActivity.java
-**    FileUtils.java
-**    LocalStorageProvider.java
-**    FileListAdapter.java
-**    open_file_dialog_item_layout.xml
-are borrowed from the https://github.com/iPaulPro/aFileChooser.git project. See
-    LICENSE-aFileChooser.txt
-    README-aFileChooser.md
-    LICENSE-IANLAKE.txt
-for details
-
 * AutoResizeTextView.java based on this thread in stackoverflow.com
 https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds

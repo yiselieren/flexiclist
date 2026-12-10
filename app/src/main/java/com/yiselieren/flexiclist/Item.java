@@ -84,12 +84,8 @@ public class Item extends Activity {
         double whiteContrast = ColorUtils.calculateContrast(Color.WHITE, appearance.background);
         double blackContrast = ColorUtils.calculateContrast(Color.BLACK, appearance.background);
         hint.setTextColor(whiteContrast >= blackContrast ? Color.WHITE : Color.BLACK);
-        uncheckedBackground = item.getBackground();
-        GradientDrawable frame = new GradientDrawable();
-        frame.setColor(appearance.background);
-        frame.setStroke(getResources().getDimensionPixelSize(R.dimen.item_passed_border),
-                ContextCompat.getColor(this, R.color.item_passed_bg));
-        checkedBackground = frame;
+        uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
+        checkedBackground = createItemFrame(R.color.item_passed_bg);
 
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
         findViewById(R.id.item_forward).setOnClickListener(view -> next());
@@ -108,14 +104,21 @@ public class Item extends Activity {
             }
         });
         if (flat) {
-            View reset = findViewById(R.id.item_reset_all);
-            reset.setVisibility(View.VISIBLE);
-            reset.setOnClickListener(view -> {
+            findViewById(R.id.checklist_reset_area).setVisibility(View.VISIBLE);
+            findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
                 progress.reset();
                 index = 0;
                 showCurrentItem();
             });
         }
+    }
+
+    private Drawable createItemFrame(int borderColorRes) {
+        GradientDrawable frame = new GradientDrawable();
+        frame.setColor(appearance.background);
+        frame.setStroke(getResources().getDimensionPixelSize(R.dimen.item_frame_width),
+                ContextCompat.getColor(this, borderColorRes));
+        return frame;
     }
 
     private int findUncheckedFrom(int start) {

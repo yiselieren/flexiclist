@@ -6,12 +6,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <Button
-        android:id="@+id/items_reset_all"
-        style="@style/ChecklistResetButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal" />
+    <include layout="@layout/checklist_reset_area" />
 
     <ListView
         android:id="@+id/items_lv"

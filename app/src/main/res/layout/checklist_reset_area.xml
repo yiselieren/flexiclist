@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/checklist_reset_area"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/checklist_reset_area_bg"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <Button
+        android:id="@+id/checklist_reset_button"
+        style="@style/ChecklistResetButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal" />
+</FrameLayout>

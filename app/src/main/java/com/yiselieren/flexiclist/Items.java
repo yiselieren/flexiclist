@@ -65,7 +65,7 @@ public class Items extends Activity {
         ListView topics = findViewById(R.id.items_lv);
         adapter = new Adapter2(this, progress);
         topics.setAdapter(adapter);
-        findViewById(R.id.items_reset_all).setOnClickListener(view -> {
+        findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
             progress.reset();
             adapter.notifyDataSetChanged();
         });

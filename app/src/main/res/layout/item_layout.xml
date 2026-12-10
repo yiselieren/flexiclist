@@ -17,6 +17,7 @@
 
         <Button
             android:id="@+id/item_back1"
+            style="@style/ChecklistButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -39,6 +40,7 @@
 
         <Button
             android:id="@+id/item_forward"
+            style="@style/ChecklistButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -51,11 +53,12 @@
 
     <Button
         android:id="@+id/item_passed"
+        style="@style/ChecklistButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:background="@drawable/checklist_action_button_background"
         android:backgroundTint="@color/item_passed_bg"
-        android:minHeight="48dp"
         android:text="@string/item_passed"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
@@ -63,12 +66,10 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
-    <Button
-        android:id="@+id/item_reset_all"
-        style="@style/ChecklistResetButton"
-        android:layout_width="wrap_content"
+    <include
+        layout="@layout/checklist_reset_area"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
         android:visibility="gone" />
 
     <com.yiselieren.flexiclist.AutoResizeTextView
@@ -82,7 +83,7 @@
         android:textStyle="bold"
         android:textSize="@dimen/item_fontsize"
         android:gravity="center"
-        android:padding="@dimen/item_passed_border"
+        android:padding="@dimen/item_frame_width"
         android:textColor="@color/item_fg" />
 
     <TextView

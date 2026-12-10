@@ -1,9 +1,6 @@
 <resources>
-    <string name="app_tag">flexiclist</string>
     <string name="app_name">FlexiCList</string>
     <string name="app_label">FlexiCList</string>
-    <string name="yes">Yes</string>
-    <string name="no">No</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
 
@@ -83,12 +80,6 @@
     <string name="item_settings_preview_example">Description - Action</string>
     <string name="item_settings_defaults">Restore defaults</string>
     <string name="item_settings_save">Save</string>
-
-    <string name="empty_directory">Empty Directory</string>
-    <string name="storage_removed">Storage was removed or unmounted.</string>
-    <string name="choose_file">Select a file</string>
-    <string name="error_selecting_file">Error selecting File</string>
-    <string name="internal_storage">Internal storage</string>
 
     <string name="create_new_title">Create new</string>
     <string name="create_checklist_filename">Filename</string>
