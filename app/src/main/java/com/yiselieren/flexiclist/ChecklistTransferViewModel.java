@@ -1,27 +1,36 @@
 package com.yiselieren.flexiclist;
 
-import android.content.Context;
+import android.app.Application;
 import android.net.Uri;
 
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.URL;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class ChecklistImportViewModel extends ViewModel {
-    enum Source { URL, SHARE, OPEN }
+public final class ChecklistTransferViewModel extends AndroidViewModel {
+    enum Source { URL, LOCAL_FILE, SHARE, OPEN }
 
     private static final ImportState IMPORTING = new ImportState(null, null, null);
+    private static final ExportState EXPORTING = new ExportState(null);
 
     private final MutableLiveData<ImportState> state = new MutableLiveData<>();
+    private final MutableLiveData<ExportState> export = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Deque<ChecklistDirectory> previousDirectories = new ArrayDeque<>();
+
+    public ChecklistTransferViewModel(@NonNull Application application) {
+        super(application);
+    }
 
     LiveData<ImportState> state() {
         return state;
@@ -39,13 +48,45 @@ public final class ChecklistImportViewModel extends ViewModel {
         runImport(() -> ChecklistDownload.fetch(url, true), Source.URL);
     }
 
-    boolean startFromDocument(Context context, Uri uri, Source source) {
+    boolean startFromDocument(Uri uri, Source source) {
         if (state.getValue() != null) {
             return false;
         }
-        Context application = context.getApplicationContext();
-        runImport(() -> ChecklistDownload.fromDocument(application, uri), source);
+        boolean enforceLimits = source != Source.LOCAL_FILE;
+        runImport(() -> ChecklistDownload.fromDocument(getApplication(), uri, enforceLimits), source);
         return true;
+    }
+
+    LiveData<ExportState> exportState() {
+        return export;
+    }
+
+    boolean isExporting() {
+        return export.getValue() == EXPORTING;
+    }
+
+    void exportToDocument(String filename, Uri destination) {
+        export.setValue(EXPORTING);
+        Application application = getApplication();
+        executor.execute(() -> {
+            try {
+                Checklist checklist = Utils.readChecklist(new File(application.getFilesDir(), filename));
+                try (OutputStream output = application.getContentResolver()
+                        .openOutputStream(destination, "wt")) {
+                    if (output == null) {
+                        throw new IOException("Document provider did not open the destination");
+                    }
+                    Utils.writeMarkdown(output, checklist);
+                }
+                export.postValue(new ExportState(null));
+            } catch (IOException | IllegalArgumentException | SecurityException e) {
+                export.postValue(new ExportState(e));
+            }
+        });
+    }
+
+    void clearExportResult() {
+        export.setValue(null);
     }
 
     void select(ChecklistDirectory directory, ChecklistDirectory.Entry entry) {
@@ -121,6 +162,14 @@ public final class ChecklistImportViewModel extends ViewModel {
             this.download = download;
             this.error = error;
             this.source = source;
+        }
+    }
+
+    static final class ExportState {
+        final Exception error;
+
+        ExportState(Exception error) {
+            this.error = error;
         }
     }
 }

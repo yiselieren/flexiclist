@@ -49,15 +49,19 @@ final class ChecklistDownload {
         return new ChecklistDownload(null, null, directory, null);
     }
 
-    static ChecklistDownload fromDocument(Context context, Uri uri) throws IOException {
+    static ChecklistDownload fromDocument(Context context, Uri uri, boolean enforceLimits)
+            throws IOException {
         long deadline = System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
         Checklist checklist;
         try (InputStream input = context.getContentResolver().openInputStream(uri)) {
             if (input == null) {
                 throw new IOException("Document provider did not open the file");
             }
-            byte[] body = readBytes(input, deadline);
-            try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(body))) {
+            InputStream contents = input;
+            if (enforceLimits) {
+                contents = new ByteArrayInputStream(readBytes(input, deadline));
+            }
+            try (BufferedReader reader = Utils.utf8Reader(contents)) {
                 checklist = Checklist.readMarkdown(reader);
             }
         }

@@ -76,12 +76,11 @@ final class ItemAppearance {
         view.setBackgroundColor(background);
         view.setTextColor(descriptionColor);
 
-        float maxSize = fontSizeSp == AUTO_FONT_SIZE
-                ? AutoResizeTextView.MAX_TEXT_SIZE
-                : TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSizeSp,
-                        view.getResources().getDisplayMetrics());
-        view.setMinTextSize(Math.min(AutoResizeTextView.MIN_TEXT_SIZE, maxSize));
-        view.setMaxTextSize(maxSize);
+        int maxSizePx = fontSizeSp == AUTO_FONT_SIZE
+                ? AutoResizeTextView.MAX_TEXT_SIZE_PX
+                : Math.max(1, Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                        fontSizeSp, view.getResources().getDisplayMetrics())));
+        view.setTextSizeRange(Math.min(AutoResizeTextView.MIN_TEXT_SIZE_PX, maxSizePx), maxSizePx);
     }
 
     CharSequence formatEntry(Checklist.Entry entry) {

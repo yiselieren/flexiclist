@@ -28,6 +28,8 @@
     <string name="checklist_url_invalid">Enter a valid HTTP or HTTPS link without a username or password.</string>
     <string name="checklist_import_in_progress">Importing checklist</string>
     <string name="checklist_import_busy">An import is already in progress. Try again in a moment.</string>
+    <string name="checklist_export_in_progress">Saving checklist</string>
+    <string name="checklist_export_busy">An export is already in progress. Try again in a moment.</string>
     <string name="checklist_external_no_file">Choose a Markdown checklist file.</string>
     <string name="checklist_external_read_error">Could not read the file. Check that it is accessible and try again.</string>
     <string name="checklist_url_format_error">The download does not match the checklist format at line %1$d. Use a direct link to the Markdown file.</string>

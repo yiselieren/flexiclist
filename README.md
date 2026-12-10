@@ -14,7 +14,7 @@ Open the **⋮** menu beside a checklist and choose **Move up** or **Move down**
 Choose **Create new checklist** from the app menu and enter a filename. Clear **Use topics** to create a single list. The app opens a template in the editor, where you can set the checklist title and add items.
 
 ## Checklists import
-Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker.
+Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 
 You can also share a Markdown checklist from another app. Choose **FlexiCList** in the Android share menu to import the file into your checklist list.
 
@@ -71,5 +71,5 @@ By default, right-to-left items show **Forward** on the left and **Back** on the
 
 ## Thanks to:
 
-* AutoResizeTextView.java based on this thread in stackoverflow.com
+* The original text resizing implementation was based on this Stack Overflow thread.
 https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds

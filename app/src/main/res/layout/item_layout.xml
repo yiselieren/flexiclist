@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
@@ -27,16 +28,21 @@
             android:text="@string/item_back_txt" >
         </Button>
 
-        <com.yiselieren.flexiclist.AutoResizeTextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/item_number"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="1/1"
-            android:textStyle="bold"
+            android:layout_weight="1"
             android:background="@color/item_number_bg"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
             android:textColor="@color/item_number_fg"
-            android:layout_weight="1" />
+            android:textStyle="bold"
+            app:autoSizeMaxTextSize="32sp"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform" />
 
         <Button
             android:id="@+id/item_forward"

@@ -22,7 +22,7 @@ import java.util.Set;
 public class Item extends Activity {
     private static final String ITEM_INDEX = "index";
 
-    private AutoResizeTextView number;
+    private TextView number;
     private AutoResizeTextView item;
     private View navigation;
     private Button passedButton;

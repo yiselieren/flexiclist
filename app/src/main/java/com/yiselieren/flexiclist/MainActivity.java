@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.BadParcelableException;
@@ -21,6 +22,9 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
@@ -29,11 +33,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.lifecycle.ViewModelProvider;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.SocketTimeoutException;
@@ -46,9 +48,6 @@ import javax.net.ssl.SSLException;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "FlexiCList";
-    private static final int IMPORT_FILE = 56;
-    static final int EDIT_FILE = 57;
-    private static final int EXPORT_FILE = 58;
     private static final String EXPORT_NAME = "exportName";
     private static final String MARKDOWN_MIME_TYPE = "text/markdown";
     private static final String[] IMPORT_MIME_TYPES = {
@@ -56,15 +55,34 @@ public class MainActivity extends AppCompatActivity {
             "text/plain", "application/octet-stream"
     };
 
+    private final ActivityResultLauncher<String[]> openDocument = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument() {
+                @NonNull
+                @Override
+                public Intent createIntent(@NonNull Context context, @NonNull String[] mimeTypes) {
+                    return super.createIntent(context, mimeTypes).addCategory(Intent.CATEGORY_OPENABLE);
+                }
+            }, this::onLocalFileSelected);
+    private final ActivityResultLauncher<String> createDocument = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument(MARKDOWN_MIME_TYPE) {
+                @NonNull
+                @Override
+                public Intent createIntent(@NonNull Context context, @NonNull String filename) {
+                    return super.createIntent(context, filename).addCategory(Intent.CATEGORY_OPENABLE);
+                }
+            }, this::onExportDestinationSelected);
+    private final ActivityResultLauncher<Intent> editDocument = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> refreshList());
+
     private ListView lv;
     private Adapter1 checklistAdapter;
     private String pendingExportName;
-    private ChecklistImportViewModel checklistImport;
+    private ChecklistTransferViewModel checklistTransfer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        checklistImport = new ViewModelProvider(this).get(ChecklistImportViewModel.class);
+        checklistTransfer = new ViewModelProvider(this).get(ChecklistTransferViewModel.class);
         if (savedInstanceState != null) {
             pendingExportName = savedInstanceState.getString(EXPORT_NAME);
         }
@@ -99,7 +117,8 @@ public class MainActivity extends AppCompatActivity {
         }
         showChecklists(checklists);
 
-        checklistImport.state().observe(this, this::onImportChanged);
+        checklistTransfer.state().observe(this, this::onImportChanged);
+        checklistTransfer.exportState().observe(this, this::onExportChanged);
         if (savedInstanceState == null) {
             handleIncomingChecklist(getIntent());
         }
@@ -142,7 +161,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        menu.findItem(R.id.action_import_url).setEnabled(!checklistImport.isImporting());
+        boolean canImport = !checklistTransfer.isImporting();
+        menu.findItem(R.id.action_import_url).setEnabled(canImport);
+        menu.findItem(R.id.action_import_file).setEnabled(canImport);
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -234,32 +255,17 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
-        if (requestCode == EDIT_FILE) {
-            refreshList();
-        } else if (requestCode == IMPORT_FILE && uri != null) {
-            importChecklist(uri);
-        } else if (requestCode == EXPORT_FILE) {
-            String source = pendingExportName;
-            pendingExportName = null;
-            if (uri != null && source != null) {
-                writeExport(source, uri);
-            }
+    private void importFromFile() {
+        try {
+            openDocument.launch(IMPORT_MIME_TYPES);
+        } catch (ActivityNotFoundException e) {
+            showFileError(R.string.document_picker_unavailable, e);
         }
     }
 
-    private void importFromFile() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("*/*")
-                .putExtra(Intent.EXTRA_MIME_TYPES, IMPORT_MIME_TYPES);
-        try {
-            startActivityForResult(intent, IMPORT_FILE);
-        } catch (ActivityNotFoundException e) {
-            showFileError(R.string.document_picker_unavailable, e);
+    private void onLocalFileSelected(Uri uri) {
+        if (uri != null) {
+            importDocument(uri, ChecklistTransferViewModel.Source.LOCAL_FILE);
         }
     }
 
@@ -285,7 +291,7 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     dialog.dismiss();
-                    checklistImport.startFromUrl(url);
+                    checklistTransfer.startFromUrl(url);
                 }));
         dialog.show();
     }
@@ -295,13 +301,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        ChecklistImportViewModel.Source source;
+        ChecklistTransferViewModel.Source source;
         Uri uri;
         if (Intent.ACTION_VIEW.equals(intent.getAction())) {
-            source = ChecklistImportViewModel.Source.OPEN;
+            source = ChecklistTransferViewModel.Source.OPEN;
             uri = intent.getData();
         } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
-            source = ChecklistImportViewModel.Source.SHARE;
+            source = ChecklistTransferViewModel.Source.SHARE;
             uri = sharedFileUri(intent);
         } else {
             return;
@@ -309,7 +315,13 @@ public class MainActivity extends AppCompatActivity {
 
         if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
             showImportError(getString(R.string.checklist_external_no_file));
-        } else if (!checklistImport.startFromDocument(this, uri, source)) {
+        } else {
+            importDocument(uri, source);
+        }
+    }
+
+    private void importDocument(Uri uri, ChecklistTransferViewModel.Source source) {
+        if (!checklistTransfer.startFromDocument(uri, source)) {
             Toast.makeText(this, R.string.checklist_import_busy, Toast.LENGTH_SHORT).show();
         }
     }
@@ -327,21 +339,29 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void onImportChanged(ChecklistImportViewModel.ImportState state) {
-        boolean importing = checklistImport.isImporting();
-        findViewById(R.id.checklist_import_progress).setVisibility(importing ? View.VISIBLE : View.GONE);
+    private void updateTransferProgress() {
+        boolean importing = checklistTransfer.isImporting();
+        boolean busy = importing || checklistTransfer.isExporting();
+        View progress = findViewById(R.id.checklist_transfer_progress);
+        progress.setContentDescription(getString(importing
+                ? R.string.checklist_import_in_progress : R.string.checklist_export_in_progress));
+        progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+    }
+
+    private void onImportChanged(ChecklistTransferViewModel.ImportState state) {
+        updateTransferProgress();
         supportInvalidateOptionsMenu();
-        if (state == null || importing) {
+        if (state == null || checklistTransfer.isImporting()) {
             return;
         }
         if (state.error != null) {
-            int title = state.source == ChecklistImportViewModel.Source.OPEN
+            int title = state.source == ChecklistTransferViewModel.Source.OPEN
                     ? R.string.checklist_read_error : R.string.checklist_import_error;
             new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setMessage(importError(state))
-                    .setPositiveButton(R.string.ok, (dialog, which) -> checklistImport.goBack())
-                    .setOnCancelListener(dialog -> checklistImport.goBack())
+                    .setPositiveButton(R.string.ok, (dialog, which) -> checklistTransfer.goBack())
+                    .setOnCancelListener(dialog -> checklistTransfer.goBack())
                     .show();
             return;
         }
@@ -350,8 +370,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        checklistImport.clearResult();
-        if (state.source == ChecklistImportViewModel.Source.OPEN) {
+        checklistTransfer.clearResult();
+        if (state.source == ChecklistTransferViewModel.Source.OPEN) {
             openChecklist(state.download.checklist, state.download.documentUri);
             return;
         }
@@ -395,10 +415,10 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog.Builder picker = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.checklist_url_choose_file, directory.path))
                 .setItems(labels, null)
-                .setNegativeButton(R.string.cancel, (dialog, which) -> checklistImport.clearResult())
-                .setOnCancelListener(dialog -> checklistImport.goBack());
-        if (checklistImport.canGoBack()) {
-            picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> checklistImport.goBack());
+                .setNegativeButton(R.string.cancel, (dialog, which) -> checklistTransfer.clearResult())
+                .setOnCancelListener(dialog -> checklistTransfer.goBack());
+        if (checklistTransfer.canGoBack()) {
+            picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> checklistTransfer.goBack());
         }
         AlertDialog dialog = picker.show();
         dialog.getListView().setOnItemClickListener((list, row, position, id) -> {
@@ -407,17 +427,17 @@ public class MainActivity extends AppCompatActivity {
             }
             dialog.dismiss();
             if (position == 0) {
-                checklistImport.selectParent(directory);
+                checklistTransfer.selectParent(directory);
             } else {
-                checklistImport.select(directory, directory.entries.get(position - 1));
+                checklistTransfer.select(directory, directory.entries.get(position - 1));
             }
         });
     }
 
-    private String importError(ChecklistImportViewModel.ImportState state) {
+    private String importError(ChecklistTransferViewModel.ImportState state) {
         Exception error = state.error;
         if (error instanceof Checklist.FormatException) {
-            int message = state.source == ChecklistImportViewModel.Source.URL
+            int message = state.source == ChecklistTransferViewModel.Source.URL
                     ? R.string.checklist_url_format_error : R.string.checklist_format_error;
             return getString(message, ((Checklist.FormatException) error).lineNumber);
         }
@@ -431,7 +451,7 @@ public class MainActivity extends AppCompatActivity {
         if (error instanceof ChecklistDownload.SizeLimitException) {
             return getString(R.string.checklist_import_size_error);
         }
-        if (state.source != ChecklistImportViewModel.Source.URL) {
+        if (state.source != ChecklistTransferViewModel.Source.URL) {
             return getString(R.string.checklist_external_read_error);
         }
         if (error instanceof SSLException) {
@@ -441,25 +461,6 @@ public class MainActivity extends AppCompatActivity {
             return getString(R.string.checklist_url_timeout);
         }
         return getString(R.string.checklist_url_download_error);
-    }
-
-    private void importChecklist(Uri uri) {
-        try {
-            Checklist checklist;
-            try (InputStream input = getContentResolver().openInputStream(uri)) {
-                if (input == null) {
-                    throw new IOException("Document provider did not open the file");
-                }
-                try (BufferedReader reader = Utils.utf8Reader(input)) {
-                    checklist = Checklist.readMarkdown(reader);
-                }
-            }
-            saveImportedChecklist(checklist, Utils.getDisplayName(this, uri));
-        } catch (Checklist.FormatException e) {
-            showImportError(getString(R.string.checklist_format_error, e.lineNumber));
-        } catch (IOException | SecurityException e) {
-            showFileError(R.string.checklist_import_error, e);
-        }
     }
 
     private void saveImportedChecklist(Checklist checklist, String name) throws IOException {
@@ -478,7 +479,7 @@ public class MainActivity extends AppCompatActivity {
 
     void editChecklist(String filename) {
         Intent intent = new Intent(this, Editor.class).putExtra("filename", filename);
-        startActivityForResult(intent, EDIT_FILE);
+        editDocument.launch(intent);
     }
 
     void confirmDeleteChecklist(String filename, String title) {
@@ -498,16 +499,37 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void saveAsMarkdown(String filename) {
+        if (checklistTransfer.isExporting()) {
+            Toast.makeText(this, R.string.checklist_export_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
         pendingExportName = filename;
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(MARKDOWN_MIME_TYPE)
-                .putExtra(Intent.EXTRA_TITLE, markdownExportName(filename));
         try {
-            startActivityForResult(intent, EXPORT_FILE);
+            createDocument.launch(markdownExportName(filename));
         } catch (ActivityNotFoundException e) {
             pendingExportName = null;
             showFileError(R.string.document_picker_unavailable, e);
+        }
+    }
+
+    private void onExportDestinationSelected(Uri destination) {
+        String filename = pendingExportName;
+        pendingExportName = null;
+        if (destination != null && filename != null) {
+            checklistTransfer.exportToDocument(filename, destination);
+        }
+    }
+
+    private void onExportChanged(ChecklistTransferViewModel.ExportState state) {
+        updateTransferProgress();
+        if (state == null || checklistTransfer.isExporting()) {
+            return;
+        }
+        checklistTransfer.clearExportResult();
+        if (state.error == null) {
+            Toast.makeText(this, R.string.checklist_export_success, Toast.LENGTH_SHORT).show();
+        } else {
+            showFileError(R.string.checklist_export_error, state.error);
         }
     }
 
@@ -545,21 +567,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static String markdownExportName(String filename) {
         return Utils.markdownFileName(Utils.fileStem(filename));
-    }
-
-    private void writeExport(String source, Uri destination) {
-        try {
-            Checklist checklist = Utils.readChecklist(new File(getFilesDir(), source));
-            try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
-                if (output == null) {
-                    throw new IOException("Document provider did not open the destination");
-                }
-                Utils.writeMarkdown(output, checklist);
-            }
-            Toast.makeText(this, R.string.checklist_export_success, Toast.LENGTH_SHORT).show();
-        } catch (IOException | SecurityException e) {
-            showFileError(R.string.checklist_export_error, e);
-        }
     }
 
     private void showFileError(int message, Exception error) {
