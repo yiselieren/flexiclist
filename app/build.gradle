@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+def legalAssets = layout.buildDirectory.dir('generated/legal-assets')
+def prepareLegalAssets = tasks.register('prepareLegalAssets', Sync) {
+    into legalAssets.map { it.dir('legal') }
+    from(rootProject.file('LICENSE')) { rename { 'FlexiCList license.txt' } }
+    from(rootProject.file('PRIVACY.md')) { rename { 'Privacy policy.txt' } }
+    from(rootProject.file('THIRD_PARTY_NOTICES.txt')) { rename { 'Third-party notices.txt' } }
+    from(rootProject.file('LICENSES')) {
+        include '*.txt'
+        into 'licenses'
+    }
+}
+tasks.named('preBuild') { dependsOn(prepareLegalAssets) }
+
 android {
     namespace "com.yiselieren.flexiclist"
     compileSdk 35
@@ -7,8 +20,8 @@ android {
         applicationId "com.yiselieren.flexiclist"
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 2
-        versionName "2.0"
+        versionCode 3
+        versionName "2.1"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -17,6 +30,7 @@ android {
     buildFeatures {
         buildConfig true
     }
+    sourceSets.main.assets.srcDir(legalAssets)
     buildTypes {
         release {
             minifyEnabled false

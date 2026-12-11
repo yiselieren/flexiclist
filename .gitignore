@@ -2,6 +2,7 @@
 .gradle
 /local.properties
 /.idea/
+/.offline-kit/
 .DS_Store
 /build
 /captures

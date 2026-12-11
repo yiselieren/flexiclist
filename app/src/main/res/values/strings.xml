@@ -23,6 +23,8 @@
     <string name="checklist_help_title">Markdown checklist format</string>
     <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out ## headings for a single list, or group every item under a ## topic.\n\n# Example checklist\n\n- Mixture - Lean\n- RPM 1000 - Set\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
     <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
+    <string name="legal_documents">Privacy and licenses</string>
+    <string name="legal_document_error">Could not open the legal document.</string>
     <string name="checklist_import">Import</string>
     <string name="checklist_import_success">Checklist imported</string>
     <string name="checklist_url_hint">example.com/checklists/</string>

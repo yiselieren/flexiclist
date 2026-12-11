@@ -1,0 +1,44 @@
+FlexiCList third-party notices
+
+Android and JVM libraries
+
+The runtime dependency inventory identifies the exact versions resolved for
+the APK. These components retain their upstream licenses and copyright
+notices. The full Apache License, Version 2.0, is included in Apache-2.0.txt.
+
+AndroidX libraries, including ConstraintLayout, are provided by The Android
+Open Source Project and its contributors. Material Components for Android is
+provided by Google and its contributors.
+https://developer.android.com/jetpack/androidx
+https://github.com/androidx/constraintlayout/tree/2.0.1
+https://github.com/material-components/material-components-android/tree/1.12.0
+
+The Kotlin standard library, Kotlin coroutines, and JetBrains annotations
+are provided by JetBrains and their contributors.
+https://github.com/JetBrains/kotlin/tree/v1.8.22
+https://github.com/Kotlin/kotlinx.coroutines/tree/1.6.4
+https://github.com/JetBrains/java-annotations
+
+Guava ListenableFuture and Error Prone annotations are provided by the
+Guava and Error Prone authors.
+https://github.com/google/guava
+https://github.com/google/error-prone/tree/v2.15.0
+
+Build tools
+
+The source repository includes a Gradle wrapper from Gradle 2.10. The wrapper
+is licensed under Apache License 2.0 and is configured to launch Gradle 8.7.
+https://github.com/gradle/gradle/tree/v2.10
+
+Historical acknowledgments
+
+Older versions used aFileChooser code by Paul Burke, OpenIntents.org, and
+Ian Lake. The original Apache 2.0 and BSD notices are in LICENSES/historical.
+The aFileChooser README also credited Sergio Calcara and Melvin Salas for
+icons from The Noun Project in those versions.
+https://github.com/iPaulPro/aFileChooser
+
+The original text-resizing implementation credited Chase Colburn and
+contributors to the Stack Overflow thread below. The current implementation
+uses AndroidX text sizing.
+https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds

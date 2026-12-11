@@ -1,6 +1,6 @@
-# Flexible checklist
+# FlexiCList
 
-This is a general checklist application. Checklist itself can be imported from any external file or just created/edited in the application. One checklist (Cessna172, Hebrew version) is already included in application - if you don't need it just delete it in a main screen.
+FlexiCList is an Android app for creating, importing, editing, and following checklists. It includes a Hebrew Cessna 172 example to demonstrate the app. For flight operations, use the approved procedures for the specific aircraft.
 
 Tap the **FlexiCList** title bar or choose **Help** from the main menu for a guide to using the app. Choose **Help format** for the Markdown checklist format.
 
@@ -71,7 +71,12 @@ Turn off **Show item counts in topics** and tap **Save** to hide the count badge
 
 By default, right-to-left items show **Forward** on the left and **Back** on the right. To keep **Back** on the left for every item, turn off **Swap Back and Forward for right-to-left text** in **Settings** and tap **Save**.
 
-## Thanks to:
+## Build
 
-* The original text resizing implementation was based on this Stack Overflow thread.
-https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds
+With JDK 17 and Android SDK Platform 35 installed, run `./gradlew assembleDebug` from the project root. Set `ANDROID_HOME` to the SDK directory. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+## License and privacy
+
+The original project was published with the GNU General Public License version 2 text. Bundled libraries carry their own licenses and attributions. See the [project license](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.txt), and [release instructions](RELEASING.md) for the terms and outstanding permissions for public distribution.
+
+The [privacy policy](PRIVACY.md) explains local storage, file sharing, URL imports, and Android backup. It is also available offline in the app under **About → Privacy and licenses**.
