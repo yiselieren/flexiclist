@@ -9,7 +9,7 @@
     <color name="main_no_cl_bg">#D0D0D0</color>
     <color name="main_cl_fg">#FFFFFF</color>
     <color name="main_cl_note_fg">#FFFFD0</color>
-    <color name="main_cl_bg">#40A0FF</color>
+    <color name="main_cl_bg">#008080</color>
     <color name="main_cl_divider">#FFFFFF</color>
 
     <color name="editor_title_bg">#404040</color>
@@ -31,8 +31,8 @@
     <color name="item_unchecked_border">#E6A93D</color>
 
     <color name="items_fg">#000000</color>
-    <color name="items_checked_bg">#00FF00</color>
-    <color name="items_unchecked_bg">#FF0000</color>
+    <color name="items_checked_bg">#40FF40</color>
+    <color name="items_unchecked_bg">#FF4040</color>
     <color name="items_count_bg">#102340</color>
 
 </resources>
