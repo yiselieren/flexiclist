@@ -1,18 +1,28 @@
 package com.yiselieren.flexiclist;
 
+import android.Manifest;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.app.ActivityCompat;
 
 public final class ItemSettingsActivity extends AppCompatActivity {
+    private static final int REQUEST_MICROPHONE = 1;
+
+    private SwitchCompat handsFree;
+    private Spinner commandLanguage;
     private SwitchCompat showTopicItemCounts;
     private SwitchCompat mirrorNavigationForRtl;
     private EditText fontSize;
@@ -37,6 +47,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
+        bindHandsFreeSettings();
         showTopicItemCounts = findViewById(R.id.item_settings_show_topic_counts);
         mirrorNavigationForRtl = findViewById(R.id.item_settings_mirror_navigation_for_rtl);
         fontSize = findViewById(R.id.item_settings_font);
@@ -78,15 +89,72 @@ public final class ItemSettingsActivity extends AppCompatActivity {
         watchPreview(this::updateListPreview, listBackground, uncheckedColor, passedColor);
 
         findViewById(R.id.item_settings_defaults)
-                .setOnClickListener(view -> showValues(defaults, listDefaults));
-        findViewById(R.id.item_settings_save).setOnClickListener(view -> {
-            ItemAppearance appearance = readFields(true);
-            ItemAppearance.ListColors listColors = readListColors(true);
-            if (appearance != null && listColors != null) {
-                appearance.save(this, listColors);
-                finish();
+                .setOnClickListener(view -> {
+                    handsFree.setChecked(false);
+                    commandLanguage.setSelection(0);
+                    showValues(defaults, listDefaults);
+                });
+        findViewById(R.id.item_settings_save).setOnClickListener(view -> saveSettings(true));
+    }
+
+    private void bindHandsFreeSettings() {
+        handsFree = findViewById(R.id.item_settings_hands_free);
+        commandLanguage = findViewById(R.id.item_settings_command_language);
+        View commandOptions = findViewById(R.id.item_settings_command_options);
+        TextView commands = findViewById(R.id.item_settings_voice_commands);
+        HandsFreeSettings settings = HandsFreeSettings.load(this);
+        if (!HandsFreeSettings.isSupported()) {
+            handsFree.setEnabled(false);
+            handsFree.setText(R.string.hands_free_android_version);
+        }
+        handsFree.setOnCheckedChangeListener((button, enabled) ->
+                commandOptions.setVisibility(enabled ? View.VISIBLE : View.GONE));
+        handsFree.setChecked(settings.enabled);
+        commandLanguage.setSelection(settings.hebrew ? 1 : 0);
+        commandLanguage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                commands.setText(position == 0 ? R.string.hands_free_commands_en
+                        : R.string.hands_free_commands_he);
             }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
+    }
+
+    private void saveSettings(boolean requestPermission) {
+        ItemAppearance appearance = readFields(true);
+        ItemAppearance.ListColors listColors = readListColors(true);
+        if (appearance == null || listColors == null) {
+            return;
+        }
+        if (handsFree.isChecked() && !HandsFreeSettings.canRecord(this)) {
+            if (requestPermission) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MICROPHONE);
+            } else {
+                handsFree.setChecked(false);
+                Toast.makeText(this, R.string.hands_free_permission_needed, Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        appearance.save(this, listColors);
+        if (!handsFree.isChecked() && HandsFreeSettings.load(this).enabled) {
+            HandsFreeSession.releaseModels();
+        }
+        new HandsFreeSettings(handsFree.isChecked(), commandLanguage.getSelectedItemPosition() == 1)
+                .save(this);
+        finish();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_MICROPHONE) {
+            saveSettings(false);
+        }
     }
 
     @Override

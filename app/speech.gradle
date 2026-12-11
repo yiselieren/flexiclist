@@ -1,0 +1,86 @@
+import java.security.DigestOutputStream
+import java.security.MessageDigest
+
+def speechFiles = [
+    'whisper.tar.gz': '870ba21409cdf66697dc4db15ebdb13bc67037d76c7cc63756c81471d8f1731a',
+    'flite.tar.gz': 'ab1555fe5adc3f99f1d4a1a0eb1596d329fd6d74f1464a0097c81f53c0cf9e5c',
+    'ggml-base.en-q5_1.bin': '4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f',
+    'ggml-silero-v5.1.2.bin': '29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf',
+    'renikud.onnx': '8b881a3a8f00283d86c6d1feea44d37e09c1ea6609a4de7d820d937e7f3dbbca',
+    'noa.onnx': '83b18c0b8fad6ac00fcea5c5bdf3c1fdbec182f9eadad9f97bc423ab4e22be7d',
+    'noa-config.json': '109a7a2a0739061510f318d987e81c27ba81ca57c9303444298f712f71b1082c',
+    'gigaam-he.onnx': 'ddca78a9cac8eb80e0dd30fa9f099d45050d5e915f535dbc2b29b2245d83e200',
+    'gigaam-tokens.txt': '9d0174ecf30074cf5fe7e05da1c4402e09f50beec816b94e4e4369e146b4c728',
+    'gigaam-license.txt': 'f00de6715714c7a63d08639cdbfaa40224eefc407302614bd19f1a8b98c875aa',
+    'silero-license.txt': '2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b',
+    'whisper-model-license.txt': 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d',
+    'onnxruntime-license.txt': '2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c',
+    'onnxruntime-notices.txt': 'e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc'
+]
+
+def speechVendor = rootProject.file('vendor/speech')
+def speechSources = layout.buildDirectory.dir('speech/sources')
+def speechAssets = layout.buildDirectory.dir('speech/assets')
+
+def checkedCopy = { List<File> inputs, OutputStream output, String name, String expected ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    def verified = new DigestOutputStream(output, digest)
+    inputs.each { file ->
+        file.withInputStream { input -> input.transferTo(verified) }
+    }
+    if (digest.digest().encodeHex().toString() != expected) {
+        throw new GradleException("SHA-256 verification failed for vendored speech file ${name}")
+    }
+}
+
+def prepareSpeech = tasks.register('prepareOfflineSpeech') {
+    inputs.dir(speechVendor)
+    inputs.property('speechFiles', speechFiles)
+    outputs.dirs(speechSources, speechAssets)
+    doLast {
+        File sources = speechSources.get().asFile
+        File assets = new File(speechAssets.get().asFile, 'speech')
+        File notices = new File(assets, 'licenses')
+        delete(sources, assets)
+        notices.mkdirs()
+
+        speechFiles.each { String name, String expected ->
+            File file = new File(speechVendor, name)
+            if (name.endsWith('.tar.gz')) {
+                if (!file.isFile()) {
+                    throw new GradleException("Missing vendored speech source: ${file}")
+                }
+                checkedCopy([file], OutputStream.nullOutputStream(), name, expected)
+                copy {
+                    from tarTree(resources.gzip(file))
+                    into sources
+                }
+            } else {
+                List<File> parts = file.isFile() ? [file] : fileTree(speechVendor) {
+                    include "${name}.part-*"
+                }.files.sort { it.name }
+                if (parts.isEmpty()) {
+                    throw new GradleException("Missing vendored speech asset: ${name}")
+                }
+                File directory = name.endsWith('-license.txt') || name.endsWith('-notices.txt')
+                        ? notices : assets
+                new File(directory, name).withOutputStream { output ->
+                    checkedCopy(parts, output, name, expected)
+                }
+            }
+        }
+
+        copy {
+            from(new File(sources, 'whisper.cpp-1.8.3/LICENSE')) { rename { 'whisper-cpp.txt' } }
+            from(new File(sources, 'flite-2.2/COPYING')) { rename { 'flite.txt' } }
+            into notices
+        }
+    }
+}
+
+android.sourceSets.main.assets.srcDir(speechAssets)
+tasks.configureEach {
+    if (name == 'preBuild' || name.startsWith('configureCMake') || name.startsWith('buildCMake')) {
+        dependsOn(prepareSpeech)
+    }
+}

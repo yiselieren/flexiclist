@@ -1,0 +1,9 @@
+/gradlew.bat whitespace=cr-at-eol
+/vendor/** -text
+/vendor/gradle/*.part-* binary
+/vendor/speech/*.part-* binary
+/vendor/speech/*.bin binary
+/vendor/speech/*.onnx binary
+/vendor/speech/*.tar.gz binary
+/vendor/maven/**/*.aar binary
+/vendor/maven/**/*.jar binary

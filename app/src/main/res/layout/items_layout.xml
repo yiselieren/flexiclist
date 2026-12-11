@@ -9,6 +9,7 @@
     android:orientation="vertical">
 
     <include layout="@layout/checklist_reset_area" />
+    <include layout="@layout/hands_free_status" />
 
     <ListView
         android:id="@+id/items_lv"

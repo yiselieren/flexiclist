@@ -71,6 +71,47 @@ Turn off **Show item counts in topics** and tap **Save** to hide the count badge
 
 By default, right-to-left items show **Forward** on the left and **Back** on the right. To keep **Back** on the left for every item, turn off **Swap Back and Forward for right-to-left text** in **Settings** and tap **Save**.
 
+## Hands-free mode
+
+On Android 7.0 or later, enable **Hands-free mode** in **Settings**, select English or Hebrew commands, tap **Save**, and allow microphone access. FlexiCList reads the description and action in the language of their text. When **Listening** appears, say **Back**, **Forward**, **Done**, **Repeat**, or **Uncheck**. Touch controls are available during reading and listening. The selected command language and its phrases are shown in Settings.
+
+Say **Topics** to return to the topic list. Finishing a topic selects the next unfinished one. Say **Open topic** to enter it or use **Next topic** and **Previous topic** to change the selection.
+
+Speech runs on the device with the models included in the APK.
+
+## Build from an offline checkout
+
+The repository includes Gradle 8.7, the Android Gradle plugin and Maven dependencies, and the speech models and native sources. Keep the `vendor/` directory with the checkout. The build reassembles the large files from their numbered parts and verifies the Gradle distribution and speech files against their pinned SHA-256 checksums.
+
+Use a JDK 17 and an Android SDK for the build computer’s OS and CPU. The required SDK packages are `platforms;android-35`, `build-tools;34.0.0`, `ndk;28.2.13676358`, and `cmake;3.22.1`. Set `JAVA_HOME` and `ANDROID_HOME` to their locations. The Android SDK is a separate host installation. See the backup and redistribution terms for the SDK. [Android SDK terms, section 3](https://developer.android.com/studio/terms)
+
+```sh
+./gradlew --offline assembleDebug
+```
+
+The APK is `app/build/outputs/apk/debug/app-debug.apk`. Use `gradlew.bat --offline assembleDebug` on Windows. Use `assembleRelease` to build an unsigned release APK.
+
+### Build on a disconnected Linux x86-64 computer
+
+Copy the Git bundle, the private Android SDK backup, and the portable JDK archive to the computer. For the supplied Linux x86-64 kit, set `kit` to the directory containing those files and run the following commands. Adjust the installation paths if needed.
+
+```sh
+kit="/path/to/offline-kit"
+toolchain="$HOME/.local/share/flexiclist-build"
+(cd "$kit" && sha256sum -c SHA256SUMS)
+mkdir -p "$toolchain/android-sdk" "$toolchain/jdk-17"
+tar -xzf "$kit/android-sdk-linux-x86_64.tar.gz" -C "$toolchain/android-sdk"
+tar -xzf "$kit/OpenJDK17U-jdk_x64_linux_hotspot_17.0.19_10.tar.gz" \
+    -C "$toolchain/jdk-17" --strip-components=1
+git clone "$kit/flexiclist.bundle" flexiclist
+cd flexiclist
+export JAVA_HOME="$toolchain/jdk-17"
+export ANDROID_HOME="$toolchain/android-sdk"
+./gradlew --offline assembleDebug
+```
+
+To refresh a portable copy after committing changes, create a new bundle from the branch you want to transfer with `git bundle create /path/to/flexiclist.bundle HEAD "$(git branch --show-current)"` and regenerate the kit’s checksums.
+
 ## Thanks to:
 
 * The original text resizing implementation was based on this Stack Overflow thread.

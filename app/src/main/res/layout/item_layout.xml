@@ -103,4 +103,6 @@
         android:paddingBottom="6dp"
         android:text="@string/item_tap_hint"
         android:textSize="14sp" />
+
+    <include layout="@layout/hands_free_status" />
 </LinearLayout>

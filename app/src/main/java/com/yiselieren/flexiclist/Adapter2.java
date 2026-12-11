@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -20,6 +21,7 @@ public class Adapter2 extends BaseAdapter {
     private final int checkedColor;
     private final int uncheckedTextColor;
     private final int checkedTextColor;
+    private int selectedTopic = -1;
 
     Adapter2(Items activity, ChecklistProgress progress, ItemAppearance.ListColors colors) {
         this.activity = activity;
@@ -46,6 +48,13 @@ public class Adapter2 extends BaseAdapter {
         return position;
     }
 
+    void setSelectedTopic(int position) {
+        if (position != selectedTopic) {
+            selectedTopic = position;
+            notifyDataSetChanged();
+        }
+    }
+
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         View view = convertView;
@@ -61,11 +70,18 @@ public class Adapter2 extends BaseAdapter {
         int total = topic.entries.size();
         int passed = topic.passedCount(progress.checkedItems());
         boolean partlyPassed = passed > 0 && passed < total;
-        if (partlyPassed) {
-            view.setBackground(partialBackground(passed, total));
-        } else {
-            view.setBackgroundColor(passed == 0 ? uncheckedColor : checkedColor);
+        Drawable background = partlyPassed ? partialBackground(passed, total)
+                : new ColorDrawable(passed == 0 ? uncheckedColor : checkedColor);
+        boolean selected = position == selectedTopic;
+        if (selected) {
+            GradientDrawable outline = new GradientDrawable();
+            outline.setColor(Color.TRANSPARENT);
+            outline.setStroke(activity.getResources().getDimensionPixelSize(R.dimen.item_frame_width),
+                    Color.WHITE);
+            background = new LayerDrawable(new Drawable[]{background, outline});
         }
+        view.setBackground(background);
+        view.setSelected(selected);
         boolean needsOutline = partlyPassed && uncheckedTextColor != checkedTextColor;
         int titleColor = passed == 0 ? uncheckedTextColor : checkedTextColor;
         title.setTextColor(needsOutline ? Color.WHITE : titleColor);

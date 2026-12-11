@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_free_mode">Hands-free mode</string>
+    <string name="hands_free_android_version">Hands-free mode (Android 7.0 or later)</string>
+    <string name="hands_free_command_language">Command language</string>
+    <string name="hands_free_english" translatable="false">English</string>
+    <string name="hands_free_hebrew" translatable="false">עברית</string>
+    <string-array name="hands_free_languages">
+        <item>@string/hands_free_english</item>
+        <item>@string/hands_free_hebrew</item>
+    </string-array>
+    <string name="hands_free_commands_en" translatable="false">Back, Forward, Done (or Mark done), Repeat, Uncheck (or Clear check), Topics. In the topic list, say Open topic, Next topic, or Previous topic.</string>
+    <string name="hands_free_commands_he" translatable="false">אחורה, קדימה (או הפריט הבא), בוצע (או סמן עבר), קרא שוב, בטל סימון, עבור לנושאים. ברשימת הנושאים: כנס לנושא, הנושא הבא, הנושא הקודם.</string>
+    <string name="hands_free_permission_needed">Allow microphone access to enable hands-free mode.</string>
+    <string name="hands_free_speaking">Reading aloud…</string>
+    <string name="hands_free_listening">Listening</string>
+    <string name="hands_free_recognizing">Recognizing…</string>
+    <string name="hands_free_mic_unavailable">Microphone unavailable. Tap to continue.</string>
+    <string name="hands_free_speech_unavailable">Speech unavailable. Tap to continue.</string>
+    <string name="hands_free_checklist_complete_en" translatable="false">Checklist complete.</string>
+    <string name="hands_free_checklist_complete_he" translatable="false">רשימת הבדיקה הושלמה.</string>
+    <string name="hands_free_topic_complete_en" translatable="false">Topic complete.</string>
+    <string name="hands_free_topic_complete_he" translatable="false">הנושא הושלם.</string>
+    <string name="hands_free_open_topic_en" translatable="false">Say Open topic to begin.</string>
+    <string name="hands_free_open_topic_he" translatable="false">אמרו כנס לנושא כדי להתחיל.</string>
+</resources>

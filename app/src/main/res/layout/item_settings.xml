@@ -13,6 +13,41 @@
         android:padding="20dp">
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/item_settings_hands_free"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/hands_free_mode" />
+
+        <LinearLayout
+            android:id="@+id/item_settings_command_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/item_settings_command_language"
+                android:text="@string/hands_free_command_language" />
+
+            <Spinner
+                android:id="@id/item_settings_command_language"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:entries="@array/hands_free_languages"
+                android:minHeight="48dp" />
+
+            <TextView
+                android:id="@+id/item_settings_voice_commands"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textDirection="firstStrong" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/item_settings_show_topic_counts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

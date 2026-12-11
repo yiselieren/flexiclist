@@ -1,0 +1,33 @@
+FlexiCList offline speech components
+
+Whisper English base model, OpenAI, MIT (see whisper-model-license.txt):
+https://github.com/openai/whisper/blob/main/LICENSE
+Quantized ggml conversion by the whisper.cpp project:
+https://huggingface.co/ggerganov/whisper.cpp
+
+Silero VAD, Silero Team, MIT (see silero-license.txt).
+Converted model: https://huggingface.co/ggml-org/whisper-vad
+
+GigaAM-He Hebrew recognizer, asfberlin and the GigaChat Team, MIT (see gigaam-license.txt):
+https://huggingface.co/asfberlin/fast-hebrew-asr
+Quantized ONNX conversion: https://huggingface.co/krut42/voice-gigaam-he-ctc-int8
+Training data attribution: Hebrew University HebDB (CC BY 4.0) and ivrit.ai:
+https://huggingface.co/datasets/SLPRL-HUJI/HebDB
+https://huggingface.co/datasets/ivrit-ai/crowd-transcribe-v5
+
+ReNikud, Maxim Melichov, Yakov Kolani and Morris Alper, CC BY 4.0:
+https://github.com/renikud/renikud
+https://huggingface.co/renikud/renikud
+The model is bundled unmodified. The decoding procedure is adapted to Java in HebrewVoice.java.
+
+Piper Hebrew noa voice and configuration, thewh1teagle, CC BY 4.0:
+https://huggingface.co/thewh1teagle/piper-he-noa
+The voice model and configuration are bundled unmodified.
+
+CC BY 4.0 license: https://creativecommons.org/licenses/by/4.0/
+
+ONNX Runtime, Microsoft, MIT:
+https://github.com/microsoft/onnxruntime/tree/v1.23.2
+https://github.com/microsoft/onnxruntime/blob/v1.23.2/ThirdPartyNotices.txt
+
+Speech model and native source versions are pinned in app/speech.gradle.

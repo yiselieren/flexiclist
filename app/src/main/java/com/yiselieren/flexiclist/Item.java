@@ -1,6 +1,7 @@
 package com.yiselieren.flexiclist;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -14,6 +15,8 @@ import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -32,6 +35,8 @@ public class Item extends Activity {
     private File temporaryChecklist;
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
+    private HandsFreeSession handsFree;
+    private int topicIndex;
     private int index;
 
     @Override
@@ -39,7 +44,7 @@ public class Item extends Activity {
         super.onCreate(savedInstanceState);
 
         File file = Items.checklistFile(this, getIntent());
-        int topicIndex = getIntent().getIntExtra(Items.TOPIC_INDEX, -1);
+        topicIndex = getIntent().getIntExtra(Items.TOPIC_INDEX, -1);
         if (file == null || topicIndex < -1) {
             finish();
             return;
@@ -82,23 +87,12 @@ public class Item extends Activity {
         hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
         uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
         checkedBackground = createItemFrame(R.color.item_passed_bg);
+        handsFree = HandsFreeSession.create(this, this::onVoiceCommand);
 
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
         findViewById(R.id.item_forward).setOnClickListener(view -> next());
-        passedButton.setOnClickListener(view -> {
-            progress.setChecked(itemKeys.get(index), false);
-            next();
-        });
-        item.setOnClickListener(view -> {
-            progress.setChecked(itemKeys.get(index), true);
-            int nextUnchecked = findUncheckedFrom(index + 1);
-            if (nextUnchecked < 0) {
-                finish();
-            } else {
-                index = nextUnchecked;
-                showCurrentItem();
-            }
-        });
+        passedButton.setOnClickListener(view -> uncheck());
+        item.setOnClickListener(view -> markPassed());
         if (flat) {
             View resetArea = findViewById(R.id.checklist_reset_area);
             resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
@@ -108,6 +102,62 @@ public class Item extends Activity {
                 index = 0;
                 showCurrentItem();
             });
+        }
+    }
+
+    private void markPassed() {
+        progress.setChecked(itemKeys.get(index), true);
+        int nextUnchecked = findUncheckedFrom(index + 1);
+        if (nextUnchecked >= 0) {
+            index = nextUnchecked;
+            showCurrentItem();
+        } else if (handsFree != null && topicIndex == -1) {
+            passedButton.setVisibility(View.VISIBLE);
+            item.setBackground(checkedBackground);
+            handsFree.play(Collections.singletonList(handsFree.prompt(
+                    R.string.hands_free_checklist_complete_en, R.string.hands_free_checklist_complete_he)),
+                    this::finish);
+        } else {
+            if (handsFree != null) {
+                setResult(RESULT_OK, new Intent().putExtra(Items.TOPIC_INDEX, topicIndex));
+            }
+            finish();
+        }
+    }
+
+    private boolean uncheck() {
+        if (!progress.checkedItems().contains(itemKeys.get(index))) {
+            return false;
+        }
+        progress.setChecked(itemKeys.get(index), false);
+        next();
+        return true;
+    }
+
+    private boolean onVoiceCommand(VoiceCommand command) {
+        switch (command) {
+            case BACK:
+                back();
+                return true;
+            case FORWARD:
+                next();
+                return true;
+            case DONE:
+                markPassed();
+                return true;
+            case REPEAT:
+                readCurrentItem();
+                return true;
+            case UNCHECK:
+                return uncheck();
+            case TOPICS:
+                if (topicIndex >= 0) {
+                    finish();
+                    return true;
+                }
+                return false;
+            default:
+                return false;
         }
     }
 
@@ -159,6 +209,19 @@ public class Item extends Activity {
         item.setText(text);
         item.setBackground(passed ? checkedBackground : uncheckedBackground);
         passedButton.setVisibility(passed ? View.VISIBLE : View.GONE);
+        if (handsFree != null) {
+            readCurrentItem();
+        }
+    }
+
+    private void readCurrentItem() {
+        Checklist.Entry entry = entries.get(index);
+        List<SpeechLine> lines = new ArrayList<>();
+        boolean hebrew = SpeechLine.languageOf(entry.description,
+                SpeechLine.languageOf(entry.action, handsFree.isHebrew()));
+        lines.addAll(SpeechLine.fromText(entry.description, hebrew));
+        lines.addAll(SpeechLine.fromText(entry.action, hebrew));
+        handsFree.play(lines, null);
     }
 
     @Override
@@ -167,6 +230,22 @@ public class Item extends Activity {
         if (item != null) {
             showCurrentItem();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        if (handsFree != null) {
+            handsFree.stop();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void finish() {
+        if (handsFree != null) {
+            handsFree.stop();
+        }
+        super.finish();
     }
 
     @Override
