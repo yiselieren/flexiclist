@@ -4,7 +4,7 @@
 
 The original project was published with the [GNU GPL version 2 text](LICENSE). The APK links AndroidX, Material Components, and other libraries under the Apache License, Version 2.0. The Free Software Foundation treats Apache 2.0 as compatible with GPLv3 and incompatible with GPLv2. Confirm a compatible license grant for the combined APK before public distribution. If the original app code is licensed under GPLv2 only, obtain authorization from its copyright holders to change the license. [Apache Software Foundation licensing guidance](https://www.apache.org/licenses/GPL-compatibility)
 
-Confirm the author and redistribution terms for the [bundled Hebrew Cessna 172 checklist](app/src/main/res/raw/c172_hebrew.md) and record the applicable attribution and license before distributing it. Keep its attribution with the checklist and the other release notices.
+Confirm the authors and redistribution terms for the [bundled Cessna 172 checklists](app/src/main/res/raw) and record the applicable attribution and licenses before distributing them. Keep each attribution with its checklist and the other release notices.
 
 ## Matching source
 

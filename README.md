@@ -1,6 +1,6 @@
 # FlexiCList
 
-FlexiCList is an Android app for creating, importing, editing, and following checklists. It includes a Hebrew Cessna 172 example to demonstrate the app. For flight operations, use the approved procedures for the specific aircraft.
+FlexiCList is an Android app for creating, importing, editing, and following checklists. It includes three Cessna 172 examples, C172-Hebrew, C172-English, and C172-DI. The app adds each example once, and you can edit or delete it from the main list. For flight operations, use the approved procedures for the specific aircraft.
 
 Tap the **FlexiCList** title bar or choose **Help** from the main menu for a guide to using the app. Choose **Help format** for the Markdown checklist format.
 

@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.BadParcelableException;
 import android.os.Bundle;
@@ -103,18 +104,11 @@ public class MainActivity extends AppCompatActivity {
         emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
         lv.setEmptyView(emptyView);
 
-        File dir = getFilesDir();
-        File bundledChecklist = new File(dir, "c172_hebrew.md");
-        Map<String, ChecklistProgress> checklists = Utils.savedChecklists(this);
-        if (checklists.isEmpty() && !bundledChecklist.exists()) {
-            try {
-                Utils.copyResource(this, R.raw.c172_hebrew, bundledChecklist);
-                checklists = Utils.savedChecklists(this);
-            } catch (IOException e) {
-                showFileError(R.string.checklist_save_error, e);
-            }
-        }
-        showChecklists(checklists);
+        SharedPreferences installed = getSharedPreferences("bundled_checklists", MODE_PRIVATE);
+        installBundledChecklist(installed, "C172-Hebrew.md", R.raw.c172_hebrew, "c172_hebrew.md");
+        installBundledChecklist(installed, "C172-English.md", R.raw.c172_english, null);
+        installBundledChecklist(installed, "C172-DI.md", R.raw.c172_di, null);
+        refreshList();
 
         checklistTransfer.state().observe(this, this::onImportChanged);
         checklistTransfer.exportState().observe(this, this::onExportChanged);
@@ -143,6 +137,25 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle outState) {
         outState.putString(EXPORT_NAME, pendingExportName);
         super.onSaveInstanceState(outState);
+    }
+
+    private void installBundledChecklist(SharedPreferences installed, String filename, int resource,
+                                         String previousFilename) {
+        if (installed.getBoolean(filename, false)) {
+            return;
+        }
+        File dir = getFilesDir();
+        File destination = new File(dir, filename);
+        try {
+            boolean alreadySaved = destination.exists()
+                    || (previousFilename != null && new File(dir, previousFilename).exists());
+            if (!alreadySaved) {
+                Utils.copyResource(this, resource, destination);
+            }
+            installed.edit().putBoolean(filename, true).apply();
+        } catch (IOException e) {
+            showFileError(R.string.checklist_save_error, e);
+        }
     }
 
     private void refreshList() {

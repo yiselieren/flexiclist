@@ -11,7 +11,16 @@ def prepareLegalAssets = tasks.register('prepareLegalAssets', Sync) {
         into 'licenses'
     }
 }
-tasks.named('preBuild') { dependsOn(prepareLegalAssets) }
+def mainResources = layout.buildDirectory.dir('generated/main-resources')
+def prepareMainResources = tasks.register('prepareMainResources', Sync) {
+    from('src/main/res')
+    into mainResources
+    // Keep the original checklist filenames in Git and use valid Android resource names.
+    filesMatching('raw/C172-*.md') {
+        name = name.toLowerCase(Locale.ROOT).replace('-', '_')
+    }
+}
+tasks.named('preBuild') { dependsOn(prepareLegalAssets, prepareMainResources) }
 
 android {
     namespace "com.yiselieren.flexiclist"
@@ -30,6 +39,7 @@ android {
     buildFeatures {
         buildConfig true
     }
+    sourceSets.main.res.setSrcDirs([mainResources])
     sourceSets.main.assets.srcDir(legalAssets)
     buildTypes {
         release {
