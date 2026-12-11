@@ -1,0 +1,68 @@
+FlexiCList third-party notices
+
+Android and JVM libraries
+
+See Runtime dependencies.txt for the versions in the APK and Apache-2.0.txt
+for the full Apache License, Version 2.0. Each component retains its upstream
+license.
+
+AndroidX libraries, including ConstraintLayout, and Material Components for
+Android are provided by The Android Open Source Project and contributors.
+https://developer.android.com/jetpack/androidx
+https://github.com/androidx/constraintlayout
+https://github.com/material-components/material-components-android/tree/1.12.0
+
+Kotlin standard library, kotlinx.coroutines, and JetBrains annotations are
+provided by JetBrains and their contributors. See Kotlin upstream notices.txt.
+https://github.com/JetBrains/kotlin/tree/v1.8.22
+https://github.com/Kotlin/kotlinx.coroutines/tree/1.6.4
+https://github.com/JetBrains/java-annotations
+
+Guava ListenableFuture and Error Prone annotations are provided by the Guava
+and Error Prone authors.
+https://github.com/google/guava
+https://github.com/google/error-prone/tree/v2.15.0
+
+Offline speech components
+
+See Speech model credits (models.txt) and the notices under speech/licenses
+in the APK. The source checkout includes the speech archives and notices in
+vendor/speech.
+
+whisper.cpp 1.8.3 and GGML use the MIT License. The bundled conversion of
+OpenAI's Whisper English base model retains OpenAI's MIT license notice.
+https://github.com/ggml-org/whisper.cpp/tree/v1.8.3
+https://github.com/openai/whisper
+
+Flite 2.2 and its bundled CMU English voice are from Carnegie Mellon University
+and the contributors identified in the upstream COPYING file. FlexiCList
+builds the English voice and synthesis engine from that release archive.
+https://github.com/festvox/flite/tree/v2.2
+
+ONNX Runtime Android 1.23.2 uses the MIT License. The full upstream
+ThirdPartyNotices file is included with the speech licenses.
+https://github.com/microsoft/onnxruntime/tree/v1.23.2
+
+ReNikud and the Piper noa voice use CC BY 4.0. FlexiCList adapts the ReNikud
+phoneme decoding procedure in HebrewVoice.java. The voice and phonemizer
+weights are bundled as published. See the speech credits for the authors and
+model links. The full CC BY 4.0 text is included with the license documents.
+
+Source repository and build tools
+
+The offline Gradle distribution and Maven artifacts are preserved in vendor/
+with their upstream license metadata and embedded notices. Gradle and the
+Android build tools are used to build the APK. The separately installed
+Android SDK is subject to its applicable package terms.
+https://developer.android.com/studio/terms
+
+Historical source acknowledgments
+
+Older revisions used aFileChooser code by Paul Burke, OpenIntents.org and
+Ian Lake. The original Apache 2.0 and BSD notices are preserved under
+LICENSES/historical and in the relevant Git revisions.
+https://github.com/iPaulPro/aFileChooser
+
+The original text-resizing implementation credited Chase Colburn and code
+discussed in the Stack Overflow thread below. Today's sizing uses AndroidX.
+https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds

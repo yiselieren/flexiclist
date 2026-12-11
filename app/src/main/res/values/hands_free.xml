@@ -3,6 +3,7 @@
     <string name="hands_free_mode">Hands-free mode</string>
     <string name="hands_free_android_version">Hands-free mode (Android 7.0 or later)</string>
     <string name="hands_free_command_language">Command language</string>
+    <string name="hands_free_mic_explanation">FlexiCList uses the microphone to listen for commands after reading an item or topic aloud. Speech recognition runs on this device.</string>
     <string name="hands_free_english" translatable="false">English</string>
     <string name="hands_free_hebrew" translatable="false">עברית</string>
     <string-array name="hands_free_languages">

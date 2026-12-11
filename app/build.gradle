@@ -1,6 +1,19 @@
 apply plugin: 'com.android.application'
 apply from: 'speech.gradle'
 
+def legalAssets = layout.buildDirectory.dir('generated/legal-assets')
+def prepareLegalAssets = tasks.register('prepareLegalAssets', Sync) {
+    into legalAssets.map { it.dir('legal') }
+    from(rootProject.file('LICENSE')) { rename { 'FlexiCList license.txt' } }
+    from(rootProject.file('PRIVACY.md')) { rename { 'Privacy policy.txt' } }
+    from(rootProject.file('THIRD_PARTY_NOTICES.txt')) { rename { 'Third-party notices.txt' } }
+    from(rootProject.file('LICENSES')) {
+        include '*.txt'
+        into 'licenses'
+    }
+}
+tasks.named('preBuild') { dependsOn(prepareLegalAssets) }
+
 android {
     namespace "com.yiselieren.flexiclist"
     compileSdk 35
@@ -32,6 +45,7 @@ android {
             version '3.22.1'
         }
     }
+    sourceSets.main.assets.srcDir(legalAssets)
 }
 
 dependencies {

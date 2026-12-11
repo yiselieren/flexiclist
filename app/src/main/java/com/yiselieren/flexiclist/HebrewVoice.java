@@ -1,5 +1,9 @@
 package com.yiselieren.flexiclist;
 
+// The phoneme decoder adapts ReNikud by Maxim Melichov, Yakov Kolani, and Morris Alper.
+// The upstream material is licensed under CC BY 4.0.
+// https://github.com/renikud/renikud/tree/main/renikud-onnx
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 

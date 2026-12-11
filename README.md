@@ -112,7 +112,10 @@ export ANDROID_HOME="$toolchain/android-sdk"
 
 To refresh a portable copy after committing changes, create a new bundle from the branch you want to transfer with `git bundle create /path/to/flexiclist.bundle HEAD "$(git branch --show-current)"` and regenerate the kit’s checksums.
 
-## Thanks to:
+## Licensing and privacy
 
-* The original text resizing implementation was based on this Stack Overflow thread.
-https://stackoverflow.com/questions/5033012/auto-scale-textview-text-to-fit-within-bounds
+See the [project license](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.txt), and [privacy policy](PRIVACY.md). The privacy policy and license texts are also available offline under **About → Privacy and licenses**.
+
+See [release materials](RELEASING.md) for the licensing questions that need to be resolved and the source files to provide with a public APK.
+
+The bundled Hebrew Cessna 172 checklist is sample content. Follow the checklist and documentation for your specific aircraft and verify item status on screen when using voice commands.

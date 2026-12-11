@@ -30,6 +30,12 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/hands_free_mic_explanation" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:labelFor="@+id/item_settings_command_language"
                 android:text="@string/hands_free_command_language" />
 

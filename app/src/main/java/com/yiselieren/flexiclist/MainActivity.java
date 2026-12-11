@@ -216,6 +216,7 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.action_about)
                 .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
+                .setNeutralButton(R.string.legal_documents, (window, which) -> LegalDocuments.show(this))
                 .setPositiveButton(R.string.ok, null)
                 .show();
         TextView message = dialog.findViewById(android.R.id.message);
@@ -575,7 +576,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showFileError(int message, Exception error) {
-        Log.e(TAG, getString(message), error);
+        Log.e(TAG, getString(message) + " (" + error.getClass().getSimpleName() + ")");
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 }
