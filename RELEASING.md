@@ -1,5 +1,14 @@
 # Distributing FlexiCList
 
+## Native iOS target
+
+The iOS source, build steps, feature differences, and test commands are
+in the [iOS guide](ios/README.md). It uses Apple system frameworks with
+no third-party packages. Its privacy policy and notices are bundled
+separately from Android's documents. The checklist attribution and
+permission checks below also apply to the iOS resources. Device signing
+and public distribution are separate steps and are not configured here.
+
 ## License and bundled checklist
 
 The original project was published with the [GNU GPL version 2 text](LICENSE). The APK links AndroidX, Material Components, and other libraries under the Apache License, Version 2.0. The Free Software Foundation treats Apache 2.0 as compatible with GPLv3 and incompatible with GPLv2. Confirm a compatible license grant for the combined APK before public distribution. If the original app code is licensed under GPLv2 only, obtain authorization from its copyright holders to change the license. [Apache Software Foundation licensing guidance](https://www.apache.org/licenses/GPL-compatibility)
