@@ -2,7 +2,7 @@
 
 ## Scope
 
-- Write source code, comments, and project documentation in clear English.
+- Write source code, comments, and project documentation in clear US English.
 - Complete the authorized task. Keep unrelated changes intact. Do not
   merge, push, publish, or rewrite Git history unless the user asks.
 - Prefer a small, readable solution. Add a dependency only when the

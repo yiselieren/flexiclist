@@ -19,7 +19,9 @@ final class ChecklistStore: ObservableObject {
         defer { isLoading = false }
         do {
             let seeds = try await Task.detached {
-                try ["C172-Hebrew", "C172-English", "C172-DI"].map { name in
+                let names = ["C172-Hebrew-Normal", "C172-Hebrew-Emergency",
+                             "C172-English", "C172-DI"]
+                return try names.map { name in
                     guard let url = Bundle.main.url(forResource: name, withExtension: "md") else {
                         throw CocoaError(.fileNoSuchFile)
                     }

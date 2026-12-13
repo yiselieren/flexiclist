@@ -77,7 +77,6 @@ public class Adapter1 extends BaseAdapter {
         TextView titleView = v.findViewById(R.id.cl_text);
         titleView.setText(title);
         titleView.setGravity(Gravity.CENTER);
-        titleView.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_fontsize));
         titleView.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.main_cl_fg) : foregroundColor);
 

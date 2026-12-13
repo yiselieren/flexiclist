@@ -7,12 +7,14 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.TextView;
 
-public final class TopicTitleTextView extends TextView {
+public final class ListTitleTextView extends TextView {
     private final TextPaint measurementPaint = new TextPaint();
+    private final int maxTextSize;
     private boolean fitOnOneLine = true;
 
-    public TopicTitleTextView(Context context, AttributeSet attrs) {
+    public ListTitleTextView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        maxTextSize = Math.round(getTextSize());
     }
 
     void setFitOnOneLine(boolean fit) {
@@ -25,7 +27,7 @@ public final class TopicTitleTextView extends TextView {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         if (fitOnOneLine) {
-            int textSize = getResources().getDimensionPixelSize(R.dimen.topic_title_max_size);
+            int textSize = maxTextSize;
             if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
                 int availableWidth = MeasureSpec.getSize(widthSpec)
                         - getCompoundPaddingLeft() - getCompoundPaddingRight();
@@ -39,7 +41,7 @@ public final class TopicTitleTextView extends TextView {
     }
 
     private int fittingSize(int maxSize, int availableWidth) {
-        int minSize = getResources().getDimensionPixelSize(R.dimen.topic_title_min_size);
+        int minSize = Math.min(maxSize, getResources().getDimensionPixelSize(R.dimen.list_title_min_size));
         measurementPaint.set(getPaint());
         CharSequence title = getText();
         measurementPaint.setTextSize(maxSize);

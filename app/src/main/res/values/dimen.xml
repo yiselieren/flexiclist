@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="main_nocl_fontsize"> 28.0px </dimen>
-    <dimen name="main_cl_fontsize"> 36.0px </dimen>
+    <dimen name="main_cl_fontsize">36sp</dimen>
     <dimen name="main_cl_notesize"> 16.0px </dimen>
     <dimen name="item_fontsize"> 56.0px </dimen>
     <dimen name="item_frame_width">4dp</dimen>
     <dimen name="topic_title_max_size">48sp</dimen>
-    <dimen name="topic_title_min_size">22sp</dimen>
+    <dimen name="list_title_min_size">22sp</dimen>
 </resources>

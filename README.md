@@ -1,9 +1,10 @@
 # FlexiCList
 
 FlexiCList has Android and native iOS apps for creating, importing,
-editing, and following checklists. Both use the same Markdown format.
-They include three Cessna 172 examples: C172-Hebrew, C172-English, and
-C172-DI. Each example is added once and can be edited or deleted.
+editing, and following Markdown checklists. The bundled examples include
+C172-Hebrew-Normal, C172-English, and C172-DI. C172-Hebrew-Emergency is
+a blank template with a title and no items. Each example is added once
+and can be edited or deleted.
 For flight operations, use the approved procedures for the specific
 aircraft.
 
@@ -75,6 +76,9 @@ Tap an item to mark it passed and jump to the next unchecked item, wrapping to t
 Progress is saved between app sessions. The main screen shows a progress bar and a passed/total count across each whole checklist. On the topic list, the passed color fills each row from the left in proportion to the items passed, with the unchecked color on the right. Each topic’s progress and item count include any subtopics. Partly completed topics show a passed/total badge when item counts are enabled. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is at the top of the main topic list or the item screen for a checklist without topics.
 
 ## Item appearance
+
+Checklist and topic names shrink to fit on one line. When a name still
+needs more space at the minimum font size, it wraps onto multiple lines.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 

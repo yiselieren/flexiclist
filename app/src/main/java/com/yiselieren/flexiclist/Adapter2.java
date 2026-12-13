@@ -84,7 +84,7 @@ public class Adapter2 extends BaseAdapter {
             total = counts.total;
             showIndicator = parentTopic != null || !topic.topics.isEmpty();
         }
-        TopicTitleTextView title = view.findViewById(R.id.items_txt);
+        ListTitleTextView title = view.findViewById(R.id.items_txt);
         title.setFitOnOneLine(!directItem);
         title.setText(name);
         if (directItem) {

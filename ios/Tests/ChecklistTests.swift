@@ -48,11 +48,14 @@ final class ChecklistTests: XCTestCase {
     func testAllBundledChecklistsParse() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        for name in ["C172-Hebrew", "C172-English", "C172-DI"] {
+        for name in ["C172-Hebrew-Normal", "C172-Hebrew-Emergency",
+                     "C172-English", "C172-DI"] {
             let url = root.appendingPathComponent("app/src/main/res/raw/\(name).md")
             let checklist = try Checklist.parse(String(contentsOf: url, encoding: .utf8))
-            XCTAssertFalse(checklist.sections.isEmpty)
-            XCTAssertTrue(checklist.sections.allSatisfy { !$0.entries.isEmpty })
+            if name != "C172-Hebrew-Emergency" {
+                XCTAssertFalse(checklist.sections.isEmpty)
+                XCTAssertTrue(checklist.sections.allSatisfy { !$0.entries.isEmpty })
+            }
             XCTAssertEqual(try Checklist.parse(checklist.markdown), checklist)
         }
     }

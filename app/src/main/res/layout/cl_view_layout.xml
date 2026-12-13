@@ -14,10 +14,11 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
-        <TextView
+        <com.yiselieren.flexiclist.ListTitleTextView
             android:id="@+id/cl_text"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:textSize="@dimen/main_cl_fontsize" />
 
         <LinearLayout
             android:layout_width="match_parent"

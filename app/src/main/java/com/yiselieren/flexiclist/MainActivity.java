@@ -106,9 +106,11 @@ public class MainActivity extends AppCompatActivity {
         lv.setEmptyView(emptyView);
 
         SharedPreferences installed = getSharedPreferences("bundled_checklists", MODE_PRIVATE);
-        installBundledChecklist(installed, "C172-Hebrew.md", R.raw.c172_hebrew, "c172_hebrew.md");
-        installBundledChecklist(installed, "C172-English.md", R.raw.c172_english, null);
-        installBundledChecklist(installed, "C172-DI.md", R.raw.c172_di, null);
+        installBundledChecklist(installed, "C172-Hebrew-Normal.md", R.raw.c172_hebrew_normal,
+                "C172-Hebrew.md", "c172_hebrew.md");
+        installBundledChecklist(installed, "C172-Hebrew-Emergency.md", R.raw.c172_hebrew_emergency);
+        installBundledChecklist(installed, "C172-English.md", R.raw.c172_english);
+        installBundledChecklist(installed, "C172-DI.md", R.raw.c172_di);
         refreshList();
 
         checklistTransfer.state().observe(this, this::onImportChanged);
@@ -141,15 +143,21 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void installBundledChecklist(SharedPreferences installed, String filename, int resource,
-                                         String previousFilename) {
+                                         String... previousFilenames) {
         if (installed.getBoolean(filename, false)) {
             return;
         }
         File dir = getFilesDir();
         File destination = new File(dir, filename);
         try {
-            boolean alreadySaved = destination.exists()
-                    || (previousFilename != null && new File(dir, previousFilename).exists());
+            boolean alreadySaved = destination.exists();
+            for (String previousFilename : previousFilenames) {
+                if (installed.getBoolean(previousFilename, false)
+                        || new File(dir, previousFilename).exists()) {
+                    alreadySaved = true;
+                    break;
+                }
+            }
             if (!alreadySaved) {
                 Utils.copyResource(this, resource, destination);
             }
