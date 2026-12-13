@@ -28,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.content.IntentCompat;
 import androidx.core.view.ViewCompat;
@@ -99,8 +100,8 @@ public class MainActivity extends AppCompatActivity {
         TextView emptyView = findViewById(R.id.main_tv);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setText(R.string.no_checklist);
-        emptyView.setBackgroundColor(getResources().getColor(R.color.main_no_cl_bg));
-        emptyView.setTextColor(getResources().getColor(R.color.main_no_cl_fg));
+        emptyView.setBackgroundColor(ContextCompat.getColor(this, R.color.main_no_cl_bg));
+        emptyView.setTextColor(ContextCompat.getColor(this, R.color.main_no_cl_fg));
         emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
         lv.setEmptyView(emptyView);
 
