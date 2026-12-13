@@ -7,3 +7,19 @@
 /build
 /captures
 .externalNativeBuild
+/app/build/
+/vendor/
+
+# Generated iOS projects, build outputs, and private signing settings.
+/ios/*.xcodeproj/
+/ios/Generated/
+/ios/.build/
+/ios/.swiftpm/
+/ios/build/
+/ios/DerivedData/
+/ios/Local.xcconfig
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.xcarchive/
+*.dSYM/

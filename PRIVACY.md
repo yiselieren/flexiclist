@@ -1,5 +1,8 @@
 # FlexiCList Privacy Policy
 
+This policy describes the Android app. The native iOS app has a separate
+[privacy policy](ios/Privacy.md), also included in its Help screen.
+
 FlexiCList is maintained by Alex Rezinsky. Contact alexrez@gmail.com with privacy questions or requests.
 
 ## Checklists, progress, and settings

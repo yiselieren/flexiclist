@@ -1,0 +1,14 @@
+FlexiCList for iOS
+
+This native iOS target uses Apple system frameworks and has no external
+package dependencies. It does not bundle the Android runtime libraries,
+Gradle distribution, or experimental speech models.
+
+The repository's LICENSE contains the original project's GNU General
+Public License version 2 text. The iOS implementation follows the same
+repository license. Historical notices for the Android implementation
+remain in the repository's THIRD_PARTY_NOTICES.txt and LICENSES directory.
+
+The C172 Hebrew, English, and DI checklists are shared with the Android
+target. Check their authorship and distribution permissions as described
+in RELEASING.md before publishing either app.
