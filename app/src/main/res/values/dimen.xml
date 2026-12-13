@@ -5,5 +5,6 @@
     <dimen name="main_cl_notesize"> 16.0px </dimen>
     <dimen name="item_fontsize"> 56.0px </dimen>
     <dimen name="item_frame_width">4dp</dimen>
-    <dimen name="items_fontsize"> 48.0px </dimen>
+    <dimen name="topic_title_max_size">48sp</dimen>
+    <dimen name="topic_title_min_size">22sp</dimen>
 </resources>

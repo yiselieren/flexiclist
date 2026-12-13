@@ -27,17 +27,20 @@ If the server publishes a directory listing, select a `.md`, `.markdown`, or `.t
 ```markdown
 # Example Checklist
 
-## Engine Settings
+## Before leaving
 
-- Mixture - Lean
-- RPM 1000 - Set
+- Keys - Pack
 
-## Paperwork
+### Documents
 
-- Logbook - Update
+- Tickets - Download
+
+## On arrival
+
+- Reservation - Confirm
 ```
 
-Use one `#` heading for the title and a `- ` bullet for each item. Group every item under `##` topic headings or put all the bullets directly under the title for a single list.
+Use one `#` heading for the title and a `- ` bullet for each item. Start topics with `##`. Use `###` for a subtopic and add one `#` for each deeper level, up to `######`. Put a topic’s own items before its first subtopic. For a single list, put all the bullets directly under the title.
 
 ```markdown
 # Example checklist without topics
@@ -57,9 +60,11 @@ You can open, edit, save, and share checklists already stored in the older forma
 
 ## Checklist progress
 
+Open a topic with subtopics to see its own items and its immediate subtopics. Tap an item in that list to open it, or tap a subtopic to go deeper. A topic without subtopics opens straight to its first unchecked item.
+
 Tap an item to mark it passed and jump to the next unchecked item, wrapping to the beginning if needed. When every item in the topic or single-layer checklist has passed, the app returns to the previous screen. **Forward** advances one item without changing progress and returns to the previous screen from the last item. A green frame and the **Passed (tap to uncheck)** button identify passed items. Tap the button to uncheck the item and advance.
 
-Progress is saved between app sessions. The main screen shows a progress bar and a passed/total count across each whole checklist. On the topic list, the passed color fills each row from the left in proportion to the items passed, with the unchecked color on the right. Partly completed topics show a passed/total badge when item counts are enabled and open at the first unchecked item. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is at the top of the topic list or the item screen for a checklist without topics.
+Progress is saved between app sessions. The main screen shows a progress bar and a passed/total count across each whole checklist. On the topic list, the passed color fills each row from the left in proportion to the items passed, with the unchecked color on the right. Each topic’s progress and item count include any subtopics. Partly completed topics show a passed/total badge when item counts are enabled. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is at the top of the main topic list or the item screen for a checklist without topics.
 
 ## Item appearance
 

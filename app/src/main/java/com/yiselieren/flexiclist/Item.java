@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 public class Item extends Activity {
+    static final String START_ITEM_INDEX = "startItemIndex";
     private static final String ITEM_INDEX = "index";
 
     private TextView number;
@@ -39,12 +40,16 @@ public class Item extends Activity {
         super.onCreate(savedInstanceState);
 
         File file = Items.checklistFile(this, getIntent());
-        int topicIndex = getIntent().getIntExtra(Items.TOPIC_INDEX, -1);
-        if (file == null || topicIndex < -1) {
+        if (file == null) {
             finish();
             return;
         }
-        boolean flat = topicIndex == -1;
+        int[] path = getIntent().getIntArrayExtra(Items.TOPIC_PATH);
+        int legacyTopicIndex = getIntent().getIntExtra("topicIndex", -1);
+        if (path == null && legacyTopicIndex >= 0) {
+            path = new int[]{legacyTopicIndex};
+        }
+        boolean flat = path == null;
         if (flat && getIntent().getBooleanExtra(Items.TEMPORARY_CHECKLIST, false)) {
             temporaryChecklist = file;
         }
@@ -56,18 +61,18 @@ public class Item extends Activity {
             finish();
             return;
         }
-        if (topicIndex >= progress.topics.size()) {
-            finish();
-            return;
-        }
-        ChecklistProgress.ItemList items = flat ? progress.flatItems : progress.topics.get(topicIndex);
+        ChecklistProgress.ItemList items = flat ? progress.flatItems : progress.topicAt(path);
         if (items == null || items.entries.isEmpty()) {
             finish();
             return;
         }
         entries = items.entries;
         itemKeys = items.itemKeys();
-        index = savedInstanceState == null ? findUncheckedFrom(0) : savedInstanceState.getInt(ITEM_INDEX);
+        int startIndex = getIntent().getIntExtra(START_ITEM_INDEX, -1);
+        index = savedInstanceState == null ? startIndex : savedInstanceState.getInt(ITEM_INDEX);
+        if (index < 0) {
+            index = findUncheckedFrom(0);
+        }
         index = Math.min(Math.max(index, 0), entries.size() - 1);
 
         setContentView(R.layout.item_layout);

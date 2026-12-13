@@ -8,6 +8,7 @@ import java.util.List;
 final class Checklist {
     private static final String TITLE = "# ";
     private static final String TOPIC = "## ";
+    private static final int MAX_HEADING_LEVEL = 6;
     private static final String ITEM = "- ";
     private static final String ACTION_SEPARATOR = " - ";
 
@@ -22,6 +23,7 @@ final class Checklist {
     static final class Topic {
         final String name;
         final List<Entry> items = new ArrayList<>();
+        final List<Topic> topics = new ArrayList<>();
 
         Topic(String name) {
             this.name = name;
@@ -87,6 +89,7 @@ final class Checklist {
         }
 
         Checklist checklist = new Checklist(title);
+        List<Topic> activeTopics = new ArrayList<>();
         Topic topic = null;
         String line;
         while ((line = reader.readLine()) != null) {
@@ -94,12 +97,26 @@ final class Checklist {
             if (line.trim().isEmpty()) {
                 continue;
             }
-            if (line.startsWith(TOPIC)) {
-                String name = line.substring(TOPIC.length()).trim();
-                if (name.isEmpty() || !checklist.items.isEmpty()) {
+            if (line.charAt(0) == '#') {
+                int level = 1;
+                while (level < line.length() && line.charAt(level) == '#') {
+                    level++;
+                }
+                int depth = level - 2;
+                if (depth < 0 || depth > activeTopics.size() || level > MAX_HEADING_LEVEL
+                        || level == line.length() || line.charAt(level) != ' '
+                        || !checklist.items.isEmpty()) {
                     throw new FormatException(lineNumber);
                 }
-                topic = checklist.addTopic(name);
+                String name = line.substring(level + 1).trim();
+                if (name.isEmpty()) {
+                    throw new FormatException(lineNumber);
+                }
+                List<Topic> siblings = depth == 0 ? checklist.topics : activeTopics.get(depth - 1).topics;
+                topic = new Topic(name);
+                siblings.add(topic);
+                activeTopics.subList(depth, activeTopics.size()).clear();
+                activeTopics.add(topic);
             } else if (line.startsWith(ITEM)) {
                 Entry entry = new Entry(line.substring(ITEM.length()));
                 if (entry.description.isEmpty()) {
@@ -152,11 +169,16 @@ final class Checklist {
     String toMarkdown() {
         StringBuilder markdown = new StringBuilder(TITLE).append(title).append('\n');
         appendItems(markdown, items);
-        for (Topic topic : topics) {
-            markdown.append('\n').append(TOPIC).append(topic.name).append('\n');
-            appendItems(markdown, topic.items);
-        }
+        appendTopics(markdown, topics, TOPIC);
         return markdown.toString();
+    }
+
+    private static void appendTopics(StringBuilder markdown, List<Topic> topics, String heading) {
+        for (Topic topic : topics) {
+            markdown.append('\n').append(heading).append(topic.name).append('\n');
+            appendItems(markdown, topic.items);
+            appendTopics(markdown, topic.topics, "#" + heading);
+        }
     }
 
     private static void appendItems(StringBuilder markdown, List<Entry> items) {

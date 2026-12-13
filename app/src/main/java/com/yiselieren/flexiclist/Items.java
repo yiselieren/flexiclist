@@ -4,14 +4,18 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
 
 public class Items extends Activity {
-    static final String TOPIC_INDEX = "topicIndex";
+    static final String TOPIC_PATH = "topicPath";
     static final String TEMPORARY_CHECKLIST = "temporaryChecklist";
 
     private Adapter2 adapter;
@@ -36,7 +40,8 @@ public class Items extends Activity {
             finish();
             return;
         }
-        if (getIntent().getBooleanExtra(TEMPORARY_CHECKLIST, false)) {
+        int[] path = getIntent().getIntArrayExtra(TOPIC_PATH);
+        if (path == null && getIntent().getBooleanExtra(TEMPORARY_CHECKLIST, false)) {
             temporaryChecklist = file;
         }
 
@@ -49,14 +54,19 @@ public class Items extends Activity {
             return;
         }
 
-        if (progress.flatItems != null) {
+        if (path == null && progress.flatItems != null) {
             if (progress.flatItems.entries.isEmpty()) {
                 Toast.makeText(this, R.string.checklist_no_items, Toast.LENGTH_SHORT).show();
             } else {
-                startActivity(itemIntent());
+                startActivity(checklistIntent(Item.class));
                 // The flat checklist's item screen now owns the temporary copy.
                 temporaryChecklist = null;
             }
+            finish();
+            return;
+        }
+        ChecklistProgress.ItemList topic = path == null ? null : progress.topicAt(path);
+        if (path != null && topic == null) {
             finish();
             return;
         }
@@ -64,22 +74,41 @@ public class Items extends Activity {
         setContentView(R.layout.items_layout);
         ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
         findViewById(R.id.items_screen).setBackgroundColor(colors.background);
-        findViewById(R.id.checklist_reset_area).setBackgroundColor(colors.background);
-        ListView topics = findViewById(R.id.items_lv);
-        adapter = new Adapter2(this, progress, colors);
-        topics.setAdapter(adapter);
-        findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
-            progress.reset();
-            adapter.notifyDataSetChanged();
+        if (topic == null) {
+            findViewById(R.id.checklist_reset_area).setBackgroundColor(colors.background);
+            findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
+                progress.reset();
+                adapter.notifyDataSetChanged();
+            });
+        } else {
+            findViewById(R.id.checklist_reset_area).setVisibility(View.GONE);
+            findViewById(R.id.topic_navigation).setVisibility(View.VISIBLE);
+            findViewById(R.id.topic_back).setOnClickListener(view -> finish());
+            TextView title = findViewById(R.id.topic_title);
+            title.setText(topic.name);
+            title.setTextColor(ItemAppearance.contrastingTextColor(colors.background));
+        }
+        ListView rows = findViewById(R.id.items_lv);
+        adapter = new Adapter2(this, progress, topic, colors);
+        rows.setAdapter(adapter);
+        int itemCount = topic == null ? 0 : topic.entries.size();
+        List<ChecklistProgress.ItemList> topics = topic == null ? progress.topics : topic.topics;
+        rows.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < itemCount) {
+                startActivity(checklistIntent(Item.class).putExtra(Item.START_ITEM_INDEX, position));
+            } else {
+                int childIndex = position - itemCount;
+                int[] childPath = path == null ? new int[1] : Arrays.copyOf(path, path.length + 1);
+                childPath[childPath.length - 1] = childIndex;
+                Class<? extends Activity> screen = topics.get(childIndex).topics.isEmpty()
+                        ? Item.class : Items.class;
+                startActivity(checklistIntent(screen).putExtra(TOPIC_PATH, childPath));
+            }
         });
     }
 
-    void openTopic(int position) {
-        startActivity(itemIntent().putExtra(TOPIC_INDEX, position));
-    }
-
-    private Intent itemIntent() {
-        return new Intent(this, Item.class)
+    private Intent checklistIntent(Class<? extends Activity> screen) {
+        return new Intent(this, screen)
                 .putExtras(getIntent())
                 .setData(getIntent().getData());
     }

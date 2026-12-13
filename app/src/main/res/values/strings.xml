@@ -19,9 +19,9 @@
     <string name="action_share_markdown">Share as markdown</string>
     <string name="action_import_url">Import checklist from url</string>
     <string name="no_checklist">No checklists found.</string>
-    <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items.\n\nTap an item to mark it passed and jump to the next unchecked item. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
+    <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
-    <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out ## headings for a single list, or group every item under a ## topic.\n\n# Example checklist\n\n- Mixture - Lean\n- RPM 1000 - Set\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
+    <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
     <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
     <string name="legal_documents">Privacy and licenses</string>
     <string name="legal_document_error">Could not open the legal document.</string>
@@ -52,7 +52,7 @@
     <string name="checklist_share_error">Could not share the Markdown file</string>
     <string name="checklist_read_error">Could not open the checklist</string>
     <string name="checklist_save_error">Could not save the checklist</string>
-    <string name="checklist_format_error">Check the Markdown format on line %1$d. Start with a # title. Put all items directly under the title or group them under ## topic headings. Start each item with a dash and a space.</string>
+    <string name="checklist_format_error">Check the Markdown format on line %1$d. Start with a # title. Put all items directly under the title or group them under ## topics. Add one # per subtopic level, up to ######. Start each item with a dash and a space.</string>
     <string name="checklist_no_items">This checklist has no items.</string>
     <string name="document_picker_unavailable">No document picker is available</string>
 
@@ -71,6 +71,9 @@
     <string name="item_count_total" translatable="false">%d</string>
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>
     <string name="topic_row_description">%1$s, %2$d of %3$d items passed</string>
+    <string name="topic_open_indicator" translatable="false">›</string>
+    <string name="passed_item_row">%1$s, passed</string>
+    <string name="unchecked_item_row">%1$s, unchecked</string>
     <string name="item_settings_show_topic_counts">Show item counts in topics</string>
     <string name="item_settings_mirror_navigation_for_rtl">Swap Back and Forward for right-to-left text</string>
     <string name="item_settings_font">Maximum item font size (sp)</string>

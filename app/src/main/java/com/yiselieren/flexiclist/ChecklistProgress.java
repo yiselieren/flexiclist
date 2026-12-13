@@ -24,7 +24,7 @@ final class ChecklistProgress {
 
     final String title;
     final ItemList flatItems;
-    final List<ItemList> topics = new ArrayList<>();
+    final List<ItemList> topics;
     private final SharedPreferences preferences;
     private final String checklistKey;
 
@@ -35,16 +35,39 @@ final class ChecklistProgress {
         checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
                 : "document:" + hash(documentUri.toString());
         flatItems = checklist.topics.isEmpty()
-                ? new ItemList(checklist.title, checklist.items, "flat") : null;
+                ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList()) : null;
+        topics = buildTopics(checklist.topics, "");
+    }
 
+    private static List<ItemList> buildTopics(List<Checklist.Topic> source, String keyPrefix) {
+        if (source.isEmpty()) {
+            return Collections.emptyList();
+        }
         // Match unchanged text after edits and keep repeated headings and items distinct.
+        List<ItemList> topics = new ArrayList<>();
         Map<String, Integer> occurrences = new HashMap<>();
-        for (Checklist.Topic topic : checklist.topics) {
+        for (Checklist.Topic topic : source) {
             int occurrence = nextOccurrence(occurrences, topic.name);
-            if (!topic.items.isEmpty()) {
-                topics.add(new ItemList(topic.name, topic.items, hash(topic.name) + "/" + occurrence));
+            String key = keyPrefix + hash(topic.name) + "/" + occurrence;
+            List<ItemList> children = buildTopics(topic.topics, key + "/");
+            if (!topic.items.isEmpty() || !children.isEmpty()) {
+                topics.add(new ItemList(topic.name, topic.items, key, children));
             }
         }
+        return topics;
+    }
+
+    ItemList topicAt(int[] path) {
+        List<ItemList> siblings = topics;
+        ItemList topic = null;
+        for (int index : path) {
+            if (index < 0 || index >= siblings.size()) {
+                return null;
+            }
+            topic = siblings.get(index);
+            siblings = topic.topics;
+        }
+        return topic;
     }
 
     private static SharedPreferences preferences(Context context) {
@@ -66,14 +89,15 @@ final class ChecklistProgress {
     Counts totalCounts() {
         Set<String> checked = checkedItems();
         if (flatItems != null) {
-            return new Counts(flatItems.passedCount(checked), flatItems.entries.size());
+            return flatItems.counts(checked);
         }
 
         int passed = 0;
         int total = 0;
         for (ItemList topic : topics) {
-            passed += topic.passedCount(checked);
-            total += topic.entries.size();
+            Counts counts = topic.counts(checked);
+            passed += counts.passed;
+            total += counts.total;
         }
         return new Counts(passed, total);
     }
@@ -126,16 +150,29 @@ final class ChecklistProgress {
     static final class ItemList {
         final String name;
         final List<Checklist.Entry> entries;
+        final List<ItemList> topics;
         private final String key;
         private List<String> itemKeys;
 
-        ItemList(String name, List<Checklist.Entry> entries, String key) {
+        ItemList(String name, List<Checklist.Entry> entries, String key, List<ItemList> topics) {
             this.name = name;
             this.entries = entries;
             this.key = key;
+            this.topics = topics;
         }
 
-        int passedCount(Set<String> checked) {
+        Counts counts(Set<String> checked) {
+            int passed = passedCount(checked);
+            int total = entries.size();
+            for (ItemList topic : topics) {
+                Counts counts = topic.counts(checked);
+                passed += counts.passed;
+                total += counts.total;
+            }
+            return new Counts(passed, total);
+        }
+
+        private int passedCount(Set<String> checked) {
             if (checked.isEmpty()) {
                 return 0;
             }
