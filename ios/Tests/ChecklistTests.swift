@@ -3,6 +3,44 @@ import XCTest
 @testable import FlexiCListCore
 
 final class ChecklistTests: XCTestCase {
+    func testNestedTopicsRoundTripWithMixedItemsAndDuplicateNames() throws {
+        let source = "# Flight\n## Before\n- Fuel\n### Checks\n- Door\n#### Checks\n- Window\n### Checks\n- Door\n## Taxi\n- Brake"
+        let checklist = try Checklist.parse(source)
+        XCTAssertEqual(checklist.sections.map(\.name), ["Before", "Checks", "Checks", "Checks", "Taxi"])
+        XCTAssertEqual(checklist.children().map(\.name), ["Before", "Taxi"])
+        XCTAssertEqual(checklist.children(of: checklist.sections[0].id).map(\.id),
+                       [checklist.sections[1].id, checklist.sections[3].id])
+        XCTAssertEqual(checklist.sections.map { checklist.entries(in: $0.id).count }, [4, 2, 1, 1, 1])
+        XCTAssertEqual(try Checklist.parse(checklist.markdown), checklist)
+        let parent = checklist.sections[0]
+        XCTAssertTrue(checklist.sections[1].id.hasPrefix(parent.id + "/"))
+        let entries = checklist.sections.flatMap(\.entries)
+        XCTAssertEqual(Set(entries.map(\.id)).count, 5)
+        let record = ChecklistRecord(id: UUID(), checklist: checklist, checked: [entries[2].id])
+        XCTAssertEqual(record.totalCount, 5)
+        XCTAssertEqual(record.passedCount, 1)
+    }
+
+    func testNestedHeadingDepthRulesMatchAndroid() throws {
+        for source in ["# Test\n### Missing parent\n- A", "# Test\n## Parent\n#### Skip\n- A",
+                       "# Test\n## Parent\n####### Too deep\n- A", "# Test\n## Parent\n###No space\n- A",
+                       "# Test\n- Flat\n## Parent\n### Child\n- A"] {
+            XCTAssertThrowsError(try Checklist.parse(source), source)
+        }
+        let deepest = "# Test\n## A\n### B\n#### C\n##### D\n###### E\n- Item"
+        XCTAssertEqual(try Checklist.parse(deepest).sections.count, 5)
+    }
+
+    func testAddingNestedTopicsPreservesExistingParentProgress() throws {
+        let original = try Checklist.parse("# Flight\n## Before\n- Fuel")
+        let key = original.sections[0].entries[0].id
+        var record = ChecklistRecord(id: UUID(), checklist: original, checked: [key])
+        record.replace(with: try Checklist.parse("# Flight\n## Before\n- Fuel\n### Cabin\n- Door"))
+        XCTAssertEqual(record.checked, [key])
+        XCTAssertEqual(record.totalCount, 2)
+        XCTAssertEqual(record.passedCount, 1)
+    }
+
     func testURLImportUsesHTTPSAndRejectsCredentials() throws {
         XCTAssertEqual(try ChecklistImporter.url(for: " example.com/list.md ").absoluteString,
                        "https://example.com/list.md")
@@ -54,7 +92,7 @@ final class ChecklistTests: XCTestCase {
             let checklist = try Checklist.parse(String(contentsOf: url, encoding: .utf8))
             if name != "C172-Hebrew-Emergency" {
                 XCTAssertFalse(checklist.sections.isEmpty)
-                XCTAssertTrue(checklist.sections.allSatisfy { !$0.entries.isEmpty })
+                XCTAssertTrue(checklist.sections.allSatisfy { !checklist.entries(in: $0.id).isEmpty })
             }
             XCTAssertEqual(try Checklist.parse(checklist.markdown), checklist)
         }
@@ -64,6 +102,46 @@ final class ChecklistTests: XCTestCase {
 final class LibraryTests: XCTestCase {
     private func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    }
+
+    func testOldLibraryWithoutDepthRetainsIDsAndProgress() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let checklist = try Checklist.parse("# Old\n## Before\n- Fuel")
+        let record = ChecklistRecord(id: UUID(), checklist: checklist,
+                                     checked: [checklist.sections[0].entries[0].id])
+        let encoded = try JSONEncoder().encode(record)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        var savedChecklist = try XCTUnwrap(json["checklist"] as? [String: Any])
+        var sections = try XCTUnwrap(savedChecklist["sections"] as? [[String: Any]])
+        for index in sections.indices { sections[index].removeValue(forKey: "depth") }
+        savedChecklist["sections"] = sections
+        json["checklist"] = savedChecklist
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "records": [json]])
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try data.write(to: directory.appendingPathComponent("library.json"))
+        let loaded = try await LibraryRepository(directory: directory).load(seeds: [])
+        XCTAssertEqual(loaded.records, [record])
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("library.json")), data)
+    }
+
+    func testNestedLibraryProgressSurvivesReloadAndEdits() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let repository = LibraryRepository(directory: directory)
+        let source = "# Flight\n## Before\n- Fuel\n### Cabin\n- Door"
+        let initial = try await repository.load(seeds: [source])
+        let record = initial.records[0]
+        let childKey = record.checklist.sections[1].entries[0].id
+        _ = try await repository.setChecked(id: record.id, key: childKey, checked: true)
+        _ = try await repository.update(id: record.id,
+            checklist: Checklist.parse(source + "\n### Outside\n- Wheel"))
+        let loaded = try await LibraryRepository(directory: directory).load(seeds: [])
+        XCTAssertEqual(loaded.records[0].checked, [childKey])
+        XCTAssertEqual(loaded.records[0].totalCount, 3)
+        XCTAssertEqual(loaded.records[0].passedCount, 1)
+        let saved = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("library.json")))
+        XCTAssertEqual((saved as? [String: Any])?["version"] as? Int, 2)
     }
 
     func testMaximumSizedImportSurvivesCanonicalizationAndReload() async throws {

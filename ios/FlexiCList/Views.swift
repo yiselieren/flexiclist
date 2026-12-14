@@ -46,7 +46,8 @@ private struct EditorDraft: Identifiable {
 private struct RunnerSelection: Identifiable {
     let recordID: UUID
     let sectionID: String
-    var id: String { recordID.uuidString + sectionID }
+    var startItemID: String? = nil
+    var id: String { recordID.uuidString + sectionID + (startItemID ?? "") }
 }
 
 struct LibraryView: View {
@@ -226,6 +227,7 @@ struct LibraryView: View {
 private struct TopicListView: View {
     @ObservedObject var store: ChecklistStore
     let recordID: UUID
+    var parentID: String? = nil
     @State private var runner: RunnerSelection?
     @State private var confirmReset = false
     @State private var errorMessage: String?
@@ -235,19 +237,34 @@ private struct TopicListView: View {
     @AppStorage("listBackground") private var listBackground = OriginalAppearance.listBackground
 
     private var record: ChecklistRecord? { store.records.first { $0.id == recordID } }
+    private var parent: ChecklistSection? { record?.checklist.sections.first { $0.id == parentID } }
 
     var body: some View {
         Group {
             if let record {
                 List {
-                    ForEach(record.checklist.sections) { section in
+                    if let parent {
+                        ForEach(parent.entries) { entry in
+                            Button {
+                                runner = RunnerSelection(recordID: recordID, sectionID: parent.id, startItemID: entry.id)
+                            } label: {
+                                Text(entry.text)
+                                    .foregroundStyle(contrastingText(record.checked.contains(entry.id) ? passedColor : uncheckedColor))
+                                    .padding(.vertical, 5)
+                            }
+                            .accessibilityIdentifier("direct-item-\(entry.id)")
+                            .listRowBackground(paletteColor(record.checked.contains(entry.id) ? passedColor : uncheckedColor,
+                                                           fallback: .red))
+                        }
+                    }
+                    ForEach(record.checklist.children(of: parentID)) { section in
                         topicRow(section, record: record)
                     }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .background(paletteColor(listBackground, fallback: OriginalAppearance.color(0x008080)))
-                .navigationTitle(record.checklist.title)
+                .navigationTitle(parent?.name ?? record.checklist.title)
                 .toolbarBackground(OriginalAppearance.toolbar, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
@@ -272,21 +289,32 @@ private struct TopicListView: View {
         .errorAlert($errorMessage)
     }
 
+    private func topicLabel(_ section: ChecklistSection, passed: Int, total: Int) -> some View {
+        TopicRowLabel(section: section, passed: passed, total: total, showCounts: showCounts,
+                      textColor: contrastingText(passed > 0 ? passedColor : uncheckedColor))
+    }
+
     private func topicRow(_ section: ChecklistSection, record: ChecklistRecord) -> some View {
-        let passed = section.entries.filter { record.checked.contains($0.id) }.count
-        return Button {
-            runner = RunnerSelection(recordID: recordID, sectionID: section.id)
-        } label: {
-            TopicRowLabel(section: section, passed: passed, showCounts: showCounts,
-                          textColor: contrastingText(passed > 0 ? passedColor : uncheckedColor))
+        let entries = record.checklist.entries(in: section.id)
+        let passed = entries.filter { record.checked.contains($0.id) }.count
+        return Group {
+            if record.checklist.children(of: section.id).isEmpty {
+                Button {
+                    runner = RunnerSelection(recordID: recordID, sectionID: section.id)
+                } label: { topicLabel(section, passed: passed, total: entries.count) }
+            } else {
+                NavigationLink {
+                    TopicListView(store: store, recordID: recordID, parentID: section.id)
+                } label: { topicLabel(section, passed: passed, total: entries.count) }
+            }
         }
         .accessibilityIdentifier("topic-\(section.id)")
-        .disabled(section.entries.isEmpty)
+        .disabled(entries.isEmpty)
         .listRowBackground(GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 paletteColor(uncheckedColor, fallback: .red)
                 paletteColor(passedColor, fallback: .green)
-                    .frame(width: geometry.size.width * CGFloat(passed) / CGFloat(max(section.entries.count, 1)))
+                    .frame(width: geometry.size.width * CGFloat(passed) / CGFloat(max(entries.count, 1)))
             }
             .environment(\.layoutDirection, .leftToRight)
         })
@@ -296,6 +324,7 @@ private struct TopicListView: View {
 private struct TopicRowLabel: View {
     let section: ChecklistSection
     let passed: Int
+    let total: Int
     let showCounts: Bool
     let textColor: Color
 
@@ -305,7 +334,7 @@ private struct TopicRowLabel: View {
                 Text(section.name).foregroundStyle(textColor)
             }
             if showCounts {
-                Text("\(passed)/\(section.entries.count)")
+                Text("\(passed)/\(total)")
                     .font(.caption.monospacedDigit()).foregroundStyle(.white)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(OriginalAppearance.progressTrack, in: Capsule())
@@ -436,7 +465,8 @@ private struct ItemRunnerView: View {
             .onAppear {
                 guard !started else { return }
                 started = true
-                index = entries.firstIndex { !(record?.checked.contains($0.id) ?? false) } ?? 0
+                index = entries.firstIndex { $0.id == selection.startItemID }
+                    ?? entries.firstIndex { !(record?.checked.contains($0.id) ?? false) } ?? 0
             }
             .confirmationDialog("Reset the whole checklist?", isPresented: $confirmReset,
                                 titleVisibility: .visible) {
@@ -514,7 +544,7 @@ private struct MarkdownEditor: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Use # Title, optional ## Topics, and - Description - Action items.")
+                Text("Use # Title, ## Topics, ### to ###### subtopics, and - Description - Action items.")
                     .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
                 TextEditor(text: $markdown)
                     .font(.system(.body, design: .monospaced))
@@ -710,7 +740,7 @@ private struct HelpView: View {
                 Section("Markdown format") {
                     Text("# Example checklist\n\n## Before start\n\n- Parking brake - Set\n- Documents - Check\n")
                         .font(.system(.body, design: .monospaced)).textSelection(.enabled)
-                    Text("Use one # title. Either group all items under ## topics or put all items directly under the title. The first space-hyphen-space separates the description and action. An action is optional.")
+                    Text("Use one # title. Either group all items under ## topics or put all items directly under the title. Add one # per subtopic level, up to ######, without skipping levels. A topic can contain both items and subtopics. The first space-hyphen-space separates the description and action. An action is optional.")
                 }
                 Section("About") {
                     Text("FlexiCList for iOS")
