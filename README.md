@@ -84,6 +84,7 @@ Checklist and topic names shrink to fit on one line. When a name still
 needs more space at the minimum font size, it wraps onto multiple lines.
 In topic lists, left-to-right text aligns left with the item count on the
 right. Right-to-left text aligns right with the count on the left.
+A chevron marks topics with subtopics and points in the reading direction.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 

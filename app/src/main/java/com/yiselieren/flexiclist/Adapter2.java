@@ -82,7 +82,7 @@ public class Adapter2 extends BaseAdapter {
             ChecklistProgress.Counts counts = topic.counts(checked);
             passed = counts.passed;
             total = counts.total;
-            showIndicator = parentTopic != null || !topic.topics.isEmpty();
+            showIndicator = !topic.topics.isEmpty();
         }
         boolean isRtl = ItemAppearance.isRightToLeft(name);
         view.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -117,7 +117,8 @@ public class Adapter2 extends BaseAdapter {
         }
         TextView indicator = view.findViewById(R.id.topic_open_indicator);
         indicator.setVisibility(showIndicator ? View.VISIBLE : View.GONE);
-        indicator.setScaleX(isRtl ? -1f : 1f);
+        indicator.setText(isRtl ? R.string.topic_open_indicator_rtl
+                : R.string.topic_open_indicator);
         indicator.setTextColor(textColor);
         indicator.setShadowLayer(shadowRadius, 0, 0, Color.BLACK);
         view.setContentDescription(directItem

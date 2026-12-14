@@ -31,6 +31,7 @@
         android:layout_marginStart="8dp"
         android:importantForAccessibility="no"
         android:text="@string/topic_open_indicator"
+        android:textDirection="ltr"
         android:textSize="24sp"
         android:visibility="gone" />
 
