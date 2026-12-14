@@ -84,6 +84,8 @@ public class Adapter2 extends BaseAdapter {
             total = counts.total;
             showIndicator = parentTopic != null || !topic.topics.isEmpty();
         }
+        boolean isRtl = ItemAppearance.isRightToLeft(name);
+        view.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         ListTitleTextView title = view.findViewById(R.id.items_txt);
         title.setFitOnOneLine(!directItem);
         title.setText(name);
@@ -115,6 +117,7 @@ public class Adapter2 extends BaseAdapter {
         }
         TextView indicator = view.findViewById(R.id.topic_open_indicator);
         indicator.setVisibility(showIndicator ? View.VISIBLE : View.GONE);
+        indicator.setScaleX(isRtl ? -1f : 1f);
         indicator.setTextColor(textColor);
         indicator.setShadowLayer(shadowRadius, 0, 0, Color.BLACK);
         view.setContentDescription(directItem

@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextDirectionHeuristics;
 import android.text.style.AbsoluteSizeSpan;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
@@ -127,6 +128,10 @@ final class ItemAppearance {
         double whiteContrast = ColorUtils.calculateContrast(Color.WHITE, backgroundColor);
         double blackContrast = ColorUtils.calculateContrast(Color.BLACK, backgroundColor);
         return whiteContrast >= blackContrast ? Color.WHITE : Color.BLACK;
+    }
+
+    static boolean isRightToLeft(CharSequence text) {
+        return TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
     }
 
     static String hexColor(int color) {

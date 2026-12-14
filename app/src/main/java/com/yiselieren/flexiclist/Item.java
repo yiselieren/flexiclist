@@ -4,8 +4,9 @@ import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.text.TextDirectionHeuristics;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,6 +21,7 @@ import java.util.Set;
 public class Item extends Activity {
     static final String START_ITEM_INDEX = "startItemIndex";
     private static final String ITEM_INDEX = "index";
+    private static final int BACK_SWIPE_DISTANCE_DP = 64;
 
     private TextView number;
     private AutoResizeTextView item;
@@ -34,6 +36,13 @@ public class Item extends Activity {
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
     private int index;
+    private boolean itemIsRtl;
+    private float backSwipeDistance;
+    private int touchSlop;
+    private float touchStartX;
+    private float touchStartY;
+    private boolean singleTouch;
+    private boolean tapCandidate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,6 +96,8 @@ public class Item extends Activity {
         hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
         uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
         checkedBackground = createItemFrame(R.color.item_passed_bg);
+        backSwipeDistance = BACK_SWIPE_DISTANCE_DP * getResources().getDisplayMetrics().density;
+        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
         findViewById(R.id.item_forward).setOnClickListener(view -> next());
@@ -104,6 +115,7 @@ public class Item extends Activity {
                 showCurrentItem();
             }
         });
+        item.setOnTouchListener(this::handleItemTouch);
         if (flat) {
             View resetArea = findViewById(R.id.checklist_reset_area);
             resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
@@ -114,6 +126,41 @@ public class Item extends Activity {
                 showCurrentItem();
             });
         }
+    }
+
+    private boolean handleItemTouch(View view, MotionEvent event) {
+        float dx = event.getX() - touchStartX;
+        float dy = event.getY() - touchStartY;
+        boolean withinTapSlop = dx * dx + dy * dy <= touchSlop * touchSlop;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchStartX = event.getX();
+                touchStartY = event.getY();
+                singleTouch = true;
+                tapCandidate = true;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                tapCandidate &= withinTapSlop;
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_CANCEL:
+                singleTouch = false;
+                break;
+            case MotionEvent.ACTION_UP:
+                if (singleTouch) {
+                    float swipeDistance = itemIsRtl ? -dx : dx;
+                    if (swipeDistance >= backSwipeDistance && swipeDistance > Math.abs(dy) * 1.5f) {
+                        finish();
+                    } else if (tapCandidate && withinTapSlop) {
+                        view.performClick();
+                    }
+                }
+                singleTouch = false;
+                break;
+            default:
+                break;
+        }
+        return true;
     }
 
     private Drawable createItemFrame(int borderColorRes) {
@@ -157,9 +204,10 @@ public class Item extends Activity {
     private void showCurrentItem() {
         boolean passed = progress.checkedItems().contains(itemKeys.get(index));
         CharSequence text = appearance.formatEntry(entries.get(index));
-        boolean isRtl = appearance.mirrorNavigationForRtl
-                && TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
-        navigation.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        itemIsRtl = ItemAppearance.isRightToLeft(text);
+        boolean mirrorNavigation = appearance.mirrorNavigationForRtl && itemIsRtl;
+        navigation.setLayoutDirection(mirrorNavigation
+                ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
         item.setText(text);
         item.setBackground(passed ? checkedBackground : uncheckedBackground);
