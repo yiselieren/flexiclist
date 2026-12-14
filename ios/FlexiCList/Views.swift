@@ -58,6 +58,7 @@ struct LibraryView: View {
     @State private var showURLImport = false
     @State private var showSettings = false
     @State private var showHelp = false
+    @State private var showAbout = false
     @State private var pendingDelete: ChecklistRecord?
     @State private var exportFile: MarkdownFile?
     @State private var exportName = "Checklist.md"
@@ -149,7 +150,8 @@ struct LibraryView: View {
                         Button("Import from URL", systemImage: "link") { showURLImport = true }
                         Divider()
                         Button("Settings", systemImage: "gearshape") { showSettings = true }
-                        Button("Help and about", systemImage: "questionmark.circle") { showHelp = true }
+                        Button("Help", systemImage: "questionmark.circle") { showHelp = true }
+                        Button("About", systemImage: "info.circle") { showAbout = true }
                     } label: {
                         Image(systemName: "plus.circle")
                             .foregroundStyle(.white)
@@ -162,6 +164,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showURLImport) { URLImportView(store: store) }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showHelp) { HelpView() }
+            .sheet(isPresented: $showAbout) { AboutView() }
             .fullScreenCover(item: $runner) { selection in
                 ItemRunnerView(store: store, selection: selection)
             }
@@ -742,9 +745,35 @@ private struct HelpView: View {
                         .font(.system(.body, design: .monospaced)).textSelection(.enabled)
                     Text("Use one # title. Either group all items under ## topics or put all items directly under the title. Add one # per subtopic level, up to ######, without skipping levels. A topic can contain both items and subtopics. The first space-hyphen-space separates the description and action. An action is optional.")
                 }
-                Section("About") {
-                    Text("FlexiCList for iOS")
-                    Text("A local checklist reader and editor. Includes C172 Hebrew, English, and DI examples. For flight operations, use the approved procedures for your aircraft.")
+            }
+            .navigationTitle("Help")
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+private struct AboutView: View {
+    @Environment(\.dismiss) private var dismiss
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Version \(version)")
+                    Text("FlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.")
+                    Text("FlexiCList is free and open source.")
+                }
+                Section("Maintainer") {
+                    Link("alexrez@gmail.com", destination: URL(string: "mailto:alexrez@gmail.com")!)
+                }
+                Section("Source code") {
+                    Link("https://github.com/yiselieren/flexiclist",
+                         destination: URL(string: "https://github.com/yiselieren/flexiclist")!)
+                }
+                Section("Privacy and licenses") {
                     NavigationLink("Privacy") { LegalTextView(title: "Privacy", name: "Privacy", extension: "md") }
                     NavigationLink("License") { LegalTextView(title: "License", name: "LICENSE", extension: nil) }
                     NavigationLink("Third-party notices") {
@@ -752,7 +781,7 @@ private struct HelpView: View {
                     }
                 }
             }
-            .navigationTitle("Help and about")
+            .navigationTitle("About")
             .toolbar { Button("Done") { dismiss() } }
         }
     }

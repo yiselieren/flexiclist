@@ -27,6 +27,8 @@ The main menu creates a checklist, imports a file or HTTPS URL, and opens
 Settings or Help. Use Edit in the library to reorder checklists. The menu
 beside each checklist edits, exports, shares, or deletes it. The editor
 uses the Markdown format documented in the [main guide](../README.md).
+About is a separate menu entry with the version, the Android app's
+description, maintainer contact, source link, and privacy/license documents.
 Omit all `##` headings to make a flat list.
 Use `###` through `######` for subtopics, adding one `#` per level without
 skipping levels. A topic can contain both direct items and subtopics.
