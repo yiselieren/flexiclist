@@ -8,7 +8,7 @@ struct LibrarySnapshot: Sendable {
 /// All disk operations and mutations run on this actor, away from the UI executor.
 actor LibraryRepository {
     private struct Library: Codable {
-        var version = 1
+        var version = 2
         var records: [ChecklistRecord]
     }
 
@@ -23,7 +23,7 @@ actor LibraryRepository {
         if FileManager.default.fileExists(atPath: file.path) {
             let data = try Data(contentsOf: file)
             let library = try JSONDecoder().decode(Library.self, from: data)
-            guard library.version == 1 else { throw ChecklistError.unsupportedVersion }
+            guard (1...2).contains(library.version) else { throw ChecklistError.unsupportedVersion }
             guard Set(library.records.map(\.id)).count == library.records.count else {
                 throw ChecklistError.corruptLibrary
             }

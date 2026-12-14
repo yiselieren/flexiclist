@@ -5,11 +5,52 @@ final class FlexiCListUITests: XCTestCase {
     override func tearDownWithError() throws { XCUIDevice.shared.orientation = .portrait }
 
     @MainActor
+    func testNestedTopicsMixedItemsCountsReloadAndReset() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["checklistMenu"].waitForExistence(timeout: 15))
+        app.buttons["checklistMenu"].tap()
+        app.buttons["Create checklist"].tap()
+        let editor = app.textViews["markdownEditor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let title = "Nested " + UUID().uuidString.prefix(6)
+        replace(editor, with: "# \(title)\n## Before\n- Fuel - ON\n- Radio - SET\n### Cabin\n#### Doors\n- Door - CLOSED\n### Outside\n- Wheel - CHECK")
+        app.buttons["Save"].tap()
+        openChecklist(String(title), in: app)
+        XCTAssertTrue(app.staticTexts["0/4"].waitForExistence(timeout: 5))
+        app.staticTexts["Before"].tap()
+        app.buttons["Radio - SET"].tap()
+        XCTAssertTrue(app.staticTexts["Radio"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["2 / 2"].exists)
+        app.buttons["markPassed"].tap()
+        // Fuel is still unchecked, so marking Radio wraps to Fuel.
+        XCTAssertTrue(app.staticTexts["Fuel"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        app.staticTexts["Cabin"].tap()
+        app.staticTexts["Doors"].tap()
+        XCTAssertTrue(app.staticTexts["Door"].waitForExistence(timeout: 5))
+        app.buttons["markPassed"].tap()
+        XCTAssertTrue(app.staticTexts["1/1"].waitForExistence(timeout: 5))
+        captureScreen("Nested topic progress")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["2/4"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        openChecklist(String(title), in: app)
+        XCTAssertTrue(app.staticTexts["2/4"].waitForExistence(timeout: 5))
+        app.buttons["Reset all"].tap()
+        app.buttons["confirmReset"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["0/4"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testBundledHebrewAndLargeTextInLandscape() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        let checklist = app.staticTexts["Cessna 172 (עברית)"]
+        let current = app.staticTexts["C172 (תהליכים רגילים)"]
+        let checklist = current.waitForExistence(timeout: 3) ? current : app.staticTexts["Cessna 172 (עברית)"]
         XCTAssertTrue(checklist.waitForExistence(timeout: 15))
         checklist.tap()
         app.buttons.containing(.staticText, identifier: "לפני התנעה").firstMatch.tap()

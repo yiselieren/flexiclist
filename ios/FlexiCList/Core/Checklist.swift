@@ -13,6 +13,25 @@ struct ChecklistSection: Codable, Identifiable, Equatable, Sendable {
     let id: String
     let name: String
     var entries: [ChecklistEntry]
+    let depth: Int
+
+    init(id: String, name: String, entries: [ChecklistEntry], depth: Int = 0) {
+        self.id = id
+        self.name = name
+        self.entries = entries
+        self.depth = depth
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, entries, depth }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        entries = try values.decode([ChecklistEntry].self, forKey: .entries)
+        depth = try values.decodeIfPresent(Int.self, forKey: .depth) ?? 0
+        guard (0...4).contains(depth) else { throw ChecklistError.corruptLibrary }
+    }
 }
 
 struct Checklist: Codable, Equatable, Sendable {
@@ -23,13 +42,27 @@ struct Checklist: Codable, Equatable, Sendable {
     var markdown: String {
         var lines = ["# \(title)"]
         for section in sections {
-            if usesTopics { lines.append("## \(section.name)") }
+            if usesTopics { lines.append(String(repeating: "#", count: section.depth + 2) + " " + section.name) }
             lines += section.entries.map { "- \($0.text)" }
         }
         return lines.joined(separator: "\n")
     }
 
     static let maximumBytes = 1_048_576
+
+    /// Sections are stored in Markdown order. Direct children form a navigation level.
+    func children(of parentID: String? = nil) -> [ChecklistSection] {
+        guard let parentID else { return sections.filter { $0.depth == 0 } }
+        guard let index = sections.firstIndex(where: { $0.id == parentID }) else { return [] }
+        let depth = sections[index].depth
+        return sections.dropFirst(index + 1).prefix { $0.depth > depth }.filter { $0.depth == depth + 1 }
+    }
+
+    func entries(in sectionID: String) -> [ChecklistEntry] {
+        guard let index = sections.firstIndex(where: { $0.id == sectionID }) else { return [] }
+        let section = sections[index]
+        return section.entries + sections.dropFirst(index + 1).prefix { $0.depth > section.depth }.flatMap(\.entries)
+    }
 
     static func parse(_ markdown: String, enforceSizeLimit: Bool = true) throws -> Checklist {
         if enforceSizeLimit && markdown.utf8.count > maximumBytes { throw ChecklistError.tooLarge }
@@ -39,7 +72,8 @@ struct Checklist: Codable, Equatable, Sendable {
             .replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n")
         var title: String?
         var sections: [ChecklistSection] = []
-        var topicOccurrences: [String: Int] = [:]
+        var topicOccurrences: [String: [String: Int]] = [:]
+        var activeSections: [Int] = []
         var entryOccurrences: [String: Int] = [:]
         var usesTopics = false
         for (offset, line) in lines.enumerated() {
@@ -51,14 +85,22 @@ struct Checklist: Codable, Equatable, Sendable {
                 let name = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
                 guard !name.isEmpty else { throw ChecklistError.format(lineNumber) }
                 title = name
-            } else if line.hasPrefix("## ") {
+            } else if line.hasPrefix("#") {
                 guard usesTopics || sections.isEmpty else { throw ChecklistError.format(lineNumber) }
-                let name = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+                let level = line.prefix { $0 == "#" }.count
+                let depth = level - 2
+                guard (2...6).contains(level), depth <= activeSections.count,
+                      line.dropFirst(level).hasPrefix(" ") else { throw ChecklistError.format(lineNumber) }
+                let name = String(line.dropFirst(level + 1)).trimmingCharacters(in: .whitespaces)
                 guard !name.isEmpty else { throw ChecklistError.format(lineNumber) }
                 usesTopics = true
-                topicOccurrences[name, default: 0] += 1
-                let key = "\(digest(name))/\(topicOccurrences[name]!)"
-                sections.append(ChecklistSection(id: key, name: name, entries: []))
+                activeSections = Array(activeSections.prefix(depth))
+                let parentKey = activeSections.last.map { sections[$0].id + "/" } ?? ""
+                topicOccurrences[parentKey, default: [:]][name, default: 0] += 1
+                let occurrence = topicOccurrences[parentKey]![name]!
+                let key = "\(parentKey)\(digest(name))/\(occurrence)"
+                sections.append(ChecklistSection(id: key, name: name, entries: [], depth: depth))
+                activeSections.append(sections.count - 1)
                 entryOccurrences = [:]
             } else if line.hasPrefix("- ") {
                 let text = String(line.dropFirst(2))
@@ -113,7 +155,7 @@ enum ChecklistError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .format(let line): return "Invalid checklist at line \(line). Use # title, ## topics, and - items."
+        case .format(let line): return "Invalid checklist at line \(line). Use # title, ## to ###### topics without skipping levels, and - items."
         case .tooLarge: return "Checklists must be at most 1 MiB."
         case .invalidUTF8: return "The checklist must be a UTF-8 text file."
         case .httpsRequired: return "Enter an HTTPS address for a Markdown file."

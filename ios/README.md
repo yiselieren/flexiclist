@@ -13,6 +13,9 @@ ordinary Xcode builds use the included asset. iOS applies its own mask.
 ## Use
 
 Open a checklist and a topic to start with the first unchecked item.
+Topics with subtopics open a list of their own items and child topics.
+Tap a direct item to start at that item. Each group's count and colored
+progress include all its descendants. Use Back to return to its parent.
 Flat checklists open the item screen directly. Tap an item to mark it
 passed and move to the next unchecked item, wrapping around if needed.
 After the last unchecked item, the app returns to the previous screen.
@@ -25,6 +28,10 @@ Settings or Help. Use Edit in the library to reorder checklists. The menu
 beside each checklist edits, exports, shares, or deletes it. The editor
 uses the Markdown format documented in the [main guide](../README.md).
 Omit all `##` headings to make a flat list.
+Use `###` through `######` for subtopics, adding one `#` per level without
+skipping levels. A topic can contain both direct items and subtopics.
+Export and editing preserve this hierarchy. Older saved libraries and
+their progress remain compatible with this format.
 
 Files imports and Open in copy the selected document into the library.
 Save as Markdown exports a `.md` file. Share sends a Markdown document
@@ -49,6 +56,9 @@ Checklists, order, and progress are stored atomically in
 `Application Support/FlexiCList/library.json`. Settings use UserDefaults.
 Disk operations run on a separate actor. Failed saves keep the previous
 state and show an error. An unreadable library is left unchanged.
+New writes use library format version 2 for nested topics; version 1
+libraries still load without rewriting them. Earlier app versions reject
+version 2 instead of flattening its hierarchy on a downgrade.
 Unchanged item text retains its progress after edits; repeated topics and
 items have distinct identities based on their text and occurrence order.
 Changing the text or topic of an item gives it a new progress identity.
@@ -98,7 +108,8 @@ caffeinate -i xcodebuild \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
 ```
 
-UI tests create their own named checklists and cover completion, progress
+UI tests create their own named checklists and cover nested navigation,
+mixed direct items and subtopics, aggregate counts, completion, progress
 after relaunch and edits, reset, invalid input, and flat lists. They also
 open Hebrew text in landscape with an accessibility text size.
 They add data to the simulator app, so use a development simulator.
