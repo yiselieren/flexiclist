@@ -13,8 +13,18 @@ describes the SwiftUI app, its build, tests, and platform differences.
 
 Tap the **FlexiCList** title bar or choose **Help** from the main menu for a guide to using the app. Choose **Help format** for the Markdown checklist format.
 
+The lightbulb at the left of the title starts off. Tap it to keep the
+screen awake while using FlexiCList. Tap it again to restore the normal
+screen timeout.
+
 ## Checklists editing
-Open the **⋮** menu beside a checklist and choose **Edit**. To remove it from your list, choose **Delete** and confirm.
+
+Open the **⋮** menu beside a checklist and choose **Edit**. Edit the
+Markdown in the scrollable text field and tap **Save** in the top bar.
+The editor keeps your text visible above the keyboard. If you go back
+with unsaved changes, FlexiCList asks whether to discard them.
+
+To remove a checklist from your list, choose **Delete** and confirm.
 
 ## Checklist order
 Open the **⋮** menu beside a checklist and choose **Move up** or **Move down**. The app remembers your order and adds new checklists at the end.

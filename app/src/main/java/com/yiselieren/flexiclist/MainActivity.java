@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> editDocument = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> refreshList());
 
+    private Toolbar toolbar;
     private ListView lv;
     private Adapter1 checklistAdapter;
     private String pendingExportName;
@@ -90,11 +91,17 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_main);
-        Toolbar toolbar = findViewById(R.id.toolbar);
+        toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.setOnClickListener(view -> showGeneralHelp());
         ViewCompat.replaceAccessibilityAction(toolbar, AccessibilityActionCompat.ACTION_CLICK,
                 getString(R.string.action_help), (view, arguments) -> view.performClick());
+        toolbar.setNavigationOnClickListener(view -> {
+            boolean enabled = ((FlexiCListApplication) getApplication()).toggleKeepScreenOn();
+            updateKeepScreenOnButton(enabled);
+            Toast.makeText(this, enabled ? R.string.keep_screen_on_enabled
+                    : R.string.keep_screen_on_disabled, Toast.LENGTH_SHORT).show();
+        });
 
         lv = findViewById(R.id.main_lv);
         TextView emptyView = findViewById(R.id.main_tv);
@@ -123,10 +130,17 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateKeepScreenOnButton(((FlexiCListApplication) getApplication()).isKeepScreenOnEnabled());
         ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
         lv.setBackgroundColor(colors.background);
         checklistAdapter.setListColors(colors);
         checklistAdapter.notifyDataSetChanged();
+    }
+
+    private void updateKeepScreenOnButton(boolean enabled) {
+        toolbar.setNavigationIcon(enabled ? R.drawable.ic_screen_on : R.drawable.ic_screen_off);
+        toolbar.setNavigationContentDescription(enabled ? R.string.disable_keep_screen_on
+                : R.string.enable_keep_screen_on);
     }
 
     @Override

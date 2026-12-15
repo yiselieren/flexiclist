@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">FlexiCList</string>
     <string name="app_label">FlexiCList</string>
+    <string name="enable_keep_screen_on">Enable keep screen on</string>
+    <string name="disable_keep_screen_on">Disable keep screen on</string>
+    <string name="keep_screen_on_enabled">The screen will stay on</string>
+    <string name="keep_screen_on_disabled">Normal screen timeout restored</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
 
@@ -62,7 +66,10 @@
     <string name="checklist_delete_error">Could not delete the checklist.</string>
 
     <string name="editor_layout_save">Save</string>
-    <string name="editor_layout_cancel">Cancel</string>
+    <string name="editor_back">Back</string>
+    <string name="editor_discard_changes">Discard changes?</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_save_conflict">This checklist changed while you were editing it. Copy your edits and reopen the checklist to review the latest version.</string>
 
     <string name="item_back_txt">BACK</string>
     <string name="item_forward">Forward</string>

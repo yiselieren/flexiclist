@@ -25,6 +25,7 @@
                 android:background="?attr/colorPrimary"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
+                android:layoutDirection="ltr"
                 android:minHeight="?attr/actionBarSize"
                 app:popupTheme="@style/AppTheme.PopupOverlay"
                 app:titleCentered="true"
