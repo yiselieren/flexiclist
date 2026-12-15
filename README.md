@@ -21,8 +21,9 @@ screen timeout.
 
 Open the **⋮** menu beside a checklist and choose **Edit**. Edit the
 Markdown in the scrollable text field and tap **Save** in the top bar.
-The editor keeps your text visible above the keyboard. If you go back
-with unsaved changes, FlexiCList asks whether to discard them.
+Flick up or down to scroll with momentum. The editor keeps your text
+visible above the keyboard. If you go back with unsaved changes,
+FlexiCList asks whether to discard them.
 
 To remove a checklist from your list, choose **Delete** and confirm.
 
