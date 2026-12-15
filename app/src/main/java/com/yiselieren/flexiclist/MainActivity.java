@@ -81,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
     private Adapter1 checklistAdapter;
     private String pendingExportName;
     private ChecklistTransferViewModel checklistTransfer;
+    private AlertDialog preparedDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -202,6 +203,7 @@ public class MainActivity extends AppCompatActivity {
         boolean canImport = !checklistTransfer.isImporting();
         menu.findItem(R.id.action_import_url).setEnabled(canImport);
         menu.findItem(R.id.action_import_file).setEnabled(canImport);
+        menu.findItem(R.id.action_import_prepared).setEnabled(canImport);
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -225,6 +227,8 @@ public class MainActivity extends AppCompatActivity {
             importFromUrl();
         } else if (id == R.id.action_import_file) {
             importFromFile();
+        } else if (id == R.id.action_import_prepared) {
+            checklistTransfer.startPreparedList();
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -391,8 +395,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onImportChanged(ChecklistTransferViewModel.ImportState state) {
+        dismissPreparedDialog();
         updateTransferProgress();
         supportInvalidateOptionsMenu();
+        if (state != null && state.source == ChecklistTransferViewModel.Source.PREPARED) {
+            if (checklistTransfer.isImporting()) {
+                preparedDialog = new AlertDialog.Builder(this)
+                        .setTitle(R.string.action_import_prepared)
+                        .setMessage(R.string.prepared_loading)
+                        .setNegativeButton(R.string.cancel,
+                                (dialog, which) -> checklistTransfer.cancelPreparedImport())
+                        .setOnCancelListener(dialog -> checklistTransfer.cancelPreparedImport())
+                        .show();
+                return;
+            }
+            if (state.prepared != null) {
+                if (state.prepared.entries().isEmpty()) {
+                    checklistTransfer.clearResult();
+                    showImportError(getString(R.string.prepared_empty));
+                } else {
+                    preparedDialog = PreparedChecklistPicker.show(this, state.prepared, checklistTransfer);
+                }
+                return;
+            }
+        }
         if (state == null || checklistTransfer.isImporting()) {
             return;
         }
@@ -423,6 +449,19 @@ public class MainActivity extends AppCompatActivity {
         } catch (IOException e) {
             showFileError(R.string.checklist_save_error, e);
         }
+    }
+
+    private void dismissPreparedDialog() {
+        if (preparedDialog != null) {
+            preparedDialog.dismiss();
+            preparedDialog = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        dismissPreparedDialog();
+        super.onDestroy();
     }
 
     private void openChecklist(Checklist checklist, Uri documentUri) {
@@ -478,6 +517,9 @@ public class MainActivity extends AppCompatActivity {
 
     private String importError(ChecklistTransferViewModel.ImportState state) {
         Exception error = state.error;
+        if (error instanceof PreparedChecklists.DirectoryUnavailableException) {
+            return getString(R.string.prepared_directory_unavailable);
+        }
         if (error instanceof Checklist.FormatException) {
             int message = state.source == ChecklistTransferViewModel.Source.URL
                     ? R.string.checklist_url_format_error : R.string.checklist_format_error;
@@ -493,7 +535,8 @@ public class MainActivity extends AppCompatActivity {
         if (error instanceof ChecklistDownload.SizeLimitException) {
             return getString(R.string.checklist_import_size_error);
         }
-        if (state.source != ChecklistTransferViewModel.Source.URL) {
+        if (state.source != ChecklistTransferViewModel.Source.URL
+                && state.source != ChecklistTransferViewModel.Source.PREPARED) {
             return getString(R.string.checklist_external_read_error);
         }
         if (error instanceof SSLException) {

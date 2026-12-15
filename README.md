@@ -33,6 +33,15 @@ Open the **⋮** menu beside a checklist and choose **Move up** or **Move down**
 Choose **Create new checklist** from the app menu and enter a filename. Clear **Use topics** to create a single list. The app opens a template in the editor, where you can set the checklist title and add items.
 
 ## Checklists import
+
+Choose **Import from prepared list** to browse the public `Checklists`
+folder on the default branch of the
+[FlexiCList repository](https://github.com/yiselieren/flexiclist).
+The list shows each file name and its Markdown title. Tap a row to import
+that checklist, or choose **Cancel** to close the list. To make a checklist
+available there, add it directly to the folder as a UTF-8 Markdown file
+starting with a `#` title, then push it to the default branch.
+
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 
 You can also share a Markdown checklist from another app. Choose **FlexiCList** in the Android share menu to import the file into your checklist list.

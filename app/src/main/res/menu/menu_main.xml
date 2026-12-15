@@ -19,6 +19,11 @@
         android:title="@string/action_import_url"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_import_prepared"
+        android:orderInCategory="30"
+        android:title="@string/action_import_prepared"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_create"
         android:orderInCategory="100"
         android:title="@string/action_create"

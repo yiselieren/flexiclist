@@ -22,6 +22,16 @@
     <string name="action_save_markdown">Save as markdown</string>
     <string name="action_share_markdown">Share as markdown</string>
     <string name="action_import_url">Import checklist from url</string>
+    <string name="action_import_prepared">Import from prepared list</string>
+    <string name="prepared_loading">Loading from GitHub…</string>
+    <string name="prepared_filename">File name</string>
+    <string name="prepared_title">Checklist name</string>
+    <string name="prepared_empty">The prepared directory has no Markdown checklists.</string>
+    <string name="prepared_directory_unavailable">The public Checklists folder is unavailable on GitHub.</string>
+    <plurals name="prepared_unavailable">
+        <item quantity="one">%d checklist could not be loaded.</item>
+        <item quantity="other">%d checklists could not be loaded.</item>
+    </plurals>
     <string name="no_checklist">No checklists found.</string>
     <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>

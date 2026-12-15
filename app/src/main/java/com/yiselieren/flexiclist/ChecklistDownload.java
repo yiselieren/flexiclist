@@ -30,6 +30,8 @@ final class ChecklistDownload {
     private static final int MAX_REDIRECTS = 5;
     private static final int SOCKET_TIMEOUT_MS = 10_000;
     private static final long DOWNLOAD_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(30);
+    private static final String CHECKLIST_MEDIA_TYPES =
+            "text/markdown, text/plain, text/html;q=0.9, */*;q=0.1";
     private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://");
 
     final Checklist checklist;
@@ -47,6 +49,10 @@ final class ChecklistDownload {
 
     static ChecklistDownload directory(ChecklistDirectory directory) {
         return new ChecklistDownload(null, null, directory, null);
+    }
+
+    static ChecklistDownload file(Checklist checklist, String filename) {
+        return new ChecklistDownload(checklist, filename, null, null);
     }
 
     static ChecklistDownload fromDocument(Context context, Uri uri, boolean enforceLimits)
@@ -88,7 +94,20 @@ final class ChecklistDownload {
     }
 
     static ChecklistDownload fetch(URL url, boolean allowHttpFallback) throws IOException {
-        long deadline = System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
+        Response response = fetchResponse(url, allowHttpFallback, CHECKLIST_MEDIA_TYPES, deadline());
+        return readResult(response.url(), response.contentType(), response.body());
+    }
+
+    static long deadline() {
+        return System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
+    }
+
+    static byte[] fetchBody(URL url, String accept, long deadline) throws IOException {
+        return fetchResponse(url, false, accept, deadline).body();
+    }
+
+    private static Response fetchResponse(URL url, boolean allowHttpFallback, String accept,
+                                         long deadline) throws IOException {
         boolean tryHttp = allowHttpFallback && url.getProtocol().equals("https");
         int redirects = 0;
         while (true) {
@@ -96,10 +115,11 @@ final class ChecklistDownload {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             try {
                 connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(SOCKET_TIMEOUT_MS);
-                connection.setReadTimeout(SOCKET_TIMEOUT_MS);
-                connection.setRequestProperty("Accept",
-                        "text/markdown, text/plain, text/html;q=0.9, */*;q=0.1");
+                int timeout = (int) Math.max(1, Math.min(SOCKET_TIMEOUT_MS,
+                        TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
+                connection.setConnectTimeout(timeout);
+                connection.setReadTimeout(timeout);
+                connection.setRequestProperty("Accept", accept);
 
                 try {
                     connection.connect();
@@ -126,13 +146,14 @@ final class ChecklistDownload {
                     throw new HttpStatusException(status);
                 }
 
-                byte[] body = readBody(connection, deadline);
-                return readResult(url, connection.getContentType(), body);
+                return new Response(url, connection.getContentType(), readBody(connection, deadline));
             } finally {
                 connection.disconnect();
             }
         }
     }
+
+    private record Response(URL url, String contentType, byte[] body) {}
 
     private static ChecklistDownload readResult(URL url, String contentType, byte[] body)
             throws IOException {

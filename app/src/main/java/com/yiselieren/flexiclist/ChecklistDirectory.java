@@ -122,7 +122,7 @@ final class ChecklistDirectory {
         return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
     }
 
-    private static boolean isChecklistFile(String name) {
+    static boolean isChecklistFile(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
         return lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt");
     }
