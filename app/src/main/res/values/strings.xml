@@ -45,6 +45,7 @@
     <string name="checklist_url_timeout">The download timed out. Try again.</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
+    <string name="checklist_progress_passed">%1$d/%2$d passed</string>
     <string name="checklist_progress_description">%1$d of %2$d items passed</string>
     <string name="checklist_export_success">Markdown file saved</string>
     <string name="checklist_import_error">Could not import the checklist</string>

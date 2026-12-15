@@ -73,18 +73,13 @@ public class Adapter1 extends BaseAdapter {
         String filename = names.get(position);
         ChecklistProgress checklist = checklists.get(filename);
         String title = checklist.title;
+        boolean isRtl = ItemAppearance.isRightToLeft(title);
+        v.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
         TextView titleView = v.findViewById(R.id.cl_text);
         titleView.setText(title);
-        titleView.setGravity(Gravity.CENTER);
         titleView.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.main_cl_fg) : foregroundColor);
-
-        TextView filenameView = v.findViewById(R.id.cl_note);
-        filenameView.setText(filename);
-        filenameView.setTextSize(cntx.getResources().getDimension(R.dimen.main_cl_notesize));
-        filenameView.setTextColor(defaultBackground
-                ? ContextCompat.getColor(cntx, R.color.main_cl_note_fg) : foregroundColor);
 
         ChecklistProgress.Counts counts = checklist.totalCounts();
         ProgressBar progressBar = v.findViewById(R.id.cl_progress);
@@ -95,7 +90,8 @@ public class Adapter1 extends BaseAdapter {
         TextView progressCount = v.findViewById(R.id.cl_progress_count);
         progressCount.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.items_count_bg) : foregroundColor);
-        progressCount.setText(cntx.getString(R.string.item_count_fraction, counts.passed, counts.total));
+        progressCount.setText(cntx.getString(
+                R.string.checklist_progress_passed, counts.passed, counts.total));
         progressCount.setContentDescription(cntx.getString(
                 R.string.checklist_progress_description, counts.passed, counts.total));
 

@@ -76,14 +76,24 @@ Tap an item to mark it passed and jump to the next unchecked item, wrapping to t
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
 
-Progress is saved between app sessions. The main screen shows a progress bar and a passed/total count across each whole checklist. On the topic list, the passed color fills each row from the left in proportion to the items passed, with the unchecked color on the right. Each topic’s progress and item count include any subtopics. Partly completed topics show a passed/total badge when item counts are enabled. A checklist without topics opens straight to its first unchecked item, or to its first item if all have passed. **Reset all** is at the top of the main topic list or the item screen for a checklist without topics.
+Progress is saved between app sessions. The main screen shows checklist
+titles, with a progress bar followed by a count such as `3/8 passed`.
+
+On the topic list, the passed color fills each row from the left in
+proportion to the items passed, with the unchecked color on the right.
+Each topic’s progress and item count include any subtopics. Partly
+completed topics show a passed/total badge when item counts are enabled.
+A checklist without topics opens straight to its first unchecked item,
+or to its first item if all have passed. **Reset all** is at the top of
+the main topic list or the item screen for a checklist without topics.
 
 ## Item appearance
 
 Checklist and topic names shrink to fit on one line. When a name still
 needs more space at the minimum font size, it wraps onto multiple lines.
-In topic lists, left-to-right text aligns left with the item count on the
-right. Right-to-left text aligns right with the count on the left.
+In both lists, left-to-right titles align left and right-to-left titles
+align right. The item count or progress summary sits on the opposite
+side of each row.
 A chevron marks topics with subtopics and points in the reading direction.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
