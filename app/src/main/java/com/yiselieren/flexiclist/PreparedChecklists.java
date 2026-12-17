@@ -28,7 +28,7 @@ record PreparedChecklists(List<Entry> entries) {
     static PreparedChecklists load() throws IOException {
         byte[] response;
         try {
-            response = ChecklistDownload.fetchBody(new URL(DIRECTORY + "index.json"),
+            response = ChecklistDownload.fetchUncachedBody(new URL(DIRECTORY + "index.json"),
                     "application/json, text/plain;q=0.9", ChecklistDownload.deadline());
         } catch (ChecklistDownload.HttpStatusException e) {
             if (e.status == 404) {

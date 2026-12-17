@@ -94,7 +94,8 @@ final class ChecklistDownload {
     }
 
     static ChecklistDownload fetch(URL url, boolean allowHttpFallback) throws IOException {
-        Response response = fetchResponse(url, allowHttpFallback, CHECKLIST_MEDIA_TYPES, deadline());
+        Response response =
+                fetchResponse(url, allowHttpFallback, CHECKLIST_MEDIA_TYPES, deadline(), false);
         return readResult(response.url(), response.contentType(), response.body());
     }
 
@@ -103,11 +104,15 @@ final class ChecklistDownload {
     }
 
     static byte[] fetchBody(URL url, String accept, long deadline) throws IOException {
-        return fetchResponse(url, false, accept, deadline).body();
+        return fetchResponse(url, false, accept, deadline, false).body();
+    }
+
+    static byte[] fetchUncachedBody(URL url, String accept, long deadline) throws IOException {
+        return fetchResponse(url, false, accept, deadline, true).body();
     }
 
     private static Response fetchResponse(URL url, boolean allowHttpFallback, String accept,
-                                         long deadline) throws IOException {
+                                          long deadline, boolean bypassCache) throws IOException {
         boolean tryHttp = allowHttpFallback && url.getProtocol().equals("https");
         int redirects = 0;
         while (true) {
@@ -120,6 +125,10 @@ final class ChecklistDownload {
                 connection.setConnectTimeout(timeout);
                 connection.setReadTimeout(timeout);
                 connection.setRequestProperty("Accept", accept);
+                if (bypassCache) {
+                    connection.setUseCaches(false);
+                    connection.setRequestProperty("Cache-Control", "no-cache, no-store");
+                }
 
                 try {
                     connection.connect();

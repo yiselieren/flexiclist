@@ -36,11 +36,11 @@ Choose **Create new checklist** from the app menu and enter a filename. Clear **
 ## Checklists import
 
 Choose **Import from prepared list** to browse the public
-[checklist index](Checklists/index.json). The app loads the index from
-GitHub’s raw HTTPS endpoint and reuses it for up to five minutes while
-the main screen is open. Each row shows the Markdown title above the
-file name. Tap a row and choose **OK** to download and import that
-checklist, or choose **Cancel** to keep browsing.
+[checklist index](Checklists/index.json). Each time you open the list,
+the app fetches the index from GitHub’s raw HTTPS endpoint. Each row
+shows the Markdown title above the file name. Tap a row and choose
+**OK** to download and import that checklist, or choose **Cancel** to
+keep browsing.
 
 To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
 title in `Checklists/`. After adding, renaming, retitling, or removing a
