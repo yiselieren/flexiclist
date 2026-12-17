@@ -81,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
     private Adapter1 checklistAdapter;
     private String pendingExportName;
     private ChecklistTransferViewModel checklistTransfer;
-    private AlertDialog preparedDialog;
+    private Runnable closePreparedDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -400,13 +400,14 @@ public class MainActivity extends AppCompatActivity {
         supportInvalidateOptionsMenu();
         if (state != null && state.source == ChecklistTransferViewModel.Source.PREPARED) {
             if (checklistTransfer.isImporting()) {
-                preparedDialog = new AlertDialog.Builder(this)
+                AlertDialog loading = new AlertDialog.Builder(this)
                         .setTitle(R.string.action_import_prepared)
                         .setMessage(R.string.prepared_loading)
                         .setNegativeButton(R.string.cancel,
                                 (dialog, which) -> checklistTransfer.cancelPreparedImport())
                         .setOnCancelListener(dialog -> checklistTransfer.cancelPreparedImport())
                         .show();
+                closePreparedDialog = loading::dismiss;
                 return;
             }
             if (state.prepared != null) {
@@ -414,7 +415,8 @@ public class MainActivity extends AppCompatActivity {
                     checklistTransfer.clearResult();
                     showImportError(getString(R.string.prepared_empty));
                 } else {
-                    preparedDialog = PreparedChecklistPicker.show(this, state.prepared, checklistTransfer);
+                    closePreparedDialog = PreparedChecklistPicker.show(
+                            this, state.prepared, checklistTransfer);
                 }
                 return;
             }
@@ -452,9 +454,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void dismissPreparedDialog() {
-        if (preparedDialog != null) {
-            preparedDialog.dismiss();
-            preparedDialog = null;
+        if (closePreparedDialog != null) {
+            closePreparedDialog.run();
+            closePreparedDialog = null;
         }
     }
 
@@ -517,8 +519,11 @@ public class MainActivity extends AppCompatActivity {
 
     private String importError(ChecklistTransferViewModel.ImportState state) {
         Exception error = state.error;
-        if (error instanceof PreparedChecklists.DirectoryUnavailableException) {
-            return getString(R.string.prepared_directory_unavailable);
+        if (error instanceof PreparedChecklists.IndexUnavailableException) {
+            return getString(R.string.prepared_index_unavailable);
+        }
+        if (error instanceof PreparedChecklists.InvalidIndexException) {
+            return getString(R.string.prepared_index_invalid);
         }
         if (error instanceof Checklist.FormatException) {
             int message = state.source == ChecklistTransferViewModel.Source.URL

@@ -4,6 +4,7 @@ import android.app.Application;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -19,12 +20,14 @@ import java.util.Deque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public final class ChecklistTransferViewModel extends AndroidViewModel {
     enum Source { URL, LOCAL_FILE, SHARE, OPEN, PREPARED }
 
     private static final ImportState IMPORTING = new ImportState(null, null, null);
     private static final ExportState EXPORTING = new ExportState(null);
+    private static final long PREPARED_CACHE_MILLIS = TimeUnit.MINUTES.toMillis(5);
 
     private final MutableLiveData<ImportState> state = new MutableLiveData<>();
     private final MutableLiveData<ExportState> export = new MutableLiveData<>();
@@ -33,6 +36,8 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Deque<ChecklistDirectory> previousDirectories = new ArrayDeque<>();
     private Future<?> preparedRequest;
+    private PreparedChecklists cachedPrepared;
+    private long preparedCacheExpiresAt;
 
     public ChecklistTransferViewModel(@NonNull Application application) {
         super(application);
@@ -49,7 +54,12 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     }
 
     void startPreparedList() {
-        if (state.getValue() == null) {
+        if (state.getValue() != null) {
+            return;
+        }
+        if (cachedPrepared != null && SystemClock.elapsedRealtime() < preparedCacheExpiresAt) {
+            state.setValue(new ImportState(null, null, Source.PREPARED, cachedPrepared));
+        } else {
             runPrepared(() -> new ImportState(null, null, Source.PREPARED, PreparedChecklists.load()));
         }
     }
@@ -75,6 +85,10 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
             mainHandler.post(() -> {
                 if (state.getValue() == pending) {
                     preparedRequest = null;
+                    if (completed.prepared != null) {
+                        cachedPrepared = completed.prepared;
+                        preparedCacheExpiresAt = SystemClock.elapsedRealtime() + PREPARED_CACHE_MILLIS;
+                    }
                     state.setValue(completed);
                 }
             });

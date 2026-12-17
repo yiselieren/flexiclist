@@ -14,8 +14,9 @@ FlexiCList has no accounts, ads, analytics, or crash-reporting service. The main
 ## URL import
 
 When you open the prepared checklist list, FlexiCList fetches the public
-folder and checklist files from GitHub over HTTPS. GitHub receives the
-requested paths and connection information such as your IP address.
+index from GitHub’s raw HTTPS endpoint. After you confirm an import, it
+fetches the selected file. GitHub receives the requested paths and
+connection information such as your IP address.
 
 When you import a checklist from a URL or browse its directory, FlexiCList connects directly to the server you select and may follow redirects to other servers. Those servers receive the requested path and query and ordinary connection information such as your IP address. For addresses without a protocol, the app tries HTTPS first. An explicit HTTP address or a retry after certain HTTPS connection failures uses unencrypted HTTP.
 

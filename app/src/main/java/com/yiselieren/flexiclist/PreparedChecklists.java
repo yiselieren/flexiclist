@@ -1,5 +1,7 @@
 package com.yiselieren.flexiclist;
 
+import android.net.Uri;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -7,90 +9,76 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-record PreparedChecklists(List<Entry> entries, int unavailable) {
-    private static final String REPOSITORY = "yiselieren/flexiclist";
-    private static final String DIRECTORY = "https://api.github.com/repos/"
-            + REPOSITORY + "/contents/Checklists";
+record PreparedChecklists(List<Entry> entries) {
+    private static final String DIRECTORY =
+            "https://raw.githubusercontent.com/yiselieren/flexiclist/master/Checklists/";
 
     record Entry(String filename, String title, URL downloadUrl) {}
 
     static PreparedChecklists load() throws IOException {
-        long deadline = ChecklistDownload.deadline();
-        JSONArray files;
+        byte[] response;
         try {
-            byte[] response = ChecklistDownload.fetchBody(new URL(DIRECTORY),
-                    "application/vnd.github+json", deadline);
-            files = new JSONArray(new String(response, StandardCharsets.UTF_8));
+            response = ChecklistDownload.fetchBody(new URL(DIRECTORY + "index.json"),
+                    "application/json, text/plain;q=0.9", ChecklistDownload.deadline());
         } catch (ChecklistDownload.HttpStatusException e) {
             if (e.status == 404) {
-                throw new DirectoryUnavailableException();
+                throw new IndexUnavailableException();
             }
             throw e;
-        } catch (JSONException e) {
-            throw new IOException("Invalid GitHub directory response", e);
+        }
+
+        return readIndex(response);
+    }
+
+    private static PreparedChecklists readIndex(byte[] response) throws IOException {
+        JSONArray files;
+        try {
+            String json = StandardCharsets.UTF_8.newDecoder()
+                    .decode(ByteBuffer.wrap(response)).toString();
+            files = new JSONArray(json);
+        } catch (JSONException | CharacterCodingException e) {
+            throw new InvalidIndexException();
         }
 
         List<Entry> entries = new ArrayList<>();
-        int unavailable = 0;
-        IOException firstError = null;
+        Set<String> filenames = new HashSet<>();
         for (int index = 0; index < files.length(); index++) {
             JSONObject file = files.optJSONObject(index);
-            if (file == null || !"file".equals(file.optString("type"))) {
-                continue;
+            if (file == null || !(file.opt("filename") instanceof String filename)
+                    || !(file.opt("title") instanceof String title)
+                    || !ChecklistDirectory.isChecklistFile(filename)
+                    || filename.indexOf('/') >= 0 || filename.indexOf('\\') >= 0
+                    || filename.indexOf('\0') >= 0 || title.trim().isEmpty()
+                    || !filenames.add(filename)) {
+                throw new InvalidIndexException();
             }
-            String name = file.optString("name");
-            if (!ChecklistDirectory.isChecklistFile(name)) {
-                continue;
-            }
-            try {
-                URL url = rawFileUrl(file.optString("download_url"));
-                entries.add(new Entry(name, readChecklist(url, deadline).title, url));
-            } catch (IOException e) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw e;
-                }
-                unavailable++;
-                if (firstError == null) {
-                    firstError = e;
-                }
-            }
+            URL url = new URL(DIRECTORY + Uri.encode(filename));
+            entries.add(new Entry(filename, title.trim(), url));
         }
-        if (entries.isEmpty() && firstError != null) {
-            throw firstError;
-        }
-        Collections.sort(entries, (left, right) -> left.filename().compareToIgnoreCase(right.filename()));
-        return new PreparedChecklists(entries, unavailable);
+        Collections.sort(entries,
+                (left, right) -> left.filename().compareToIgnoreCase(right.filename()));
+        return new PreparedChecklists(Collections.unmodifiableList(entries));
     }
 
     static ChecklistDownload download(Entry entry) throws IOException {
-        Checklist checklist = readChecklist(entry.downloadUrl(), ChecklistDownload.deadline());
-        return ChecklistDownload.file(checklist, entry.filename());
-    }
-
-    private static URL rawFileUrl(String address) throws MalformedURLException {
-        URL url = ChecklistDownload.requireWebUrl(new URL(address));
-        if (!"https".equals(url.getProtocol())
-                || !"raw.githubusercontent.com".equalsIgnoreCase(url.getHost())
-                || (url.getPort() != -1 && url.getPort() != 443)
-                || !url.getPath().startsWith("/" + REPOSITORY + "/")) {
-            throw new MalformedURLException("Expected a raw checklist from the FlexiCList repository");
-        }
-        return url;
-    }
-
-    private static Checklist readChecklist(URL url, long deadline) throws IOException {
-        byte[] bytes = ChecklistDownload.fetchBody(url, "text/markdown, text/plain, */*", deadline);
+        byte[] bytes = ChecklistDownload.fetchBody(entry.downloadUrl(),
+                "text/markdown, text/plain, */*", ChecklistDownload.deadline());
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(bytes))) {
-            return Checklist.readMarkdown(reader);
+            return ChecklistDownload.file(Checklist.readMarkdown(reader), entry.filename());
         }
     }
 
-    static final class DirectoryUnavailableException extends IOException {}
+    static final class IndexUnavailableException extends IOException {}
+
+    static final class InvalidIndexException extends IOException {}
 }

@@ -35,13 +35,24 @@ Choose **Create new checklist** from the app menu and enter a filename. Clear **
 
 ## Checklists import
 
-Choose **Import from prepared list** to browse the public `Checklists`
-folder on the default branch of the
-[FlexiCList repository](https://github.com/yiselieren/flexiclist).
-The list shows each file name and its Markdown title. Tap a row to import
-that checklist, or choose **Cancel** to close the list. To make a checklist
-available there, add it directly to the folder as a UTF-8 Markdown file
-starting with a `#` title, then push it to the default branch.
+Choose **Import from prepared list** to browse the public
+[checklist index](Checklists/index.json). The app loads the index from
+GitHub’s raw HTTPS endpoint and reuses it for up to five minutes while
+the main screen is open. Each row shows the Markdown title above the
+file name. Tap a row and choose **OK** to download and import that
+checklist, or choose **Cancel** to keep browsing.
+
+To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
+title in `Checklists/`. After adding, renaming, retitling, or removing a
+file, regenerate the index from the repository root.
+
+```sh
+python3 generate-checklist-index.py
+```
+
+The script prints the file names, titles, and total number of checklists.
+Publish the updated checklist files and index on the repository’s
+`master` branch.
 
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 

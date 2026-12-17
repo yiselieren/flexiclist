@@ -2,7 +2,7 @@ package com.yiselieren.flexiclist;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,14 +10,27 @@ import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import androidx.core.view.ViewCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.text.BidiFormatter;
 
 final class PreparedChecklistPicker {
     private PreparedChecklistPicker() {}
 
-    static AlertDialog show(Activity activity, PreparedChecklists catalog,
-                            ChecklistTransferViewModel transfer) {
+    static Runnable show(Activity activity, PreparedChecklists catalog,
+                         ChecklistTransferViewModel transfer) {
         LayoutInflater inflater = activity.getLayoutInflater();
+        int listBackground = ItemAppearance.ListColors.load(activity).background;
+        int instructionColor = ItemAppearance.load(activity).descriptionColor;
+        View header = inflater.inflate(R.layout.prepared_checklist_header, null);
+        TextView instruction = header.findViewById(R.id.prepared_instruction_text);
+        instruction.setTextColor(instructionColor);
+        int headerBackground = ContextCompat.getColor(activity, R.color.colorPrimary);
+        if (ColorUtils.calculateContrast(instructionColor, headerBackground) < 3.0) {
+            float density = activity.getResources().getDisplayMetrics().density;
+            instruction.setShadowLayer(2 * density, 0, 0,
+                    ItemAppearance.contrastingTextColor(instructionColor));
+        }
         ArrayAdapter<PreparedChecklists.Entry> adapter = new ArrayAdapter<>(
                 activity, R.layout.prepared_checklist_row, catalog.entries()) {
             @Override
@@ -33,38 +46,37 @@ final class PreparedChecklistPicker {
             }
         };
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(R.string.action_import_prepared)
+                .setCustomTitle(header)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.cancel, (window, which) -> transfer.cancelPreparedImport())
                 .setOnCancelListener(window -> transfer.cancelPreparedImport())
                 .create();
+        AlertDialog confirmation = new AlertDialog.Builder(activity)
+                .setPositiveButton(R.string.ok, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
         ListView list = dialog.getListView();
-        View header = inflater.inflate(R.layout.prepared_checklist_row, list, false);
-        setHeading(header, R.id.prepared_filename, R.string.prepared_filename);
-        setHeading(header, R.id.prepared_title, R.string.prepared_title);
-        list.addHeaderView(header, null, false);
-        if (catalog.unavailable() > 0) {
-            TextView footer = new TextView(dialog.getContext());
-            int padding = Math.round(16 * activity.getResources().getDisplayMetrics().density);
-            footer.setPadding(padding, padding / 2, padding, padding / 2);
-            footer.setText(activity.getResources().getQuantityString(
-                    R.plurals.prepared_unavailable, catalog.unavailable(), catalog.unavailable()));
-            list.addFooterView(footer, null, false);
-        }
         dialog.show();
+        list.setBackgroundColor(listBackground);
+        list.setDivider(new ColorDrawable(ContextCompat.getColor(
+                dialog.getContext(), R.color.main_cl_divider)));
+        list.setDividerHeight(Math.round(2 * list.getResources().getDisplayMetrics().density));
+        list.setDrawSelectorOnTop(true);
         list.setOnItemClickListener((parent, row, position, id) -> {
-            int index = position - list.getHeaderViewsCount();
-            if (index >= 0 && index < catalog.entries().size()) {
-                transfer.selectPreparedChecklist(catalog.entries().get(index));
+            if (position >= 0 && position < catalog.entries().size()) {
+                PreparedChecklists.Entry entry = catalog.entries().get(position);
+                confirmation.setMessage(activity.getString(R.string.prepared_confirm_import,
+                        BidiFormatter.getInstance().unicodeWrap(entry.title())));
+                confirmation.show();
+                confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+                    confirmation.dismiss();
+                    transfer.selectPreparedChecklist(entry);
+                });
             }
         });
-        return dialog;
-    }
-
-    private static void setHeading(View row, int id, int label) {
-        TextView heading = row.findViewById(id);
-        heading.setText(label);
-        heading.setTypeface(null, Typeface.BOLD);
-        ViewCompat.setAccessibilityHeading(heading, true);
+        return () -> {
+            confirmation.dismiss();
+            dialog.dismiss();
+        };
     }
 }
