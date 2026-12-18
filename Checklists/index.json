@@ -2,12 +2,12 @@
   {
     "filename": "C172-Hebrew-Normal.md",
     "title": "C172 (תהליכים רגילים)",
-    "info": "  Cessna 172 normal operations checklist\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)\n     https://www.megido-air.co.il/"
+    "info": "Cessna 172 **normal** operations checklist.\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
   },
   {
     "filename": "C172-Hebrew-Emergency.md",
     "title": "C172 (תהליכי חירום)",
-    "info": " Cessna 172 emergency operations checklist\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)\n     https://www.megido-air.co.il/"
+    "info": "Cessna 172 **emergency** operations checklist.\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
   },
   {
     "filename": "Example1.md",
@@ -18,5 +18,9 @@
     "filename": "Example2.md",
     "title": "Single level example",
     "info": "An example of a single leveled checklist"
+  },
+  {
+    "filename": "C172-Megido-DI.md",
+    "title": "Cessna 172 DI"
   }
 ]
