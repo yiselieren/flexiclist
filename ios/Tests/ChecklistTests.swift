@@ -110,7 +110,7 @@ final class ChecklistTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         for name in ["C172-Hebrew-Normal", "C172-Hebrew-Emergency",
-                     "C172-English", "C172-DI"] {
+                     "C172-English"] {
             let url = root.appendingPathComponent("app/src/main/res/raw/\(name).md")
             let checklist = try Checklist.parse(String(contentsOf: url, encoding: .utf8))
             if name != "C172-Hebrew-Emergency" {

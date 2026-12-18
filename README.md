@@ -1,10 +1,9 @@
 # FlexiCList
 
 FlexiCList has Android and native iOS apps for creating, importing,
-editing, and following Markdown checklists. The bundled examples include
-C172-Hebrew-Normal, C172-English, and C172-DI. C172-Hebrew-Emergency is
-a blank template with a title and no items. Each example is added once
-and can be edited or deleted.
+editing, and following Markdown checklists. The bundled examples are
+C172-Hebrew-Normal, C172-Hebrew-Emergency, and C172-English. Each example
+is added once and can be edited or deleted.
 For flight operations, use the approved procedures for the specific
 aircraft.
 
@@ -37,18 +36,19 @@ Choose **Create new checklist** from the app menu and enter a filename. Clear **
 
 ## Checklists import
 
-Choose **Import from prepared list** to browse the public
-[checklist index](Checklists/index.json). Each time you open the list,
-the app fetches the index from GitHub’s raw HTTPS endpoint. Each row
+Choose **Import from prepared list** to browse the public checklist
+index. Each time you open the list, the app fetches it from GitHub Raw
+on the `prepared-checklists` branch. Each row
 shows the Markdown title, file name, and any checklist info. Tap a row
 and choose **OK** to download and import that checklist, or choose
 **Cancel** to keep browsing.
 
 To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
 title in `Checklists/` and push it to the repository’s `master` branch.
-The **Regenerate checklist index** GitHub Actions workflow updates
-`Checklists/index.json` when checklist files change. You can also run it
-from the repository’s **Actions** tab.
+On each push to `master`, the **Regenerate checklist index** workflow
+publishes the generated index and its listed files under `Checklists/`
+on `prepared-checklists`. Older app versions can still use the compatibility
+index on `master`. You can also start publication from the **Actions** tab.
 
 List file names in [Checklists/order.json](Checklists/order.json) in the
 order you want everyone to see them. The generator puts unlisted files
@@ -61,7 +61,8 @@ To regenerate the index locally, run this from the repository root.
 python3 generate-checklist-index.py
 ```
 
-The script prints the file names, titles, and total number of checklists.
+The script writes a local index and prints the file names, titles,
+and total number of checklists.
 
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 

@@ -3,11 +3,6 @@ name: Regenerate checklist index
 on:
   push:
     branches: [master]
-    paths:
-      - 'Checklists/**'
-      - '!Checklists/index.json'
-      - 'generate-checklist-index.py'
-      - '.github/workflows/regenerate-checklist-index.yml'
   workflow_dispatch:
 
 permissions:
@@ -26,15 +21,54 @@ jobs:
         with:
           ref: master
 
-      - name: Regenerate and publish the index
+      - name: Publish checklists to prepared-checklists
         run: |
           python3 generate-checklist-index.py
-          git add -- Checklists/index.json
-          if git diff --cached --quiet -- Checklists/index.json; then
+
+          scratch="$(mktemp -d)"
+          publication="$scratch/publication"
+          cleanup() {
+            git worktree remove --force "$publication" 2>/dev/null || true
+            rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
+
+          published_ref="$(git ls-remote --heads origin refs/heads/prepared-checklists)"
+          if [ -n "$published_ref" ]; then
+            git fetch --no-tags origin refs/heads/prepared-checklists
+            git worktree add --detach "$publication" FETCH_HEAD
+            git -C "$publication" rm -r --ignore-unmatch -- .
+          else
+            git worktree add --detach "$publication" HEAD
+            git -C "$publication" switch --orphan prepared-checklists
+          fi
+
+          python3 - "$publication/Checklists" <<'PY'
+          import json
+          from pathlib import Path
+          import shutil
+          import sys
+
+          source = Path("Checklists")
+          destination = Path(sys.argv[1])
+          destination.mkdir()
+          index = source / "index.json"
+          entries = json.loads(index.read_text(encoding="utf-8"))
+          for entry in entries:
+              filename = entry["filename"]
+              shutil.copyfile(source / filename, destination / filename)
+          shutil.copyfile(index, destination / index.name)
+          PY
+
+          git -C "$publication" add -- Checklists
+          if git -C "$publication" diff --cached --quiet; then
+            echo "Published checklists are up to date."
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Regenerate prepared checklist index"
-          git push origin HEAD:refs/heads/master
+          git -C "$publication" \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Publish prepared checklists"
+          commit="$(git -C "$publication" rev-parse HEAD)"
+          git push origin "$commit:refs/heads/prepared-checklists"

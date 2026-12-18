@@ -20,7 +20,7 @@ final class ChecklistStore: ObservableObject {
         do {
             let seeds = try await Task.detached {
                 let names = ["C172-Hebrew-Normal", "C172-Hebrew-Emergency",
-                             "C172-English", "C172-DI"]
+                             "C172-English"]
                 return try names.map { name in
                     guard let url = Bundle.main.url(forResource: name, withExtension: "md") else {
                         throw CocoaError(.fileNoSuchFile)

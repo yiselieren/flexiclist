@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 record PreparedChecklists(List<Entry> entries) {
-    private static final String DIRECTORY =
-            "https://raw.githubusercontent.com/yiselieren/flexiclist/master/Checklists/";
+    private static final String DIRECTORY = "https://raw.githubusercontent.com/"
+            + "yiselieren/flexiclist/prepared-checklists/Checklists/";
 
     record Entry(String filename, String title, String info, URL downloadUrl) {}
 

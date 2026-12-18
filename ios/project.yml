@@ -19,7 +19,6 @@ targets:
       - path: ../app/src/main/res/raw/C172-Hebrew-Normal.md
       - path: ../app/src/main/res/raw/C172-Hebrew-Emergency.md
       - path: ../app/src/main/res/raw/C172-English.md
-      - path: ../app/src/main/res/raw/C172-DI.md
       - path: Privacy.md
       - path: ../LICENSE
         buildPhase: resources

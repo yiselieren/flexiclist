@@ -118,7 +118,6 @@ public class MainActivity extends AppCompatActivity {
                 "C172-Hebrew.md", "c172_hebrew.md");
         installBundledChecklist(installed, "C172-Hebrew-Emergency.md", R.raw.c172_hebrew_emergency);
         installBundledChecklist(installed, "C172-English.md", R.raw.c172_english);
-        installBundledChecklist(installed, "C172-DI.md", R.raw.c172_di);
         refreshList();
 
         checklistTransfer.state().observe(this, this::onImportChanged);
