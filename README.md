@@ -43,16 +43,18 @@ shows the Markdown title above the file name. Tap a row and choose
 keep browsing.
 
 To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
-title in `Checklists/`. After adding, renaming, retitling, or removing a
-file, regenerate the index from the repository root.
+title in `Checklists/` and push it to the repository’s `master` branch.
+The **Regenerate checklist index** GitHub Actions workflow updates
+`Checklists/index.json` when checklist files change. You can also run it
+from the repository’s **Actions** tab.
+
+To regenerate the index locally, run this from the repository root.
 
 ```sh
 python3 generate-checklist-index.py
 ```
 
 The script prints the file names, titles, and total number of checklists.
-Publish the updated checklist files and index on the repository’s
-`master` branch.
 
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 
