@@ -38,6 +38,5 @@
         android:layout_marginTop="4dp"
         android:textDirection="firstStrong"
         android:textSize="14sp"
-        android:typeface="monospace"
         android:visibility="gone" />
 </LinearLayout>

@@ -3,6 +3,15 @@ import XCTest
 @testable import FlexiCListCore
 
 final class ChecklistTests: XCTestCase {
+    func testInfoFormattingUsesOnlyExplicitMarkers() {
+        let info = ChecklistInfoFormatter.format(
+            "  First\tline\n**Bold&nbsp;text** <br>\n*literal* <i>tag</i> **unclosed  ")
+        XCTAssertEqual(String(info.characters), "First line Bold\u{00A0}text\n*literal* <i>tag</i> **unclosed")
+        let bold = info.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+            .map { String(info[$0.range].characters) }.joined()
+        XCTAssertEqual(bold, "Bold\u{00A0}text")
+    }
+
     func testInfoRoundTripPreservesItemIdentityAndEarlierLibraryRecords() throws {
         let original = try Checklist.parse("# Example\n## Topic\n- Item")
         let notes = "\n  Revision 2  \n\tמידע נוסף\n\n"

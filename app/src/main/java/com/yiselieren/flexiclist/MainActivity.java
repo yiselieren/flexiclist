@@ -7,7 +7,6 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.BadParcelableException;
 import android.os.Bundle;
@@ -108,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
         lv = findViewById(R.id.main_lv);
         TextView emptyView = findViewById(R.id.main_tv);
         emptyView.setGravity(Gravity.CENTER);
-        emptyView.setText(R.string.no_checklist);
+        emptyView.setText(getString(R.string.no_checklist, getString(R.string.action_import_prepared)));
         emptyView.setBackgroundColor(ContextCompat.getColor(this, R.color.main_no_cl_bg));
         emptyView.setTextColor(ContextCompat.getColor(this, R.color.main_no_cl_fg));
         emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
@@ -569,14 +568,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void showChecklistInfo(String title, String info) {
+        CharSequence formatted = ChecklistInfoFormatter.format(info);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
-                .setMessage(info.isEmpty() ? getString(R.string.checklist_no_info) : info)
+                .setMessage(formatted.length() == 0 ? getString(R.string.checklist_no_info) : formatted)
                 .setPositiveButton(R.string.ok, null)
                 .show();
         TextView message = dialog.findViewById(android.R.id.message);
-        if (message != null && !info.isEmpty()) {
-            message.setTypeface(Typeface.MONOSPACE);
+        if (message != null) {
             message.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         }
     }

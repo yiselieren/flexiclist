@@ -1,8 +1,8 @@
 # C172 (תהליכי חירום)
 <!-- flexiclist-info
- Cessna 172 emergency operations checklist
-Prepared by Megido Teufa (מגידו תעופה בע"מ)
-     https://www.megido-air.co.il/
+Cessna 172 **emergency** operations checklist.
+Prepared by Megido Teufa (מגידו תעופה בע"מ)<br><br>
+&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/
   -->
 
 ## אובדן מנוע בזמן ריצת המראה

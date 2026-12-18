@@ -105,14 +105,15 @@ The first ` - ` in an item separates its description and action. An item with on
 
 Add an optional Info block directly after the title. Put both markers on
 their own lines. The text appears in **Info** and in the prepared list
-when the checklist is published there. Info keeps its line breaks,
-indentation, and spaces.
+when the checklist is published there. Ordinary whitespace collapses
+to a single space. Use `<br>` for a line break, `**bold**` for bold text,
+and `&nbsp;` for a nonbreaking space.
 
 ```markdown
 # Example checklist
 
 <!-- flexiclist-info
-Revision 2
+**Revision&nbsp;2**<br>
 Notes about this checklist go here.
 -->
 

@@ -1,8 +1,8 @@
 # C172 (תהליכים רגילים)
 <!-- flexiclist-info
-  Cessna 172 normal operations checklist
-Prepared by Megido Teufa (מגידו תעופה בע"מ)
-     https://www.megido-air.co.il/
+Cessna 172 **normal** operations checklist.
+Prepared by Megido Teufa (מגידו תעופה בע"מ)<br><br>
+&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/
   -->
 
 

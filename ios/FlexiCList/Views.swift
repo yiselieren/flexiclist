@@ -170,10 +170,10 @@ struct LibraryView: View {
             .sheet(isPresented: $showHelp) { HelpView() }
             .sheet(isPresented: $showAbout) { AboutView() }
             .sheet(item: $infoRecord) { record in
+                let info = ChecklistInfoFormatter.format(record.checklist.info ?? "")
                 NavigationStack {
                     ScrollView {
-                        Text(verbatim: record.checklist.info ?? "No information provided.")
-                            .font(.body.monospaced())
+                        Text(info.characters.isEmpty ? AttributedString("No information provided.") : info)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding()
@@ -763,6 +763,7 @@ private struct HelpView: View {
                         .font(.system(.body, design: .monospaced)).textSelection(.enabled)
                     Text("Use one # title. Either group all items under ## topics or put all items directly under the title. Add one # per subtopic level, up to ######, without skipping levels. A topic can contain both items and subtopics. The first space-hyphen-space separates the description and action. An action is optional.")
                     Text("For checklist info, add a line with `<!-- flexiclist-info` after the title. Write the notes on the following lines and end the block with `-->` on its own line.")
+                    Text("Use `<br>` for a line break, `**bold**` for bold text, and `&nbsp;` for a nonbreaking space.")
                 }
             }
             .navigationTitle("Help")

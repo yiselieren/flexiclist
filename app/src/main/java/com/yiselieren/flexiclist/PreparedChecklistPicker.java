@@ -45,9 +45,10 @@ final class PreparedChecklistPicker {
                 TextView info = row.findViewById(R.id.prepared_info);
                 filename.setText(entry.filename());
                 title.setText(entry.title());
-                info.setText(entry.info());
+                CharSequence formatted = ChecklistInfoFormatter.format(entry.info());
+                info.setText(formatted);
                 info.setTextColor(infoColor);
-                info.setVisibility(entry.info().isEmpty() ? View.GONE : View.VISIBLE);
+                info.setVisibility(formatted.length() == 0 ? View.GONE : View.VISIBLE);
                 return row;
             }
         };
