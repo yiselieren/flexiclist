@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
-"""Regenerate the prepared checklist index from local Markdown titles."""
+"""Regenerate the prepared checklist index from local Markdown files.
+
+Set the prepared order with a JSON array in Checklists/order.json.
+
+[
+  "C172-Hebrew-Normal.md",
+  "C172-Hebrew-Emergency.md",
+  "Example1.md",
+  "Example2.md"
+]
+
+The listed checklists appear first, in that order. Unlisted files follow
+alphabetically.
+"""
 
 import json
 from pathlib import Path
@@ -8,19 +21,56 @@ from tempfile import TemporaryDirectory
 
 
 CHECKLIST_EXTENSIONS = (".md", ".markdown", ".txt")
+INFO_START = "<!-- flexiclist-info"
+INFO_END = "-->"
 
 
-def read_title(path):
+def read_metadata(path):
     try:
         with path.open(encoding="utf-8-sig") as markdown:
             heading = next((line for line in markdown if line.strip()), "")
+            title = heading[2:].strip()
+            if not heading.startswith("# ") or not title:
+                raise ValueError(f"{path.name} must start with a nonempty # title.")
+            entry = {"filename": path.name, "title": title}
+            first_line = next((line.strip() for line in markdown if line.strip()), "")
+            if first_line == INFO_START:
+                lines = []
+                for line in markdown:
+                    if line.strip() == INFO_END:
+                        break
+                    lines.append(line.rstrip("\n"))
+                else:
+                    raise ValueError(f"{path.name} has an unclosed Info block.")
+                info = "\n".join(lines)
+                if info:
+                    entry["info"] = info
+            return entry
     except UnicodeDecodeError as error:
         raise ValueError(f"{path.name} must contain UTF-8 Markdown.") from error
 
-    title = heading[2:].strip()
-    if not heading.startswith("# ") or not title:
-        raise ValueError(f"{path.name} must start with a nonempty # title.")
-    return title
+
+def apply_preferred_order(entries, order_file):
+    if not order_file.exists():
+        return entries
+    try:
+        names = json.loads(order_file.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"{order_file.name} must contain a JSON list of filenames.") from error
+    if not isinstance(names, list) or not all(isinstance(name, str) and name for name in names):
+        raise ValueError(f"{order_file.name} must contain a JSON list of filenames.")
+
+    remaining = {entry["filename"]: entry for entry in entries}
+    ordered = []
+    for name in names:
+        entry = remaining.pop(name, None)
+        if entry is None:
+            print(f"Ignoring missing or repeated filename {name!r} in {order_file.name}.",
+                  file=sys.stderr)
+        else:
+            ordered.append(entry)
+    ordered.extend(remaining.values())
+    return ordered
 
 
 def main():
@@ -32,7 +82,8 @@ def main():
             continue
         if path.is_symlink() or "\\" in path.name:
             raise ValueError(f"{path.name} must be a regular file with a valid checklist name.")
-        entries.append({"filename": path.name, "title": read_title(path)})
+        entries.append(read_metadata(path))
+    entries = apply_preferred_order(entries, directory / "order.json")
 
     data = (json.dumps(entries, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     if not index.exists() or index.read_bytes() != data:

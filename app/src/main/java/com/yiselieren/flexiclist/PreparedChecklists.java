@@ -23,7 +23,7 @@ record PreparedChecklists(List<Entry> entries) {
     private static final String DIRECTORY =
             "https://raw.githubusercontent.com/yiselieren/flexiclist/master/Checklists/";
 
-    record Entry(String filename, String title, URL downloadUrl) {}
+    record Entry(String filename, String title, String info, URL downloadUrl) {}
 
     static PreparedChecklists load() throws IOException {
         byte[] response;
@@ -62,11 +62,14 @@ record PreparedChecklists(List<Entry> entries) {
                     || !filenames.add(filename)) {
                 throw new InvalidIndexException();
             }
+            Object info = file.opt("info");
+            if (info != null && !(info instanceof String)) {
+                throw new InvalidIndexException();
+            }
             URL url = new URL(DIRECTORY + Uri.encode(filename));
-            entries.add(new Entry(filename, title.trim(), url));
+            String infoText = info == null ? "" : (String) info;
+            entries.add(new Entry(filename, title.trim(), infoText, url));
         }
-        Collections.sort(entries,
-                (left, right) -> left.filename().compareToIgnoreCase(right.filename()));
         return new PreparedChecklists(Collections.unmodifiableList(entries));
     }
 

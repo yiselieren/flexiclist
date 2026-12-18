@@ -1,15 +1,16 @@
 [
   {
-    "filename": "C172-Hebrew-Emergency.md",
-    "title": "C172 (תהליכי חירום)"
-  },
-  {
     "filename": "C172-Hebrew-Normal.md",
     "title": "C172 (תהליכים רגילים)"
   },
   {
+    "filename": "C172-Hebrew-Emergency.md",
+    "title": "C172 (תהליכי חירום)"
+  },
+  {
     "filename": "Example1.md",
-    "title": "Multi level  example"
+    "title": "Multi level  example",
+    "info": "An example with top-level topics and nested subtopics."
   },
   {
     "filename": "Example2.md",

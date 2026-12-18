@@ -112,7 +112,9 @@ public class Adapter1 extends BaseAdapter {
                     .setVisible(row >= 0 && row < names.size() - 1);
             menu.setOnMenuItemClickListener(item -> {
                 int action = item.getItemId();
-                if (action == R.id.action_edit_checklist) {
+                if (action == R.id.action_checklist_info) {
+                    cntx.showChecklistInfo(title, checklist.info);
+                } else if (action == R.id.action_edit_checklist) {
                     cntx.editChecklist(filename);
                 } else if (action == R.id.action_move_checklist_up) {
                     moveChecklist(filename, -1);

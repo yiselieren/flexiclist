@@ -35,12 +35,19 @@ struct ChecklistSection: Codable, Identifiable, Equatable, Sendable {
 }
 
 struct Checklist: Codable, Equatable, Sendable {
+    private static let infoStart = "<!-- flexiclist-info"
+    private static let infoEnd = "-->"
+
     let title: String
     let sections: [ChecklistSection]
     let usesTopics: Bool
+    let info: String?
 
     var markdown: String {
         var lines = ["# \(title)"]
+        if let info {
+            lines += ["", Self.infoStart, info, Self.infoEnd, ""]
+        }
         for section in sections {
             if usesTopics { lines.append(String(repeating: "#", count: section.depth + 2) + " " + section.name) }
             lines += section.entries.map { "- \($0.text)" }
@@ -76,16 +83,39 @@ struct Checklist: Codable, Equatable, Sendable {
         var activeSections: [Int] = []
         var entryOccurrences: [String: Int] = [:]
         var usesTopics = false
+        var info: String?
+        var infoLines: [String]?
+        var infoStartLine = 0
+        var allowInfo = true
         for (offset, line) in lines.enumerated() {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.isEmpty { continue }
             let lineNumber = offset + 1
+            if infoLines != nil {
+                if trimmed == infoEnd {
+                    let text = infoLines!.joined(separator: "\n")
+                    info = text.isEmpty ? nil : text
+                    infoLines = nil
+                } else {
+                    infoLines?.append(line)
+                }
+                continue
+            }
+            if trimmed.isEmpty { continue }
             if title == nil {
                 guard line.hasPrefix("# ") else { throw ChecklistError.format(lineNumber) }
                 let name = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
                 guard !name.isEmpty else { throw ChecklistError.format(lineNumber) }
                 title = name
-            } else if line.hasPrefix("#") {
+                continue
+            }
+            if allowInfo && trimmed == infoStart {
+                infoLines = []
+                infoStartLine = lineNumber
+                allowInfo = false
+                continue
+            }
+            allowInfo = false
+            if line.hasPrefix("#") {
                 guard usesTopics || sections.isEmpty else { throw ChecklistError.format(lineNumber) }
                 let level = line.prefix { $0 == "#" }.count
                 let depth = level - 2
@@ -122,8 +152,9 @@ struct Checklist: Codable, Equatable, Sendable {
                 throw ChecklistError.format(lineNumber)
             }
         }
+        if infoLines != nil { throw ChecklistError.format(infoStartLine) }
         guard let title else { throw ChecklistError.format(1) }
-        return Checklist(title: title, sections: sections, usesTopics: usesTopics)
+        return Checklist(title: title, sections: sections, usesTopics: usesTopics, info: info)
     }
 
     private static func digest(_ text: String) -> String {

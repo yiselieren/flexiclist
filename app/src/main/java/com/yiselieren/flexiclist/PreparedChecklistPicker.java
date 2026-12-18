@@ -22,6 +22,8 @@ final class PreparedChecklistPicker {
         LayoutInflater inflater = activity.getLayoutInflater();
         int listBackground = ItemAppearance.ListColors.load(activity).background;
         int instructionColor = ItemAppearance.load(activity).descriptionColor;
+        int infoColor = ColorUtils.calculateContrast(instructionColor, listBackground) >= 3.0
+                ? instructionColor : ItemAppearance.contrastingTextColor(listBackground);
         View header = inflater.inflate(R.layout.prepared_checklist_header, null);
         TextView instruction = header.findViewById(R.id.prepared_instruction_text);
         instruction.setTextColor(instructionColor);
@@ -40,8 +42,12 @@ final class PreparedChecklistPicker {
                 PreparedChecklists.Entry entry = getItem(position);
                 TextView filename = row.findViewById(R.id.prepared_filename);
                 TextView title = row.findViewById(R.id.prepared_title);
+                TextView info = row.findViewById(R.id.prepared_info);
                 filename.setText(entry.filename());
                 title.setText(entry.title());
+                info.setText(entry.info());
+                info.setTextColor(infoColor);
+                info.setVisibility(entry.info().isEmpty() ? View.GONE : View.VISIBLE);
                 return row;
             }
         };

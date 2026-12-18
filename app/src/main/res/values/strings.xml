@@ -16,6 +16,8 @@
     <string name="action_reset_all_progress">Reset all progress</string>
     <string name="action_import_file">Import checklist from local file</string>
     <string name="action_edit_checklist">Edit</string>
+    <string name="action_checklist_info">Info</string>
+    <string name="checklist_no_info">No information provided.</string>
     <string name="action_move_checklist_up">Move up</string>
     <string name="action_move_checklist_down">Move down</string>
     <string name="action_delete_checklist">Delete</string>
@@ -32,7 +34,7 @@
     <string name="no_checklist">No checklists found.</string>
     <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
-    <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
+    <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\nFor checklist info, add a line with &lt;!-- flexiclist-info after the title. Write your notes on the following lines and end the block with --&gt; on its own line.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
     <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
     <string name="legal_documents">Privacy and licenses</string>
     <string name="legal_document_error">Could not open the legal document.</string>

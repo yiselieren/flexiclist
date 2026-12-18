@@ -1,5 +1,9 @@
 # Multi level  example
 
+<!-- flexiclist-info
+An example with top-level topics and nested subtopics.
+-->
+
 ## Level 1
 ### Level 1.2
 - Item 1.2.1 - xx

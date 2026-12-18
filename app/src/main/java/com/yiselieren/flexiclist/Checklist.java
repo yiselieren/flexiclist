@@ -7,12 +7,15 @@ import java.util.List;
 
 final class Checklist {
     private static final String TITLE = "# ";
+    private static final String INFO_START = "<!-- flexiclist-info";
+    private static final String INFO_END = "-->";
     private static final String TOPIC = "## ";
     private static final int MAX_HEADING_LEVEL = 6;
     private static final String ITEM = "- ";
     private static final String ACTION_SEPARATOR = " - ";
 
     String title;
+    String info = "";
     final List<Entry> items = new ArrayList<>();
     final List<Topic> topics = new ArrayList<>();
 
@@ -91,12 +94,32 @@ final class Checklist {
         Checklist checklist = new Checklist(title);
         List<Topic> activeTopics = new ArrayList<>();
         Topic topic = null;
+        boolean allowInfo = true;
+        StringBuilder info = null;
+        int infoStartLine = 0;
         String line;
         while ((line = reader.readLine()) != null) {
             lineNumber++;
-            if (line.trim().isEmpty()) {
+            String trimmed = line.trim();
+            if (info != null) {
+                if (trimmed.equals(INFO_END)) {
+                    checklist.info = info.substring(0, Math.max(0, info.length() - 1));
+                    info = null;
+                } else {
+                    info.append(line).append('\n');
+                }
                 continue;
             }
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (allowInfo && trimmed.equals(INFO_START)) {
+                info = new StringBuilder();
+                infoStartLine = lineNumber;
+                allowInfo = false;
+                continue;
+            }
+            allowInfo = false;
             if (line.charAt(0) == '#') {
                 int level = 1;
                 while (level < line.length() && line.charAt(level) == '#') {
@@ -127,6 +150,9 @@ final class Checklist {
             } else {
                 throw new FormatException(lineNumber);
             }
+        }
+        if (info != null) {
+            throw new FormatException(infoStartLine);
         }
         return checklist;
     }
@@ -168,6 +194,10 @@ final class Checklist {
 
     String toMarkdown() {
         StringBuilder markdown = new StringBuilder(TITLE).append(title).append('\n');
+        if (!info.isEmpty()) {
+            markdown.append('\n').append(INFO_START).append('\n')
+                    .append(info).append('\n').append(INFO_END).append('\n');
+        }
         appendItems(markdown, items);
         appendTopics(markdown, topics, TOPIC);
         return markdown.toString();

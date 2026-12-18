@@ -3,6 +3,20 @@ import XCTest
 @testable import FlexiCListCore
 
 final class ChecklistTests: XCTestCase {
+    func testInfoRoundTripPreservesItemIdentityAndEarlierLibraryRecords() throws {
+        let original = try Checklist.parse("# Example\n## Topic\n- Item")
+        let notes = "\n  Revision 2  \n\tמידע נוסף\n\n"
+        let source = "# Example\n\n<!-- flexiclist-info\n\(notes)\n-->\n## Topic\n- Item"
+        let checklist = try Checklist.parse(source)
+        XCTAssertEqual(checklist.info, notes)
+        XCTAssertEqual(checklist.sections, original.sections)
+        XCTAssertEqual(try Checklist.parse(checklist.markdown), checklist)
+        XCTAssertThrowsError(try Checklist.parse("# Example\n<!-- flexiclist-info\nUnclosed"))
+
+        let stored = Data(#"{"title":"Example","sections":[],"usesTopics":false}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(Checklist.self, from: stored).info)
+    }
+
     func testNestedTopicsRoundTripWithMixedItemsAndDuplicateNames() throws {
         let source = "# Flight\n## Before\n- Fuel\n### Checks\n- Door\n#### Checks\n- Window\n### Checks\n- Door\n## Taxi\n- Brake"
         let checklist = try Checklist.parse(source)

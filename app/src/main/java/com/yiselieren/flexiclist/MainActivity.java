@@ -7,6 +7,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.BadParcelableException;
 import android.os.Bundle;
@@ -565,6 +566,19 @@ public class MainActivity extends AppCompatActivity {
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, null)
                 .show();
+    }
+
+    void showChecklistInfo(String title, String info) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(info.isEmpty() ? getString(R.string.checklist_no_info) : info)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null && !info.isEmpty()) {
+            message.setTypeface(Typeface.MONOSPACE);
+            message.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        }
     }
 
     void editChecklist(String filename) {

@@ -25,6 +25,8 @@ Flick up or down to scroll with momentum. The editor keeps your text
 visible above the keyboard. If you go back with unsaved changes,
 FlexiCList asks whether to discard them.
 
+Choose **Info** from the same menu to read the checklist’s notes.
+
 To remove a checklist from your list, choose **Delete** and confirm.
 
 ## Checklist order
@@ -38,15 +40,20 @@ Choose **Create new checklist** from the app menu and enter a filename. Clear **
 Choose **Import from prepared list** to browse the public
 [checklist index](Checklists/index.json). Each time you open the list,
 the app fetches the index from GitHub’s raw HTTPS endpoint. Each row
-shows the Markdown title above the file name. Tap a row and choose
-**OK** to download and import that checklist, or choose **Cancel** to
-keep browsing.
+shows the Markdown title, file name, and any checklist info. Tap a row
+and choose **OK** to download and import that checklist, or choose
+**Cancel** to keep browsing.
 
 To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
 title in `Checklists/` and push it to the repository’s `master` branch.
 The **Regenerate checklist index** GitHub Actions workflow updates
 `Checklists/index.json` when checklist files change. You can also run it
 from the repository’s **Actions** tab.
+
+List file names in [Checklists/order.json](Checklists/order.json) in the
+order you want everyone to see them. The generator puts unlisted files
+after those entries in alphabetical order. It also copies any checklist
+info into the generated index.
 
 To regenerate the index locally, run this from the repository root.
 
@@ -93,6 +100,24 @@ Use one `#` heading for the title and a `- ` bullet for each item. Start topics 
 ```
 
 The first ` - ` in an item separates its description and action. An item with only a description can omit the action. The app displays the action on a separate line.
+
+### Checklist info
+
+Add an optional Info block directly after the title. Put both markers on
+their own lines. The text appears in **Info** and in the prepared list
+when the checklist is published there. Info keeps its line breaks,
+indentation, and spaces.
+
+```markdown
+# Example checklist
+
+<!-- flexiclist-info
+Revision 2
+Notes about this checklist go here.
+-->
+
+- Logbook - Update
+```
 
 ## Save or share a checklist
 

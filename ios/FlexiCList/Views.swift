@@ -59,6 +59,7 @@ struct LibraryView: View {
     @State private var showSettings = false
     @State private var showHelp = false
     @State private var showAbout = false
+    @State private var infoRecord: ChecklistRecord?
     @State private var pendingDelete: ChecklistRecord?
     @State private var exportFile: MarkdownFile?
     @State private var exportName = "Checklist.md"
@@ -94,6 +95,9 @@ struct LibraryView: View {
                             .buttonStyle(.plain)
                         }
                         Menu {
+                            Button("Info", systemImage: "info.circle") {
+                                infoRecord = record
+                            }
                             Button("Edit", systemImage: "pencil") {
                                 editor = EditorDraft(recordID: record.id, markdown: record.checklist.markdown)
                             }
@@ -165,6 +169,20 @@ struct LibraryView: View {
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showHelp) { HelpView() }
             .sheet(isPresented: $showAbout) { AboutView() }
+            .sheet(item: $infoRecord) { record in
+                NavigationStack {
+                    ScrollView {
+                        Text(verbatim: record.checklist.info ?? "No information provided.")
+                            .font(.body.monospaced())
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                    }
+                    .navigationTitle(record.checklist.title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Done") { infoRecord = nil } }
+                }
+            }
             .fullScreenCover(item: $runner) { selection in
                 ItemRunnerView(store: store, selection: selection)
             }
@@ -738,12 +756,13 @@ private struct HelpView: View {
                 Section("Using checklists") {
                     Text("Open a checklist, then a topic. Tap an item to mark it passed and move to the next unchecked item. Completing all items returns to the previous screen.")
                     Text("Back and Forward move without marking items. Tap Passed to uncheck an item and advance. Progress is saved on this device.")
-                    Text("Use Edit on the main screen to reorder checklists. Each checklist’s actions menu contains its editor, Markdown export, sharing, and deletion.")
+                    Text("Use Edit on the main screen to reorder checklists. Each checklist’s actions menu contains Info, editing, Markdown export, sharing, and deletion.")
                 }
                 Section("Markdown format") {
                     Text("# Example checklist\n\n## Before start\n\n- Parking brake - Set\n- Documents - Check\n")
                         .font(.system(.body, design: .monospaced)).textSelection(.enabled)
                     Text("Use one # title. Either group all items under ## topics or put all items directly under the title. Add one # per subtopic level, up to ######, without skipping levels. A topic can contain both items and subtopics. The first space-hyphen-space separates the description and action. An action is optional.")
+                    Text("For checklist info, add a line with `<!-- flexiclist-info` after the title. Write the notes on the following lines and end the block with `-->` on its own line.")
                 }
             }
             .navigationTitle("Help")

@@ -23,6 +23,7 @@ final class ChecklistProgress {
     private static final String SAVED_PREFIX = "saved:";
 
     final String title;
+    final String info;
     final ItemList flatItems;
     final List<ItemList> topics;
     private final SharedPreferences preferences;
@@ -31,6 +32,7 @@ final class ChecklistProgress {
     ChecklistProgress(Context context, File file, Uri documentUri) throws IOException {
         Checklist checklist = Utils.readChecklist(file);
         title = checklist.title;
+        info = checklist.info;
         preferences = preferences(context);
         checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
                 : "document:" + hash(documentUri.toString());
