@@ -30,6 +30,7 @@ public final class ItemSettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        DisplayTheme.load(this).applyTo(this, true);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.item_settings);
 

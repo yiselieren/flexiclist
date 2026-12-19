@@ -23,15 +23,20 @@ final class PreparedChecklistPicker {
     static Runnable show(Activity activity, PreparedChecklists catalog,
                          ChecklistTransferViewModel transfer) {
         LayoutInflater inflater = activity.getLayoutInflater();
-        int listBackground = ItemAppearance.ListColors.load(activity).background;
-        int instructionColor = ItemAppearance.load(activity).descriptionColor;
-        int infoColor = ColorUtils.calculateContrast(instructionColor, listBackground) >= 3.0
+        boolean classic = DisplayTheme.load(activity).isClassic();
+        int listBackground = classic ? ItemAppearance.ListColors.load(activity).background
+                : DisplayTheme.color(activity, R.attr.displayCard);
+        int instructionColor = classic ? ItemAppearance.load(activity).descriptionColor
+                : DisplayTheme.color(activity, R.attr.displayOnHeader);
+        int infoColor = !classic ? DisplayTheme.color(activity, R.attr.displayText)
+                : ColorUtils.calculateContrast(instructionColor, listBackground) >= 3.0
                 ? instructionColor : ItemAppearance.contrastingTextColor(listBackground);
         View header = inflater.inflate(R.layout.prepared_checklist_header, null);
         TextView instruction = header.findViewById(R.id.prepared_instruction_text);
         TextView folderInfo = header.findViewById(R.id.prepared_folder_info);
         instruction.setTextColor(instructionColor);
-        int headerBackground = ContextCompat.getColor(activity, R.color.colorPrimary);
+        int headerBackground = classic ? ContextCompat.getColor(activity, R.color.colorPrimary)
+                : DisplayTheme.color(activity, R.attr.displayHeader);
         if (ColorUtils.calculateContrast(instructionColor, headerBackground) < 3.0) {
             float density = activity.getResources().getDisplayMetrics().density;
             instruction.setShadowLayer(2 * density, 0, 0,
@@ -78,8 +83,9 @@ final class PreparedChecklistPicker {
         ListView list = dialog.getListView();
         dialog.show();
         list.setBackgroundColor(listBackground);
-        list.setDivider(new ColorDrawable(ContextCompat.getColor(
-                dialog.getContext(), R.color.main_cl_divider)));
+        list.setDivider(new ColorDrawable(classic
+                ? ContextCompat.getColor(activity, R.color.main_cl_divider)
+                : DisplayTheme.color(activity, R.attr.displayTrack)));
         list.setDividerHeight(Math.round(2 * list.getResources().getDisplayMetrics().density));
         list.setDrawSelectorOnTop(true);
         Button up = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);

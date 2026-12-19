@@ -15,7 +15,7 @@
         android:gravity="center"
         android:text="@string/action_import_prepared"
         android:textAppearance="@style/TextAppearance.FlexiCList.ToolbarTitle"
-        android:textColor="@color/main_title_fg"
+        android:textColor="?attr/pickerHeaderText"
         android:textStyle="bold" />
 
     <TextView
@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:gravity="center"
-        android:textColor="@color/main_cl_fg"
+        android:textColor="?attr/pickerFolderText"
         android:textDirection="firstStrong"
         android:textSize="14sp"
         android:visibility="gone" />

@@ -32,7 +32,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/editor_bg"
+        android:background="?attr/editorFill"
         android:breakStrategy="simple"
         android:gravity="top|start"
         android:hyphenationFrequency="none"
@@ -46,7 +46,7 @@
         android:saveEnabled="false"
         android:scrollHorizontally="false"
         android:scrollbars="vertical"
-        android:textColor="@color/editor_fg"
+        android:textColor="?attr/editorText"
         android:textDirection="firstStrong"
         android:textSize="16sp"
         android:typeface="monospace" />

@@ -25,6 +25,7 @@ public class Adapter1 extends BaseAdapter {
     final ArrayList<String> names;
     final MainActivity cntx;
     private final Map<String, ChecklistProgress> checklists;
+    private final boolean classic;
     private boolean defaultBackground;
     private int foregroundColor;
     private ColorStateList progressTint;
@@ -37,6 +38,7 @@ public class Adapter1 extends BaseAdapter {
         this.cntx = context;
         this.names = names;
         this.checklists = checklists;
+        classic = DisplayTheme.load(context).isClassic();
         setListColors(ItemAppearance.ListColors.load(context));
     }
 
@@ -67,7 +69,8 @@ public class Adapter1 extends BaseAdapter {
     public View getView(final int position, View convertView, ViewGroup parent) {
         View v = convertView;
         if (v == null) {
-            v = LayoutInflater.from(cntx).inflate(R.layout.cl_view_layout, parent, false);
+            v = LayoutInflater.from(cntx).inflate(
+                    classic ? R.layout.cl_view_layout : R.layout.display_checklist_row, parent, false);
         }
 
         String filename = names.get(position);
@@ -103,6 +106,9 @@ public class Adapter1 extends BaseAdapter {
         ImageButton more = v.findViewById(R.id.cl_more);
         more.setColorFilter(defaultBackground ? Color.BLACK : foregroundColor);
         more.setContentDescription(cntx.getString(R.string.checklist_options, title));
+        if (!classic) {
+            showCard(v, filename, title, counts);
+        }
         more.setOnClickListener(anchor -> {
             PopupMenu menu = new PopupMenu(cntx, anchor, Gravity.END);
             menu.inflate(R.menu.menu_checklist);
@@ -110,6 +116,10 @@ public class Adapter1 extends BaseAdapter {
             menu.getMenu().findItem(R.id.action_move_checklist_up).setVisible(row > 0);
             menu.getMenu().findItem(R.id.action_move_checklist_down)
                     .setVisible(row >= 0 && row < names.size() - 1);
+            boolean emergency = EmergencyChecklists.contains(cntx, filename);
+            menu.getMenu().findItem(R.id.action_toggle_emergency).setVisible(!classic)
+                    .setTitle(emergency ? R.string.action_unmark_emergency
+                            : R.string.action_mark_emergency);
             menu.setOnMenuItemClickListener(item -> {
                 int action = item.getItemId();
                 if (action == R.id.action_checklist_info) {
@@ -120,6 +130,9 @@ public class Adapter1 extends BaseAdapter {
                     moveChecklist(filename, -1);
                 } else if (action == R.id.action_move_checklist_down) {
                     moveChecklist(filename, 1);
+                } else if (action == R.id.action_toggle_emergency) {
+                    EmergencyChecklists.set(cntx, filename, !emergency);
+                    notifyDataSetChanged();
                 } else if (action == R.id.action_save_markdown) {
                     cntx.saveAsMarkdown(filename);
                 } else if (action == R.id.action_share_markdown) {
@@ -134,6 +147,26 @@ public class Adapter1 extends BaseAdapter {
             menu.show();
         });
         return v;
+    }
+
+    private void showCard(View card, String filename, String title,
+                          ChecklistProgress.Counts counts) {
+        boolean emergency = EmergencyChecklists.contains(cntx, filename);
+        boolean done = counts.total > 0 && counts.passed == counts.total;
+        CardStyle style = emergency ? CardStyle.EMERGENCY : done ? CardStyle.DONE : CardStyle.NORMAL;
+        int textColor = style.textColor(cntx);
+        card.setBackground(style.background(cntx, 2));
+
+        ListTitleTextView titleView = card.findViewById(R.id.cl_text);
+        titleView.setFitOnOneLine(false);
+        titleView.setTextColor(textColor);
+        titleView.setContentDescription(emergency
+                ? cntx.getString(R.string.emergency_checklist, title) : null);
+        style.applyTo(card.<ProgressBar>findViewById(R.id.cl_progress), counts.passed, counts.total);
+        TextView count = card.findViewById(R.id.cl_progress_count);
+        count.setTextColor(textColor);
+        count.setText(cntx.getString(R.string.item_count_fraction, counts.passed, counts.total));
+        card.<ImageButton>findViewById(R.id.cl_more).setColorFilter(textColor);
     }
 
     private void moveChecklist(String filename, int offset) {

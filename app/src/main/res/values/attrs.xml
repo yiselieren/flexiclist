@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Day and Night palette. Classic keeps the colors in colors.xml and Settings. -->
+    <attr name="displayPage" format="color" />
+    <attr name="displayHeader" format="color" />
+    <attr name="displayOnHeader" format="color" />
+    <attr name="displayHeaderAccent" format="color" />
+    <attr name="displayCard" format="color" />
+    <attr name="displayBorder" format="color" />
+    <attr name="displayText" format="color" />
+    <attr name="displayTrack" format="color" />
+    <attr name="displayProgress" format="color" />
+    <attr name="displayActionFill" format="color" />
+    <attr name="displayActionText" format="color" />
+    <attr name="displayCurrentFill" format="color" />
+    <attr name="displayCurrentBorder" format="color" />
+    <attr name="displayCurrentText" format="color" />
+    <attr name="displayCurrentTrack" format="color" />
+    <attr name="displayDoneFill" format="color" />
+    <attr name="displayDoneBorder" format="color" />
+    <attr name="displayDoneText" format="color" />
+    <attr name="displayDoneActionFill" format="color" />
+    <attr name="displayDoneActionText" format="color" />
+    <attr name="displayEmergencyFill" format="color" />
+    <attr name="displayEmergencyBorder" format="color" />
+    <attr name="displayEmergencyText" format="color" />
+    <attr name="displayEmergencyTrack" format="color" />
+    <attr name="displayTapFill" format="color" />
+    <attr name="displayTapText" format="color" />
+
+    <attr name="displayPopupTheme" format="reference" />
+
+    <!-- Screens shared by every appearance. -->
+    <attr name="editorFill" format="color" />
+    <attr name="editorText" format="color" />
+    <attr name="pickerTitleText" format="color" />
+    <attr name="pickerFolderText" format="color" />
+    <attr name="pickerHeaderText" format="color" />
+    <attr name="pickerFilenameText" format="color" />
+</resources>

@@ -6,6 +6,12 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="editorFill">@color/editor_bg</item>
+        <item name="editorText">@color/editor_fg</item>
+        <item name="pickerTitleText">@color/main_cl_fg</item>
+        <item name="pickerFolderText">@color/main_cl_fg</item>
+        <item name="pickerHeaderText">@color/main_title_fg</item>
+        <item name="pickerFilenameText">@color/main_title_fg</item>
     </style>
 
     <style name="AppTheme.NoActionBar">
@@ -42,6 +48,137 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@android:color/white</item>
         <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="AppTheme.Day">
+        <item name="displayPage">@color/day_page</item>
+        <item name="displayPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
+        <item name="displayHeader">@color/day_header</item>
+        <item name="displayOnHeader">@color/day_on_header</item>
+        <item name="displayHeaderAccent">@color/day_header_accent</item>
+        <item name="displayCard">@color/day_card</item>
+        <item name="displayBorder">@color/day_border</item>
+        <item name="displayText">@color/day_text</item>
+        <item name="displayTrack">@color/day_track</item>
+        <item name="displayProgress">@color/day_progress</item>
+        <item name="displayActionFill">@color/day_action_fill</item>
+        <item name="displayActionText">@color/day_action_text</item>
+        <item name="displayCurrentFill">@color/day_current_fill</item>
+        <item name="displayCurrentBorder">@color/day_current_border</item>
+        <item name="displayCurrentText">@color/day_current_text</item>
+        <item name="displayCurrentTrack">@color/day_current_track</item>
+        <item name="displayDoneFill">@color/day_done_fill</item>
+        <item name="displayDoneBorder">@color/day_done_border</item>
+        <item name="displayDoneText">@color/day_done_text</item>
+        <item name="displayDoneActionFill">@color/day_done_action_fill</item>
+        <item name="displayDoneActionText">@color/day_done_action_text</item>
+        <item name="displayEmergencyFill">@color/day_emergency_fill</item>
+        <item name="displayEmergencyBorder">@color/day_emergency_border</item>
+        <item name="displayEmergencyText">@color/day_emergency_text</item>
+        <item name="displayEmergencyTrack">@color/day_emergency_track</item>
+        <item name="displayTapFill">@color/day_tap_fill</item>
+        <item name="displayTapText">@color/day_tap_text</item>
+        <item name="colorPrimary">@color/day_header</item>
+        <item name="colorPrimaryDark">@color/day_header</item>
+        <item name="colorAccent">@color/day_progress</item>
+        <item name="android:navigationBarColor">@color/day_header</item>
+        <item name="editorFill">@color/day_card</item>
+        <item name="editorText">@color/day_text</item>
+        <item name="pickerTitleText">@color/day_text</item>
+        <item name="pickerFolderText">@color/day_on_header</item>
+        <item name="pickerHeaderText">@color/day_on_header</item>
+        <item name="pickerFilenameText">@color/day_text</item>
+    </style>
+
+    <style name="AppTheme.Day.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="AppTheme.Night" parent="Theme.AppCompat">
+        <item name="displayPage">@color/night_page</item>
+        <item name="displayPopupTheme">@style/ThemeOverlay.AppCompat.Dark</item>
+        <item name="displayHeader">@color/night_header</item>
+        <item name="displayOnHeader">@color/night_on_header</item>
+        <item name="displayHeaderAccent">@color/night_header_accent</item>
+        <item name="displayCard">@color/night_card</item>
+        <item name="displayBorder">@color/night_border</item>
+        <item name="displayText">@color/night_text</item>
+        <item name="displayTrack">@color/night_track</item>
+        <item name="displayProgress">@color/night_progress</item>
+        <item name="displayActionFill">@color/night_action_fill</item>
+        <item name="displayActionText">@color/night_action_text</item>
+        <item name="displayCurrentFill">@color/night_current_fill</item>
+        <item name="displayCurrentBorder">@color/night_current_border</item>
+        <item name="displayCurrentText">@color/night_current_text</item>
+        <item name="displayCurrentTrack">@color/night_current_track</item>
+        <item name="displayDoneFill">@color/night_done_fill</item>
+        <item name="displayDoneBorder">@color/night_done_border</item>
+        <item name="displayDoneText">@color/night_done_text</item>
+        <item name="displayDoneActionFill">@color/night_done_action_fill</item>
+        <item name="displayDoneActionText">@color/night_done_action_text</item>
+        <item name="displayEmergencyFill">@color/night_emergency_fill</item>
+        <item name="displayEmergencyBorder">@color/night_emergency_border</item>
+        <item name="displayEmergencyText">@color/night_emergency_text</item>
+        <item name="displayEmergencyTrack">@color/night_emergency_track</item>
+        <item name="displayTapFill">@color/night_tap_fill</item>
+        <item name="displayTapText">@color/night_tap_text</item>
+        <item name="colorPrimary">@color/night_header</item>
+        <item name="colorPrimaryDark">@color/night_header</item>
+        <item name="colorAccent">@color/night_header_accent</item>
+        <item name="android:navigationBarColor">@color/night_header</item>
+        <item name="editorFill">@color/night_card</item>
+        <item name="editorText">@color/night_text</item>
+        <item name="pickerTitleText">@color/night_text</item>
+        <item name="pickerFolderText">@color/night_on_header</item>
+        <item name="pickerHeaderText">@color/night_on_header</item>
+        <item name="pickerFilenameText">@color/night_text</item>
+        <item name="android:windowBackground">@color/night_page</item>
+    </style>
+
+    <style name="AppTheme.Night.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="DisplayHeader" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+        <item name="colorControlNormal">?attr/displayOnHeader</item>
+        <item name="actionMenuTextColor">?attr/displayOnHeader</item>
+    </style>
+
+    <style name="DisplayTapLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:background">@null</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DisplayButton">
+        <item name="android:background">@drawable/display_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/displayText</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DisplayProgress" parent="android:Widget.ProgressBar.Horizontal">
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:indeterminate">false</item>
+        <item name="android:layoutDirection">ltr</item>
+        <item name="android:maxHeight">10dp</item>
+        <item name="android:minHeight">10dp</item>
+        <item name="android:progressDrawable">@drawable/display_progress</item>
     </style>
 
 </resources>

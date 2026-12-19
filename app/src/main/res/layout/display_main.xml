@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/activity_main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/displayHeader"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/display_header_height"
+        android:background="?attr/displayHeader"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:layoutDirection="ltr"
+        android:minHeight="@dimen/display_header_height"
+        android:theme="@style/DisplayHeader"
+        app:buttonGravity="center_vertical"
+        app:popupTheme="?attr/displayPopupTheme"
+        app:titleCentered="true"
+        app:titleTextAppearance="@style/TextAppearance.FlexiCList.ToolbarTitle"
+        app:titleTextColor="?attr/displayOnHeader" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="?attr/displayPage">
+
+        <ListView
+            android:id="@+id/main_lv"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="14dp"
+            android:listSelector="@android:color/transparent"
+            android:padding="12dp"
+            android:scrollbarStyle="outsideOverlay" />
+
+        <TextView
+            android:id="@+id/main_tv"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:padding="24dp"
+            android:textColor="?attr/displayText"
+            android:textSize="22sp" />
+
+        <ProgressBar
+            android:id="@+id/checklist_transfer_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

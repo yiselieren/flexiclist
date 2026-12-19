@@ -53,6 +53,11 @@
         <activity android:name=".Items" android:exported="false" />
         <activity android:name=".Item" android:exported="false" />
         <activity
+            android:name=".AppearanceActivity"
+            android:exported="false"
+            android:label="@string/action_appearance"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <activity
             android:name=".ItemSettingsActivity"
             android:exported="false"
             android:label="@string/action_settings" />

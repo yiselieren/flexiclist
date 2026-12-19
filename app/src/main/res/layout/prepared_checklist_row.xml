@@ -16,7 +16,7 @@
         android:drawablePadding="8dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/main_cl_fg"
+        android:textColor="?attr/pickerTitleText"
         android:textDirection="firstStrong"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -28,7 +28,7 @@
         android:layout_marginTop="4dp"
         android:ellipsize="middle"
         android:maxLines="1"
-        android:textColor="@color/main_title_fg"
+        android:textColor="?attr/pickerFilenameText"
         android:textDirection="firstStrong"
         android:textSize="13sp" />
 

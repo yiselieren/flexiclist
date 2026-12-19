@@ -8,6 +8,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,9 +23,11 @@ public class Item extends Activity {
     static final String START_ITEM_INDEX = "startItemIndex";
     private static final String ITEM_INDEX = "index";
     private static final int BACK_SWIPE_DISTANCE_DP = 64;
+    private static final int CARD_LABEL_RADIUS_DP = 12;
 
     private TextView number;
-    private AutoResizeTextView item;
+    private DisplayTheme theme;
+    private View item;
     private View navigation;
     private Button passedButton;
     private ItemAppearance appearance;
@@ -46,6 +49,8 @@ public class Item extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        theme = DisplayTheme.load(this);
+        theme.applyTo(this, true);
         super.onCreate(savedInstanceState);
 
         File file = Items.checklistFile(this, getIntent());
@@ -84,18 +89,17 @@ public class Item extends Activity {
         }
         index = Math.min(Math.max(index, 0), entries.size() - 1);
 
-        setContentView(R.layout.item_layout);
+        setContentView(theme.isClassic() ? R.layout.item_layout : R.layout.display_item);
         number = findViewById(R.id.item_number);
-        item = findViewById(R.id.item_txt);
+        item = findViewById(theme.isClassic() ? R.id.item_txt : R.id.item_card);
         navigation = findViewById(R.id.item_navigation);
         passedButton = findViewById(R.id.item_passed);
         appearance = ItemAppearance.load(this);
-        appearance.applyTo(item);
-        TextView hint = findViewById(R.id.item_hint);
-        hint.setBackgroundColor(appearance.background);
-        hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
-        uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
-        checkedBackground = createItemFrame(R.color.item_passed_bg);
+        if (theme.isClassic()) {
+            setUpClassicItem();
+        } else {
+            setUpItemCard(items.name, flat);
+        }
         backSwipeDistance = BACK_SWIPE_DISTANCE_DP * getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
@@ -117,15 +121,88 @@ public class Item extends Activity {
         });
         item.setOnTouchListener(this::handleItemTouch);
         if (flat) {
-            View resetArea = findViewById(R.id.checklist_reset_area);
-            resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
-            resetArea.setVisibility(View.VISIBLE);
-            findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
+            View reset = findViewById(R.id.checklist_reset_button);
+            if (theme.isClassic()) {
+                View resetArea = findViewById(R.id.checklist_reset_area);
+                resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
+                resetArea.setVisibility(View.VISIBLE);
+            } else {
+                reset.setVisibility(View.VISIBLE);
+            }
+            reset.setOnClickListener(view -> {
                 progress.reset();
                 index = 0;
                 showCurrentItem();
             });
         }
+    }
+
+    private void setUpClassicItem() {
+        appearance.applyTo((AutoResizeTextView) item);
+        TextView hint = findViewById(R.id.item_hint);
+        hint.setBackgroundColor(appearance.background);
+        hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
+        uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
+        checkedBackground = createItemFrame(R.color.item_passed_bg);
+    }
+
+    private void setUpItemCard(String listName, boolean flat) {
+        TextView title = findViewById(R.id.topic_title);
+        title.setText(listName);
+        View back = findViewById(R.id.topic_back);
+        back.setOnClickListener(view -> finish());
+        // For a flat checklist, Back would lead to the same screen as the home button.
+        back.setVisibility(flat ? View.GONE : View.VISIBLE);
+        View home = findViewById(R.id.display_home);
+        home.setVisibility(View.VISIBLE);
+        home.setOnClickListener(view -> MainActivity.showFrom(this));
+        number.setVisibility(View.VISIBLE);
+        if (appearance.fontSizeSp != ItemAppearance.AUTO_FONT_SIZE) {
+            ItemTextLayout text = findViewById(R.id.item_text);
+            text.setMaxTextSize(appearance.fontSizeSp);
+        }
+        uncheckedBackground = CardStyle.NORMAL.background(this, 3);
+        checkedBackground = CardStyle.DONE.background(this, 3);
+        TextView hint = findViewById(R.id.item_hint);
+        styleLabel(hint, R.attr.displayTapText);
+        styleLabel(passedButton, R.attr.displayDoneActionText);
+        findViewById(R.id.item_tap_area).setOnClickListener(view -> passedButton.performClick());
+    }
+
+    private void styleLabel(TextView label, int text) {
+        int color = DisplayTheme.color(this, text);
+        label.setTextColor(color);
+        label.getCompoundDrawablesRelative()[0].mutate().setTint(color);
+    }
+
+    private Drawable filledShape(int fill) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(DisplayTheme.color(this, fill));
+        shape.setCornerRadius(CARD_LABEL_RADIUS_DP * getResources().getDisplayMetrics().density);
+        return shape;
+    }
+
+    private void showItemCard(Checklist.Entry entry, boolean passed) {
+        ItemTextLayout text = findViewById(R.id.item_text);
+        text.setEntry(entry);
+        TextView description = findViewById(R.id.item_description);
+        description.setTextColor((passed ? CardStyle.DONE : CardStyle.NORMAL).textColor(this));
+        TextView action = findViewById(R.id.item_action);
+        action.setTextColor(DisplayTheme.color(this,
+                passed ? R.attr.displayDoneActionText : R.attr.displayActionText));
+        action.setBackground(filledShape(
+                passed ? R.attr.displayDoneActionFill : R.attr.displayActionFill));
+        findViewById(R.id.item_hint).setVisibility(passed ? View.GONE : View.VISIBLE);
+        View tapArea = findViewById(R.id.item_tap_area);
+        tapArea.setBackground(filledShape(
+                passed ? R.attr.displayDoneActionFill : R.attr.displayTapFill));
+        // Let the card handle the tap until the item has passed.
+        tapArea.setClickable(passed);
+        ProgressBar position = findViewById(R.id.item_position);
+        position.setMax(entries.size());
+        position.setProgress(index + 1);
+        item.setContentDescription(getString(
+                passed ? R.string.passed_item_row : R.string.unchecked_item_row, entry.text()));
     }
 
     private boolean handleItemTouch(View view, MotionEvent event) {
@@ -209,7 +286,11 @@ public class Item extends Activity {
         navigation.setLayoutDirection(mirrorNavigation
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
-        item.setText(text);
+        if (theme.isClassic()) {
+            ((TextView) item).setText(text);
+        } else {
+            showItemCard(entries.get(index), passed);
+        }
         item.setBackground(passed ? checkedBackground : uncheckedBackground);
         passedButton.setVisibility(passed ? View.VISIBLE : View.GONE);
     }

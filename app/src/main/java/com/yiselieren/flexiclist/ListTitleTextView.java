@@ -10,11 +10,21 @@ import android.widget.TextView;
 public final class ListTitleTextView extends TextView {
     private final TextPaint measurementPaint = new TextPaint();
     private final int maxTextSize;
+    private int minTextSize;
     private boolean fitOnOneLine = true;
 
     public ListTitleTextView(Context context, AttributeSet attrs) {
         super(context, attrs);
         maxTextSize = Math.round(getTextSize());
+        minTextSize = getResources().getDimensionPixelSize(R.dimen.list_title_min_size);
+    }
+
+    /** Titles that need a smaller size than this wrap instead. */
+    void setMinTextSize(int sizePx) {
+        if (minTextSize != sizePx) {
+            minTextSize = sizePx;
+            requestLayout();
+        }
     }
 
     void setFitOnOneLine(boolean fit) {
@@ -41,7 +51,7 @@ public final class ListTitleTextView extends TextView {
     }
 
     private int fittingSize(int maxSize, int availableWidth) {
-        int minSize = Math.min(maxSize, getResources().getDimensionPixelSize(R.dimen.list_title_min_size));
+        int minSize = Math.min(maxSize, minTextSize);
         measurementPaint.set(getPaint());
         CharSequence title = getText();
         measurementPaint.setTextSize(maxSize);

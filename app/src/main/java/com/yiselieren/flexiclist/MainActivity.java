@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> editDocument = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> refreshList());
 
+    private DisplayTheme theme;
     private Toolbar toolbar;
     private ListView lv;
     private Adapter1 checklistAdapter;
@@ -85,13 +86,15 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        theme = DisplayTheme.load(this);
+        theme.applyTo(this, false);
         super.onCreate(savedInstanceState);
         checklistTransfer = new ViewModelProvider(this).get(ChecklistTransferViewModel.class);
         if (savedInstanceState != null) {
             pendingExportName = savedInstanceState.getString(EXPORT_NAME);
         }
 
-        setContentView(R.layout.activity_main);
+        setContentView(theme.isClassic() ? R.layout.activity_main : R.layout.display_main);
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.setOnClickListener(view -> showGeneralHelp());
@@ -108,9 +111,11 @@ public class MainActivity extends AppCompatActivity {
         TextView emptyView = findViewById(R.id.main_tv);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setText(getString(R.string.no_checklist, getString(R.string.action_import_prepared)));
-        emptyView.setBackgroundColor(ContextCompat.getColor(this, R.color.main_no_cl_bg));
-        emptyView.setTextColor(ContextCompat.getColor(this, R.color.main_no_cl_fg));
-        emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
+        if (theme.isClassic()) {
+            emptyView.setBackgroundColor(ContextCompat.getColor(this, R.color.main_no_cl_bg));
+            emptyView.setTextColor(ContextCompat.getColor(this, R.color.main_no_cl_fg));
+            emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
+        }
         lv.setEmptyView(emptyView);
 
         SharedPreferences installed = getSharedPreferences("bundled_checklists", MODE_PRIVATE);
@@ -130,15 +135,31 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (DisplayTheme.load(this) != theme) {
+            recreate();
+            return;
+        }
         updateKeepScreenOnButton(((FlexiCListApplication) getApplication()).isKeepScreenOnEnabled());
-        ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
-        lv.setBackgroundColor(colors.background);
-        checklistAdapter.setListColors(colors);
+        if (theme.isClassic()) {
+            ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
+            lv.setBackgroundColor(colors.background);
+            checklistAdapter.setListColors(colors);
+        }
         checklistAdapter.notifyDataSetChanged();
+    }
+
+    /** Closes the open checklist screens and returns to the checklist list. */
+    static void showFrom(Context context) {
+        context.startActivity(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private void updateKeepScreenOnButton(boolean enabled) {
         toolbar.setNavigationIcon(enabled ? R.drawable.ic_screen_on : R.drawable.ic_screen_off);
+        if (!theme.isClassic()) {
+            toolbar.getNavigationIcon().mutate().setTint(DisplayTheme.color(this,
+                    enabled ? R.attr.displayHeaderAccent : R.attr.displayOnHeader));
+        }
         toolbar.setNavigationContentDescription(enabled ? R.string.disable_keep_screen_on
                 : R.string.enable_keep_screen_on);
     }
@@ -199,6 +220,13 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem toggleNight = menu.findItem(R.id.action_toggle_night);
+        toggleNight.setVisible(!theme.isClassic());
+        if (!theme.isClassic()) {
+            boolean night = theme == DisplayTheme.NIGHT;
+            toggleNight.setTitle(night ? R.string.action_use_day : R.string.action_use_night);
+            toggleNight.setIcon(night ? R.drawable.ic_display_day : R.drawable.ic_display_night);
+        }
         boolean canImport = !checklistTransfer.isImporting();
         menu.findItem(R.id.action_import_url).setEnabled(canImport);
         menu.findItem(R.id.action_import_file).setEnabled(canImport);
@@ -209,7 +237,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_settings) {
+        if (id == R.id.action_toggle_night) {
+            (theme == DisplayTheme.NIGHT ? DisplayTheme.DAY : DisplayTheme.NIGHT).save(this);
+            recreate();
+        } else if (id == R.id.action_appearance) {
+            startActivity(new Intent(this, AppearanceActivity.class));
+        } else if (id == R.id.action_settings) {
             startActivity(new Intent(this, ItemSettingsActivity.class));
         } else if (id == R.id.action_help) {
             showGeneralHelp();
@@ -586,6 +619,7 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.action_delete_checklist, (dialog, which) -> {
                     if (new File(getFilesDir(), filename).delete()) {
                         ChecklistProgress.forgetSaved(this, filename);
+                        EmergencyChecklists.set(this, filename, false);
                         refreshList();
                     } else {
                         Toast.makeText(this, R.string.checklist_delete_error, Toast.LENGTH_LONG).show();

@@ -13,6 +13,10 @@
         android:id="@+id/action_move_checklist_down"
         android:title="@string/action_move_checklist_down" />
     <item
+        android:id="@+id/action_toggle_emergency"
+        android:title="@string/action_mark_emergency"
+        android:visible="false" />
+    <item
         android:id="@+id/action_save_markdown"
         android:title="@string/action_save_markdown" />
     <item

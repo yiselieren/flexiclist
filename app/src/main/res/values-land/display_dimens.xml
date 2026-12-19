@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="display_header_height">56dp</dimen>
+    <dimen name="display_navigation_height">56dp</dimen>
+    <dimen name="display_tap_height">48dp</dimen>
+    <dimen name="display_gap">6dp</dimen>
+</resources>
