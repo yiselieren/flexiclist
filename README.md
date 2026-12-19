@@ -38,31 +38,42 @@ Choose **Create new checklist** from the app menu and enter a filename. Clear **
 
 Choose **Import from prepared list** to browse the public checklist
 index. Each time you open the list, the app fetches it from GitHub Raw
-on the `prepared-checklists` branch. Each row
-shows the Markdown title, file name, and any checklist info. Tap a row
-and choose **OK** to download and import that checklist, or choose
-**Cancel** to keep browsing.
+on the `prepared-checklists` branch. Tap a folder to open it, then use
+**Up** or Android’s Back control to return to its parent. Folder rows show
+the folder name and any folder info. Checklist rows show the Markdown
+title, file name, and any checklist info. Tap a checklist and choose
+**OK** to download and import it, or choose **Cancel** to keep browsing.
 
-To publish a prepared checklist, add a UTF-8 Markdown file with a `#`
-title in `Checklists/` and push it to the repository’s `master` branch.
-On each push to `master`, the **Regenerate checklist index** workflow
-publishes the generated index and its listed files under `Checklists/`
-on `prepared-checklists`. Older app versions can still use the compatibility
-index on `master`. You can also start publication from the **Actions** tab.
+### Publishing prepared checklists
 
-List file names in [Checklists/order.json](Checklists/order.json) in the
-order you want everyone to see them. The generator puts unlisted files
-after those entries in alphabetical order. It also copies any checklist
-info into the generated index.
+Add UTF-8 Markdown files with `#` titles to `Checklists/` or any of its
+subfolders. To describe a folder, add an optional UTF-8 file called
+`INFO` without an extension. For example, `Checklists/Megido/INFO` could
+contain `Megido Cessna 172`. Folder info supports `<br>`, `**bold**`, and
+`&nbsp;`, just like checklist info.
 
-To regenerate the index locally, run this from the repository root.
+An optional `order.json` lists the names of files and folders directly
+inside its folder. The generator puts unlisted entries after those names
+in alphabetical order. See [the root order file](Checklists/order.json)
+for an example.
+
+When a push to `master` changes files in `Checklists/` or its subfolders,
+**Regenerate checklist index** publishes `index.json` and copies the
+listed checklist files to `Checklists/` on the `prepared-checklists`
+branch. The branch also carries a flat `Checklists/index.json` of
+top-level checklists for older APKs. You can start publication manually
+from the **Actions** tab.
+
+To preview the index locally, run this from the repository root.
 
 ```sh
 python3 generate-checklist-index.py
 ```
 
-The script writes a local index and prints the file names, titles,
-and total number of checklists.
+The script writes `build/prepared-checklists/index.json` and prints the
+relative file paths, titles, and total number of checklists.
+
+### Other ways to import
 
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 

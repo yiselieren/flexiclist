@@ -13,6 +13,7 @@
         android:id="@+id/prepared_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:drawablePadding="8dp"
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/main_cl_fg"

@@ -27,8 +27,10 @@
     <string name="action_import_prepared">Import from prepared list</string>
     <string name="prepared_loading">Loading from GitHub…</string>
     <string name="prepared_instruction">Select a checklist to import.</string>
+    <string name="prepared_folder_instruction">Open a folder or select a checklist to import.</string>
+    <string name="prepared_up">Up</string>
     <string name="prepared_confirm_import">Import the “%1$s” checklist?</string>
-    <string name="prepared_empty">The prepared list has no Markdown checklists.</string>
+    <string name="prepared_empty">This folder is empty.</string>
     <string name="prepared_index_unavailable">The prepared checklist index is unavailable on GitHub.</string>
     <string name="prepared_index_invalid">The prepared checklist index has an invalid entry or format.</string>
     <string name="no_checklist">No checklists available.\n\nChoose “%1$s” from the menu to get a prepared checklist, or create or import your own.</string>

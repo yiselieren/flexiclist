@@ -26,4 +26,15 @@
         android:gravity="center"
         android:text="@string/prepared_instruction"
         android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/prepared_folder_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/main_cl_fg"
+        android:textDirection="firstStrong"
+        android:textSize="14sp"
+        android:visibility="gone" />
 </LinearLayout>

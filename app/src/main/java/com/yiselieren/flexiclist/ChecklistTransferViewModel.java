@@ -32,6 +32,7 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     private final ExecutorService preparedExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Deque<ChecklistDirectory> previousDirectories = new ArrayDeque<>();
+    private final Deque<PreparedChecklists.Folder> preparedFolders = new ArrayDeque<>();
     private Future<?> preparedRequest;
 
     public ChecklistTransferViewModel(@NonNull Application application) {
@@ -59,6 +60,23 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         if (current != null && current.prepared != null) {
             runPrepared(() -> new ImportState(PreparedChecklists.download(entry), null, Source.PREPARED));
         }
+    }
+
+    PreparedChecklists.Folder preparedFolder(PreparedChecklists catalog) {
+        PreparedChecklists.Folder folder = preparedFolders.peek();
+        return folder == null ? catalog.root() : folder;
+    }
+
+    void enterPreparedFolder(PreparedChecklists.Folder folder) {
+        preparedFolders.push(folder);
+    }
+
+    boolean canLeavePreparedFolder() {
+        return !preparedFolders.isEmpty();
+    }
+
+    void leavePreparedFolder() {
+        preparedFolders.poll();
     }
 
     private void runPrepared(PreparedTask task) {
@@ -193,6 +211,7 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
 
     void clearResult() {
         previousDirectories.clear();
+        preparedFolders.clear();
         state.setValue(null);
     }
 

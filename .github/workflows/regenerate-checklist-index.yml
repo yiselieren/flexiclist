@@ -3,6 +3,8 @@ name: Regenerate checklist index
 on:
   push:
     branches: [master]
+    paths:
+      - 'Checklists/**'
   workflow_dispatch:
 
 permissions:
@@ -23,8 +25,6 @@ jobs:
 
       - name: Publish checklists to prepared-checklists
         run: |
-          python3 generate-checklist-index.py
-
           scratch="$(mktemp -d)"
           publication="$scratch/publication"
           cleanup() {
@@ -43,24 +43,9 @@ jobs:
             git -C "$publication" switch --orphan prepared-checklists
           fi
 
-          python3 - "$publication/Checklists" <<'PY'
-          import json
-          from pathlib import Path
-          import shutil
-          import sys
+          python3 generate-checklist-index.py --publish-to "$publication"
 
-          source = Path("Checklists")
-          destination = Path(sys.argv[1])
-          destination.mkdir()
-          index = source / "index.json"
-          entries = json.loads(index.read_text(encoding="utf-8"))
-          for entry in entries:
-              filename = entry["filename"]
-              shutil.copyfile(source / filename, destination / filename)
-          shutil.copyfile(index, destination / index.name)
-          PY
-
-          git -C "$publication" add -- Checklists
+          git -C "$publication" add -- index.json Checklists
           if git -C "$publication" diff --cached --quiet; then
             echo "Published checklists are up to date."
             exit 0

@@ -410,13 +410,8 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             if (state.prepared != null) {
-                if (state.prepared.entries().isEmpty()) {
-                    checklistTransfer.clearResult();
-                    showImportError(getString(R.string.prepared_empty));
-                } else {
-                    closePreparedDialog = PreparedChecklistPicker.show(
-                            this, state.prepared, checklistTransfer);
-                }
+                closePreparedDialog = PreparedChecklistPicker.show(
+                        this, state.prepared, checklistTransfer);
                 return;
             }
         }
