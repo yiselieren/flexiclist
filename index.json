@@ -1,0 +1,47 @@
+{
+  "entries": [
+    {
+      "name": "Cessna-172",
+      "entries": [
+        {
+          "name": "Megido",
+          "entries": [
+            {
+              "filename": "C172-Hebrew-Normal.md",
+              "title": "C172 (תהליכים רגילים)",
+              "info": "Cessna 172 **normal** operations checklist.\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
+            },
+            {
+              "filename": "C172-Hebrew-Emergency.md",
+              "title": "C172 (תהליכי חירום)",
+              "info": "Cessna 172 **emergency** operations checklist.\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
+            },
+            {
+              "filename": "C172-Megido-DI.md",
+              "title": "Cessna 172 DI",
+              "info": "Cessna 172 **daily inspection** checklist.\nPrepared by Megido Teufa (מגידו תעופה בע\"מ)<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
+            }
+          ],
+          "info": "Megido Teufa (מגידו תעופה בע\"מ) checklists<br><br>\n&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/"
+        }
+      ],
+      "info": "Cessna 172 related checklists"
+    },
+    {
+      "name": "Examples",
+      "entries": [
+        {
+          "filename": "Example1.md",
+          "title": "Multi level  example",
+          "info": "An example with top-level topics and nested subtopics."
+        },
+        {
+          "filename": "Example2.md",
+          "title": "Single level example",
+          "info": "An example of a single leveled checklist"
+        }
+      ],
+      "info": "Checlist examples"
+    }
+  ]
+}
