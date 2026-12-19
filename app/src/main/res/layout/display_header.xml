@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/display_header_height"
+    android:background="?attr/displayHeader"
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="12dp">
+
+    <ImageButton
+        android:id="@+id/topic_back"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/editor_back"
+        android:src="@drawable/ic_display_up" />
+
+    <ImageButton
+        android:id="@+id/display_home"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_all_checklists"
+        android:src="@drawable/ic_display_home"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/topic_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAlignment="viewStart"
+        android:textColor="?attr/displayOnHeader"
+        android:textDirection="firstStrong"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/item_number"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
+        android:textColor="?attr/displayOnHeader"
+        android:textDirection="ltr"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/checklist_reset_button"
+        style="@style/DisplayButton"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/display_header_button"
+        android:text="@string/items_reset_all"
+        android:textColor="?attr/displayOnHeader"
+        android:textSize="20sp"
+        android:visibility="gone" />
+</LinearLayout>

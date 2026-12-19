@@ -42,6 +42,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        DisplayTheme.load(this).applyTo(this, false);
         super.onCreate(savedInstanceState);
         String filename = getIntent().getStringExtra("filename");
         if (filename == null) {

@@ -9,6 +9,21 @@
     <string name="cancel">Cancel</string>
 
     <string name="action_settings">Settings</string>
+    <string name="action_all_checklists">All checklists</string>
+    <string name="action_appearance">Appearance</string>
+    <string name="action_use_night">Switch to Night</string>
+    <string name="action_use_day">Switch to Day</string>
+    <string name="action_mark_emergency">Mark as emergency</string>
+    <string name="action_unmark_emergency">Remove emergency mark</string>
+    <string name="appearance_day">Day</string>
+    <string name="appearance_day_description">White background for bright sun</string>
+    <string name="appearance_night">Night</string>
+    <string name="appearance_night_description">Dim colors for a dark cockpit</string>
+    <string name="appearance_classic">Classic</string>
+    <string name="appearance_classic_description">The original FlexiCList look</string>
+    <string name="appearance_option" translatable="false">%1$s. %2$s</string>
+    <string name="appearance_selected">Selected</string>
+    <string name="emergency_checklist">%1$s, emergency checklist</string>
     <string name="action_help">Help</string>
     <string name="action_help_format">Help format</string>
     <string name="action_about">About</string>
@@ -34,7 +49,7 @@
     <string name="prepared_index_unavailable">The prepared checklist index is unavailable on GitHub.</string>
     <string name="prepared_index_invalid">The prepared checklist index has an invalid entry or format.</string>
     <string name="no_checklist">No checklists available.\n\nChoose “%1$s” from the menu to get a prepared checklist, or create or import your own.</string>
-    <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The green Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
+    <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nTap the moon or sun in the title bar to switch between Night and Day. Choose Appearance from the menu to pick Day, Night, or the original Classic look.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
     <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\nFor checklist info, add a line with &lt;!-- flexiclist-info after the title. Write your notes on the following lines and end the block with --&gt; on its own line. Use &lt;br&gt; for a line break, **bold** for bold text, and &amp;nbsp; for a nonbreaking space.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
     <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
@@ -86,6 +101,8 @@
     <string name="item_forward">Forward</string>
     <string name="item_passed">Passed (tap to uncheck)</string>
     <string name="item_tap_hint">Tap the item to mark it passed and jump to the next unchecked item.</string>
+    <string name="display_item_tap">Tap when done</string>
+    <string name="display_item_passed">Passed, tap to uncheck</string>
     <string name="items_reset_all">Reset all</string>
     <string name="item_count_total" translatable="false">%d</string>
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>
@@ -99,6 +116,7 @@
     <string name="item_settings_font">Maximum item font size (sp)</string>
     <string name="item_settings_font_auto">Automatic (default)</string>
     <string name="item_settings_font_error">Enter a size from %1$d to %2$d sp, or leave it blank for automatic sizing.</string>
+    <string name="item_settings_classic_colors">The colors below apply to the Classic appearance.</string>
     <string name="item_settings_background">Item background color</string>
     <string name="item_settings_description_color">Description text color</string>
     <string name="item_settings_action_color">Action text color</string>

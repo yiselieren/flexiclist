@@ -16,6 +16,27 @@ The lightbulb at the left of the title starts off. Tap it to keep the
 screen awake while using FlexiCList. Tap it again to restore the normal
 screen timeout.
 
+## Appearance
+
+Choose **Appearance** from the main menu to pick a look:
+
+- **Day** uses dark text on a white background for bright sun. It is the
+  default.
+- **Night** uses dim colors on black for a dark cockpit.
+- **Classic** is the original FlexiCList design, including the colors set
+  in **Settings**.
+
+In Day and Night, tap the moon or sun in the title bar to switch between
+them. Switching keeps your checklists and progress.
+
+In Day and Night, tap the house in the title bar to return to the
+checklist list from any topic or item.
+
+In Day and Night, started topics are amber and completed topics are green
+with a check mark. To show a checklist in red, open its **⋮** menu and
+choose **Mark as emergency**. The mark stays on this device and is not
+part of the Markdown file.
+
 ## Checklists editing
 
 Open the **⋮** menu beside a checklist and choose **Edit**. Edit the
@@ -142,7 +163,7 @@ You can open, edit, save, and share checklists already stored in the older forma
 
 Open a topic with subtopics to see its own items and its immediate subtopics. Tap an item in that list to open it, or tap a subtopic to go deeper. A topic without subtopics opens straight to its first unchecked item.
 
-Tap an item to mark it passed and jump to the next unchecked item, wrapping to the beginning if needed. When every item in the topic or single-layer checklist has passed, the app returns to the previous screen. **Forward** advances one item without changing progress and returns to the previous screen from the last item. A green frame and the **Passed (tap to uncheck)** button identify passed items. Tap the button to uncheck the item and advance.
+Tap an item to mark it passed and jump to the next unchecked item, wrapping to the beginning if needed. When every item in the topic or single-layer checklist has passed, the app returns to the previous screen. **Forward** advances one item without changing progress and returns to the previous screen from the last item. In Classic, a green frame and the **Passed (tap to uncheck)** button identify passed items. In Day and Night, the whole card turns green and the button reads **Passed, tap to uncheck**. Tap the button to uncheck the item and advance.
 
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
@@ -150,8 +171,9 @@ changing progress. Swipe left when the item text is right to left.
 Progress is saved between app sessions. The main screen shows checklist
 titles, with a progress bar followed by a count such as `3/8 passed`.
 
-On the topic list, the passed color fills each row from the left in
+In Classic, the passed color fills each topic row from the left in
 proportion to the items passed, with the unchecked color on the right.
+Day and Night show a progress bar in each topic card instead.
 Each topic’s progress and item count include any subtopics. Partly
 completed topics show a passed/total badge when item counts are enabled.
 A checklist without topics opens straight to its first unchecked item,
@@ -160,12 +182,16 @@ the main topic list or the item screen for a checklist without topics.
 
 ## Item appearance
 
-Checklist and topic names shrink to fit on one line. When a name still
+Checklist and topic names shrink to fit on one line. In Day and Night,
+checklist names wrap at full size instead. When a name still
 needs more space at the minimum font size, it wraps onto multiple lines.
 In both lists, left-to-right titles align left and right-to-left titles
 align right. The item count or progress summary sits on the opposite
 side of each row.
 A chevron marks topics with subtopics and points in the reading direction.
+
+The colors in **Settings** apply to the Classic appearance. The font size,
+item counts, and Back and Forward order apply to every appearance.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 

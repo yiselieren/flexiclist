@@ -6,4 +6,5 @@
     <dimen name="item_frame_width">4dp</dimen>
     <dimen name="topic_title_max_size">48sp</dimen>
     <dimen name="list_title_min_size">22sp</dimen>
+    <dimen name="display_topic_min_size">30sp</dimen>
 </resources>
