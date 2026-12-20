@@ -12,8 +12,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.ContextCompat;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -26,11 +24,11 @@ public class Item extends Activity {
     private static final int CARD_LABEL_RADIUS_DP = 12;
 
     private TextView number;
-    private DisplayTheme theme;
     private View item;
     private View navigation;
     private Button passedButton;
     private ItemAppearance appearance;
+    private ItemAppearance.ListColors colors;
     private Drawable uncheckedBackground;
     private Drawable checkedBackground;
 
@@ -49,8 +47,8 @@ public class Item extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        theme = DisplayTheme.load(this);
-        theme.applyTo(this, true);
+        DisplayTheme theme = DisplayTheme.load(this);
+        theme.applyToChecklist(this);
         super.onCreate(savedInstanceState);
 
         File file = Items.checklistFile(this, getIntent());
@@ -89,17 +87,16 @@ public class Item extends Activity {
         }
         index = Math.min(Math.max(index, 0), entries.size() - 1);
 
-        setContentView(theme.isClassic() ? R.layout.item_layout : R.layout.display_item);
+        setContentView(R.layout.display_item);
         number = findViewById(R.id.item_number);
-        item = findViewById(theme.isClassic() ? R.id.item_txt : R.id.item_card);
+        item = findViewById(R.id.item_card);
         navigation = findViewById(R.id.item_navigation);
         passedButton = findViewById(R.id.item_passed);
         appearance = ItemAppearance.load(this);
         if (theme.isClassic()) {
-            setUpClassicItem();
-        } else {
-            setUpItemCard(items.name, flat);
+            colors = ItemAppearance.ListColors.load(this);
         }
+        setUpItemCard(items.name, flat);
         backSwipeDistance = BACK_SWIPE_DISTANCE_DP * getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
@@ -122,28 +119,13 @@ public class Item extends Activity {
         item.setOnTouchListener(this::handleItemTouch);
         if (flat) {
             View reset = findViewById(R.id.checklist_reset_button);
-            if (theme.isClassic()) {
-                View resetArea = findViewById(R.id.checklist_reset_area);
-                resetArea.setBackgroundColor(ItemAppearance.ListColors.load(this).background);
-                resetArea.setVisibility(View.VISIBLE);
-            } else {
-                reset.setVisibility(View.VISIBLE);
-            }
+            reset.setVisibility(View.VISIBLE);
             reset.setOnClickListener(view -> {
                 progress.reset();
                 index = 0;
                 showCurrentItem();
             });
         }
-    }
-
-    private void setUpClassicItem() {
-        appearance.applyTo((AutoResizeTextView) item);
-        TextView hint = findViewById(R.id.item_hint);
-        hint.setBackgroundColor(appearance.background);
-        hint.setTextColor(ItemAppearance.contrastingTextColor(appearance.background));
-        uncheckedBackground = createItemFrame(R.color.item_unchecked_border);
-        checkedBackground = createItemFrame(R.color.item_passed_bg);
     }
 
     private void setUpItemCard(String listName, boolean flat) {
@@ -161,23 +143,32 @@ public class Item extends Activity {
             ItemTextLayout text = findViewById(R.id.item_text);
             text.setMaxTextSize(appearance.fontSizeSp);
         }
-        uncheckedBackground = CardStyle.NORMAL.background(this, 3);
-        checkedBackground = CardStyle.DONE.background(this, 3);
         TextView hint = findViewById(R.id.item_hint);
-        styleLabel(hint, R.attr.displayTapText);
-        styleLabel(passedButton, R.attr.displayDoneActionText);
+        if (colors == null) {
+            uncheckedBackground = CardStyle.NORMAL.background(this, 3);
+            checkedBackground = CardStyle.DONE.background(this, 3);
+            styleLabel(hint, DisplayTheme.color(this, R.attr.displayTapText));
+            styleLabel(passedButton, DisplayTheme.color(this, R.attr.displayDoneActionText));
+        } else {
+            findViewById(R.id.item_page).setBackgroundColor(colors.background);
+            uncheckedBackground = CardStyle.background(this, 3, appearance.background,
+                    colors.unchecked, appearance.descriptionColor);
+            checkedBackground = CardStyle.background(this, 3, appearance.background,
+                    colors.passed, appearance.descriptionColor);
+            styleLabel(hint, ItemAppearance.contrastingTextColor(colors.unchecked));
+            styleLabel(passedButton, ItemAppearance.contrastingTextColor(colors.passed));
+        }
         findViewById(R.id.item_tap_area).setOnClickListener(view -> passedButton.performClick());
     }
 
-    private void styleLabel(TextView label, int text) {
-        int color = DisplayTheme.color(this, text);
+    private void styleLabel(TextView label, int color) {
         label.setTextColor(color);
         label.getCompoundDrawablesRelative()[0].mutate().setTint(color);
     }
 
-    private Drawable filledShape(int fill) {
+    private Drawable filledShape(int color) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(DisplayTheme.color(this, fill));
+        shape.setColor(color);
         shape.setCornerRadius(CARD_LABEL_RADIUS_DP * getResources().getDisplayMetrics().density);
         return shape;
     }
@@ -186,16 +177,24 @@ public class Item extends Activity {
         ItemTextLayout text = findViewById(R.id.item_text);
         text.setEntry(entry);
         TextView description = findViewById(R.id.item_description);
-        description.setTextColor((passed ? CardStyle.DONE : CardStyle.NORMAL).textColor(this));
         TextView action = findViewById(R.id.item_action);
-        action.setTextColor(DisplayTheme.color(this,
-                passed ? R.attr.displayDoneActionText : R.attr.displayActionText));
-        action.setBackground(filledShape(
-                passed ? R.attr.displayDoneActionFill : R.attr.displayActionFill));
+        int tapFill;
+        if (colors == null) {
+            description.setTextColor((passed ? CardStyle.DONE : CardStyle.NORMAL).textColor(this));
+            action.setTextColor(DisplayTheme.color(this,
+                    passed ? R.attr.displayDoneActionText : R.attr.displayActionText));
+            action.setBackground(filledShape(DisplayTheme.color(this,
+                    passed ? R.attr.displayDoneActionFill : R.attr.displayActionFill)));
+            tapFill = DisplayTheme.color(this,
+                    passed ? R.attr.displayDoneActionFill : R.attr.displayTapFill);
+        } else {
+            description.setTextColor(appearance.descriptionColor);
+            action.setTextColor(appearance.actionColor);
+            tapFill = passed ? colors.passed : colors.unchecked;
+        }
         findViewById(R.id.item_hint).setVisibility(passed ? View.GONE : View.VISIBLE);
         View tapArea = findViewById(R.id.item_tap_area);
-        tapArea.setBackground(filledShape(
-                passed ? R.attr.displayDoneActionFill : R.attr.displayTapFill));
+        tapArea.setBackground(filledShape(tapFill));
         // Let the card handle the tap until the item has passed.
         tapArea.setClickable(passed);
         ProgressBar position = findViewById(R.id.item_position);
@@ -240,14 +239,6 @@ public class Item extends Activity {
         return true;
     }
 
-    private Drawable createItemFrame(int borderColorRes) {
-        GradientDrawable frame = new GradientDrawable();
-        frame.setColor(appearance.background);
-        frame.setStroke(getResources().getDimensionPixelSize(R.dimen.item_frame_width),
-                ContextCompat.getColor(this, borderColorRes));
-        return frame;
-    }
-
     private int findUncheckedFrom(int start) {
         Set<String> checked = progress.checkedItems();
         int count = itemKeys.size();
@@ -280,17 +271,13 @@ public class Item extends Activity {
 
     private void showCurrentItem() {
         boolean passed = progress.checkedItems().contains(itemKeys.get(index));
-        CharSequence text = appearance.formatEntry(entries.get(index));
-        itemIsRtl = ItemAppearance.isRightToLeft(text);
+        Checklist.Entry entry = entries.get(index);
+        itemIsRtl = ItemAppearance.isRightToLeft(entry.text());
         boolean mirrorNavigation = appearance.mirrorNavigationForRtl && itemIsRtl;
         navigation.setLayoutDirection(mirrorNavigation
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
-        if (theme.isClassic()) {
-            ((TextView) item).setText(text);
-        } else {
-            showItemCard(entries.get(index), passed);
-        }
+        showItemCard(entry, passed);
         item.setBackground(passed ? checkedBackground : uncheckedBackground);
         passedButton.setVisibility(passed ? View.VISIBLE : View.GONE);
     }

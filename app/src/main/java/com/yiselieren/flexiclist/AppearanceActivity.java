@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -14,7 +15,7 @@ public final class AppearanceActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme selected = DisplayTheme.load(this);
-        // Classic has no palette for this screen, so show it in Day colors.
+        // High contrast uses the Day layout colors around its custom swatches.
         (selected.isClassic() ? DisplayTheme.DAY : selected).applyTo(this, false);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.display_appearance);
@@ -23,15 +24,23 @@ public final class AppearanceActivity extends Activity {
 
         bind(R.id.appearance_day, DisplayTheme.DAY, selected,
                 R.string.appearance_day, R.string.appearance_day_description,
-                R.color.day_card, R.color.day_text, R.color.day_action_fill, R.color.day_done_fill);
+                ContextCompat.getColor(this, R.color.day_card),
+                ContextCompat.getColor(this, R.color.day_text),
+                ContextCompat.getColor(this, R.color.day_action_fill),
+                ContextCompat.getColor(this, R.color.day_done_fill));
         bind(R.id.appearance_night, DisplayTheme.NIGHT, selected,
                 R.string.appearance_night, R.string.appearance_night_description,
-                R.color.night_page, R.color.night_text, R.color.night_action_text,
-                R.color.night_done_fill);
-        bind(R.id.appearance_classic, DisplayTheme.CLASSIC, selected,
-                R.string.appearance_classic, R.string.appearance_classic_description,
-                R.color.main_cl_bg, R.color.item_bg, R.color.items_unchecked_bg,
-                R.color.items_checked_bg);
+                ContextCompat.getColor(this, R.color.night_page),
+                ContextCompat.getColor(this, R.color.night_text),
+                ContextCompat.getColor(this, R.color.night_action_text),
+                ContextCompat.getColor(this, R.color.night_done_fill));
+
+        ItemAppearance item = ItemAppearance.load(this);
+        ItemAppearance.ListColors list = ItemAppearance.ListColors.load(this);
+        bind(R.id.appearance_high_contrast, DisplayTheme.CLASSIC, selected,
+                R.string.appearance_high_contrast, R.string.appearance_high_contrast_description,
+                item.background, item.descriptionColor, item.actionColor,
+                list.background, list.unchecked, list.passed);
     }
 
     private void bind(int id, DisplayTheme theme, DisplayTheme selected, int nameRes,
@@ -43,10 +52,12 @@ public final class AppearanceActivity extends Activity {
         ((TextView) card.findViewById(R.id.appearance_description)).setText(descriptionRes);
         ((ImageView) card.findViewById(R.id.appearance_radio)).setImageResource(isSelected
                 ? R.drawable.ic_display_radio_on : R.drawable.ic_display_radio_off);
-        ViewGroup colors = card.findViewById(R.id.appearance_colors);
-        for (int index = 0; index < swatches.length; index++) {
-            colors.getChildAt(index).setBackgroundColor(
-                    ContextCompat.getColor(this, swatches[index]));
+        LinearLayout colors = card.findViewById(R.id.appearance_colors);
+        for (int color : swatches) {
+            View swatch = new View(this);
+            swatch.setBackgroundColor(color);
+            colors.addView(swatch, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         }
         card.setContentDescription(getString(R.string.appearance_option,
                 getString(nameRes), getString(descriptionRes)));

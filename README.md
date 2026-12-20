@@ -23,14 +23,15 @@ Choose **Appearance** from the main menu to pick a look:
 - **Day** uses dark text on a white background for bright sun. It is the
   default.
 - **Night** uses dim colors on black for a dark cockpit.
-- **Classic** is the original FlexiCList design, including the colors set
-  in **Settings**.
+- **High contrast** uses the colors saved in **Settings**. Its preview
+  shows those colors. Topic and item screens use the same layout in all
+  three appearances.
 
 In Day and Night, tap the moon or sun in the title bar to switch between
 them. Switching keeps your checklists and progress.
 
-In Day and Night, tap the house in the title bar to return to the
-checklist list from any topic or item.
+Tap the house in the title bar to return to the checklist list from any
+topic or item.
 
 In Day and Night, started topics are amber and completed topics are green
 with a check mark. To show a checklist in red, open its **⋮** menu and
@@ -163,7 +164,12 @@ You can open, edit, save, and share checklists already stored in the older forma
 
 Open a topic with subtopics to see its own items and its immediate subtopics. Tap an item in that list to open it, or tap a subtopic to go deeper. A topic without subtopics opens straight to its first unchecked item.
 
-Tap an item to mark it passed and jump to the next unchecked item, wrapping to the beginning if needed. When every item in the topic or single-layer checklist has passed, the app returns to the previous screen. **Forward** advances one item without changing progress and returns to the previous screen from the last item. In Classic, a green frame and the **Passed (tap to uncheck)** button identify passed items. In Day and Night, the whole card turns green and the button reads **Passed, tap to uncheck**. Tap the button to uncheck the item and advance.
+Tap an item to mark it passed and jump to the next unchecked item,
+wrapping to the beginning if needed. When every item in the topic or
+single-layer checklist has passed, the app returns to the previous
+screen. **Forward** advances one item without changing progress and
+returns to the previous screen from the last item. Tap **Passed, tap to
+uncheck** to uncheck an item and advance.
 
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
@@ -171,9 +177,7 @@ changing progress. Swipe left when the item text is right to left.
 Progress is saved between app sessions. The main screen shows checklist
 titles, with a progress bar followed by a count such as `3/8 passed`.
 
-In Classic, the passed color fills each topic row from the left in
-proportion to the items passed, with the unchecked color on the right.
-Day and Night show a progress bar in each topic card instead.
+Topic cards show a progress bar and display a check mark when complete.
 Each topic’s progress and item count include any subtopics. Partly
 completed topics show a passed/total badge when item counts are enabled.
 A checklist without topics opens straight to its first unchecked item,
@@ -190,12 +194,14 @@ align right. The item count or progress summary sits on the opposite
 side of each row.
 A chevron marks topics with subtopics and points in the reading direction.
 
-The colors in **Settings** apply to the Classic appearance. The font size,
+The colors in **Settings** apply to the High contrast appearance. The font size,
 item counts, and Back and Forward order apply to every appearance.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 
-Settings also lets you change the general list background and the colors used for unchecked and passed topics.
+Settings also lets you change the general list background and the colors
+used for unchecked and passed topics. High contrast uses those status
+colors on item borders and the controls to mark or uncheck an item.
 
 Turn off **Show item counts in topics** and tap **Save** to hide the count badges on the topic list.
 

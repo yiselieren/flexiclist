@@ -29,7 +29,7 @@
                 layout="@layout/display_appearance_option" />
 
             <include
-                android:id="@+id/appearance_classic"
+                android:id="@+id/appearance_high_contrast"
                 layout="@layout/display_appearance_option" />
         </LinearLayout>
     </ScrollView>

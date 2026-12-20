@@ -35,7 +35,7 @@ public class Items extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme theme = DisplayTheme.load(this);
-        theme.applyTo(this, true);
+        theme.applyToChecklist(this);
         super.onCreate(savedInstanceState);
 
         File file = checklistFile(this, getIntent());
@@ -74,12 +74,14 @@ public class Items extends Activity {
             return;
         }
 
-        if (theme.isClassic()) {
-            adapter = showClassicTopics(progress, topic);
-        } else {
-            adapter = showTopics(progress, topic);
-        }
+        showTopics(progress, topic);
         ListView rows = findViewById(R.id.items_lv);
+        ItemAppearance.ListColors colors = theme.isClassic()
+                ? ItemAppearance.ListColors.load(this) : null;
+        if (colors != null) {
+            rows.setBackgroundColor(colors.background);
+        }
+        adapter = new TopicCardAdapter(this, progress, topic, colors);
         rows.setAdapter(adapter);
         int itemCount = topic == null ? 0 : topic.entries.size();
         List<ChecklistProgress.ItemList> topics = topic == null ? progress.topics : topic.topics;
@@ -97,7 +99,7 @@ public class Items extends Activity {
         });
     }
 
-    private BaseAdapter showTopics(ChecklistProgress progress, ChecklistProgress.ItemList topic) {
+    private void showTopics(ChecklistProgress progress, ChecklistProgress.ItemList topic) {
         setContentView(R.layout.display_topics);
         TextView title = findViewById(R.id.topic_title);
         title.setText(topic == null ? progress.title : topic.name);
@@ -116,29 +118,6 @@ public class Items extends Activity {
                 adapter.notifyDataSetChanged();
             });
         }
-        return new TopicCardAdapter(this, progress, topic);
-    }
-
-    private BaseAdapter showClassicTopics(ChecklistProgress progress,
-                                          ChecklistProgress.ItemList topic) {
-        setContentView(R.layout.items_layout);
-        ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
-        findViewById(R.id.items_screen).setBackgroundColor(colors.background);
-        if (topic == null) {
-            findViewById(R.id.checklist_reset_area).setBackgroundColor(colors.background);
-            findViewById(R.id.checklist_reset_button).setOnClickListener(view -> {
-                progress.reset();
-                adapter.notifyDataSetChanged();
-            });
-        } else {
-            findViewById(R.id.checklist_reset_area).setVisibility(View.GONE);
-            findViewById(R.id.topic_navigation).setVisibility(View.VISIBLE);
-            findViewById(R.id.topic_back).setOnClickListener(view -> finish());
-            TextView title = findViewById(R.id.topic_title);
-            title.setText(topic.name);
-            title.setTextColor(ItemAppearance.contrastingTextColor(colors.background));
-        }
-        return new Adapter2(this, progress, topic, colors);
     }
 
     private Intent checklistIntent(Class<? extends Activity> screen) {

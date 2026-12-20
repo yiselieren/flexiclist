@@ -7,8 +7,9 @@ import android.util.TypedValue;
 
 import androidx.core.content.ContextCompat;
 
-/** The chosen look. Classic keeps the original layouts and the colors from Settings. */
+/** The chosen look. High contrast uses the colors saved in Settings. */
 enum DisplayTheme {
+    // Existing installations store CLASSIC for High contrast.
     DAY, NIGHT, CLASSIC;
 
     private static final String PREFERENCES = "display_theme";
@@ -32,13 +33,18 @@ enum DisplayTheme {
         return this == CLASSIC;
     }
 
-    /** Call before {@code super.onCreate()}. Classic uses the theme in the manifest. */
+    /** Call before {@code super.onCreate()}. */
     void applyTo(Activity activity, boolean actionBar) {
         if (this == DAY) {
             activity.setTheme(actionBar ? R.style.AppTheme_Day : R.style.AppTheme_Day_NoActionBar);
         } else if (this == NIGHT) {
             activity.setTheme(actionBar ? R.style.AppTheme_Night : R.style.AppTheme_Night_NoActionBar);
         }
+    }
+
+    void applyToChecklist(Activity activity) {
+        // Use the Day theme for shared controls around the custom colors.
+        (isClassic() ? DAY : this).applyTo(activity, true);
     }
 
     static int color(Context context, int attribute) {

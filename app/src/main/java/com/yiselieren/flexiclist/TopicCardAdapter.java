@@ -9,10 +9,12 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.core.graphics.ColorUtils;
+
 import java.util.List;
 import java.util.Set;
 
-/** Topic and item cards for the Day and Night appearances. */
+/** Topic and item cards within an open checklist. */
 final class TopicCardAdapter extends BaseAdapter {
     private static final float ITEM_TEXT_SP = 24f;
 
@@ -22,15 +24,17 @@ final class TopicCardAdapter extends BaseAdapter {
     private final List<ChecklistProgress.ItemList> topics;
     private final int itemCount;
     private final boolean showTopicItemCounts;
+    private final ItemAppearance.ListColors colors;
 
     TopicCardAdapter(Items activity, ChecklistProgress progress,
-                     ChecklistProgress.ItemList parentTopic) {
+                     ChecklistProgress.ItemList parentTopic, ItemAppearance.ListColors colors) {
         this.activity = activity;
         this.progress = progress;
         this.parentTopic = parentTopic;
         topics = parentTopic == null ? progress.topics : parentTopic.topics;
         itemCount = parentTopic == null ? 0 : parentTopic.entries.size();
         showTopicItemCounts = ItemAppearance.load(activity).showTopicItemCounts;
+        this.colors = colors;
     }
 
     @Override
@@ -79,8 +83,7 @@ final class TopicCardAdapter extends BaseAdapter {
         boolean done = counts.passed == counts.total;
         CardStyle style = done ? CardStyle.DONE
                 : counts.passed > 0 ? CardStyle.CURRENT : CardStyle.NORMAL;
-        int textColor = style.textColor(activity);
-        showTitle(card, topic.name, style, true);
+        int textColor = showTitle(card, topic.name, style, true);
         showCheck(card, done ? R.drawable.ic_display_check : 0);
 
         TextView count = card.findViewById(R.id.topic_item_count);
@@ -97,13 +100,33 @@ final class TopicCardAdapter extends BaseAdapter {
 
         ProgressBar bar = card.findViewById(R.id.topic_progress);
         bar.setVisibility(done ? View.GONE : View.VISIBLE);
-        style.applyTo(bar, counts.passed, counts.total);
+        if (colors == null) {
+            style.applyTo(bar, counts.passed, counts.total);
+        } else {
+            int track = ColorUtils.blendARGB(colors.unchecked, textColor, 0.3f);
+            if (ColorUtils.calculateContrast(colors.passed, track) < 3.0) {
+                track = ItemAppearance.contrastingTextColor(colors.passed);
+            }
+            CardStyle.applyProgress(bar, counts.passed, counts.total, colors.passed, track);
+        }
         card.setContentDescription(activity.getString(
                 R.string.topic_row_description, topic.name, counts.passed, counts.total));
     }
 
-    private void showTitle(View card, String name, CardStyle style, boolean fitOnOneLine) {
-        card.setBackground(style.background(activity, 2));
+    private int showTitle(View card, String name, CardStyle style, boolean fitOnOneLine) {
+        int textColor;
+        if (colors == null) {
+            textColor = style.textColor(activity);
+            card.setBackground(style.background(activity, 2));
+        } else {
+            int fill = switch (style) {
+                case DONE -> colors.passed;
+                case CURRENT -> ColorUtils.blendARGB(colors.unchecked, colors.passed, 0.35f);
+                default -> colors.unchecked;
+            };
+            textColor = ItemAppearance.contrastingTextColor(fill);
+            card.setBackground(CardStyle.background(activity, 2, fill, textColor, textColor));
+        }
         card.setLayoutDirection(ItemAppearance.isRightToLeft(name)
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         ListTitleTextView title = card.findViewById(R.id.items_txt);
@@ -114,9 +137,10 @@ final class TopicCardAdapter extends BaseAdapter {
             title.setTextSize(ITEM_TEXT_SP);
         }
         title.setText(name);
-        title.setTextColor(style.textColor(activity));
+        title.setTextColor(textColor);
         card.<ImageView>findViewById(R.id.topic_check)
-                .setImageTintList(ColorStateList.valueOf(style.textColor(activity)));
+                .setImageTintList(ColorStateList.valueOf(textColor));
+        return textColor;
     }
 
     private static void showCheck(View card, int icon) {

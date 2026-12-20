@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Day and Night palette. Classic keeps the colors in colors.xml and Settings. -->
+    <!-- Color attributes for the shared display layouts. -->
     <attr name="displayPage" format="color" />
     <attr name="displayHeader" format="color" />
     <attr name="displayOnHeader" format="color" />

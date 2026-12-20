@@ -9,7 +9,7 @@ import android.widget.ProgressBar;
 
 import androidx.core.graphics.ColorUtils;
 
-/** Card colors that show a checklist or topic state in the Day and Night appearances. */
+/** Preset card colors and drawing for the checklist and topic states. */
 enum CardStyle {
     NORMAL(R.attr.displayCard, R.attr.displayBorder, R.attr.displayText,
             R.attr.displayTrack, R.attr.displayProgress),
@@ -42,20 +42,31 @@ enum CardStyle {
     }
 
     Drawable background(Context context, int borderDp) {
+        return background(context, borderDp, DisplayTheme.color(context, fill),
+                DisplayTheme.color(context, border), textColor(context));
+    }
+
+    static Drawable background(Context context, int borderDp, int fillColor, int borderColor,
+                               int rippleColor) {
         float density = context.getResources().getDisplayMetrics().density;
         GradientDrawable card = new GradientDrawable();
-        card.setColor(DisplayTheme.color(context, fill));
+        card.setColor(fillColor);
         card.setCornerRadius(RADIUS_DP * density);
-        card.setStroke(Math.round(borderDp * density), DisplayTheme.color(context, border));
-        int pressed = ColorUtils.setAlphaComponent(textColor(context), PRESSED_ALPHA);
+        card.setStroke(Math.round(borderDp * density), borderColor);
+        int pressed = ColorUtils.setAlphaComponent(rippleColor, PRESSED_ALPHA);
         return new RippleDrawable(ColorStateList.valueOf(pressed), card, null);
     }
 
     void applyTo(ProgressBar bar, int passed, int total) {
         Context context = bar.getContext();
-        bar.setProgressTintList(ColorStateList.valueOf(DisplayTheme.color(context, progress)));
-        bar.setProgressBackgroundTintList(
-                ColorStateList.valueOf(DisplayTheme.color(context, track)));
+        applyProgress(bar, passed, total, DisplayTheme.color(context, progress),
+                DisplayTheme.color(context, track));
+    }
+
+    static void applyProgress(ProgressBar bar, int passed, int total, int progressColor,
+                              int trackColor) {
+        bar.setProgressTintList(ColorStateList.valueOf(progressColor));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(trackColor));
         bar.setMax(Math.max(1, total));
         bar.setProgress(passed);
     }
