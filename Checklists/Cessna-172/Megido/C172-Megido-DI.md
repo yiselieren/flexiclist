@@ -1,8 +1,6 @@
 # Cessna 172 DI
 <!-- flexiclist-info
-Cessna 172 **daily inspection** checklist.
-Prepared by Megido Teufa (מגידו תעופה בע"מ)<br><br>
-&nbsp;&nbsp;&nbsp;&nbsp;https://www.megido-air.co.il/
+Cessna 172 **daily inspection**
 -->
 
 ##    Cockpit
