@@ -98,8 +98,8 @@
     <string name="editor_save_conflict">This checklist changed while you were editing it. Copy your edits and reopen the checklist to review the latest version.</string>
 
     <string name="item_forward">Forward</string>
-    <string name="display_item_tap">Tap when done</string>
-    <string name="display_item_passed">Passed, tap to uncheck</string>
+    <string name="display_item_tap">Tap anywhere to check</string>
+    <string name="display_item_passed">Passed. Tap here to uncheck</string>
     <string name="items_reset_all">Reset all</string>
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>
     <string name="topic_row_description">%1$s, %2$d of %3$d items passed</string>

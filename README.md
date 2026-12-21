@@ -18,7 +18,8 @@ screen timeout.
 
 ## Appearance
 
-Choose **Appearance** from the main menu to pick a look:
+Choose **Appearance** from the main menu. Tap a choice to apply it and
+return to the checklist list.
 
 - **Day** uses dark text on a white background for bright sun. It is the
   default.
@@ -168,8 +169,8 @@ Tap an item to mark it passed and jump to the next unchecked item,
 wrapping to the beginning if needed. When every item in the topic or
 single-layer checklist has passed, the app returns to the previous
 screen. **Forward** advances one item without changing progress and
-returns to the previous screen from the last item. Tap **Passed, tap to
-uncheck** to uncheck an item and advance.
+returns to the previous screen from the last item. Tap **Passed. Tap
+here to uncheck** to uncheck an item and advance.
 
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.

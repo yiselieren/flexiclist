@@ -66,8 +66,8 @@ public final class AppearanceActivity extends Activity {
         card.setOnClickListener(view -> {
             if (!isSelected) {
                 theme.save(this);
-                recreate();
             }
+            finish();
         });
     }
 }

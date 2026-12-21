@@ -67,7 +67,7 @@
             <FrameLayout
                 android:id="@+id/item_tap_area"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/display_tap_height"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/display_gap">
 
                 <TextView
@@ -75,12 +75,17 @@
                     style="@style/DisplayTapLabel"
                     android:drawableStart="@drawable/ic_display_unchecked"
                     android:importantForAccessibility="no"
-                    android:text="@string/display_item_tap" />
+                    android:minHeight="36dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:text="@string/display_item_tap"
+                    android:textSize="18sp" />
 
                 <Button
                     android:id="@+id/item_passed"
                     style="@style/DisplayTapLabel"
                     android:drawableStart="@drawable/ic_display_check"
+                    android:minHeight="@dimen/display_tap_height"
                     android:text="@string/display_item_passed"
                     android:visibility="gone" />
             </FrameLayout>
