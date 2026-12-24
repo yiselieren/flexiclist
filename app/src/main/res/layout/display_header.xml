@@ -28,17 +28,14 @@
 
     <TextView
         android:id="@+id/topic_title"
+        style="?attr/displayHeaderTitleStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textAlignment="viewStart"
-        android:textColor="?attr/displayOnHeader"
-        android:textDirection="firstStrong"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        android:textDirection="firstStrong" />
 
     <TextView
         android:id="@+id/item_number"

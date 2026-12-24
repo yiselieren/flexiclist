@@ -3,14 +3,17 @@ package com.yiselieren.flexiclist;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.widget.TextViewCompat;
 
 public final class ItemSettingsActivity extends AppCompatActivity {
     private SwitchCompat showTopicItemCounts;
@@ -30,13 +33,25 @@ public final class ItemSettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        DisplayTheme.load(this).applyTo(this, true);
+        DisplayTheme theme = DisplayTheme.load(this);
+        theme.applyTo(this, true);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.item_settings);
 
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
+            if (theme.isClassic()) {
+                TextView title = new TextView(actionBar.getThemedContext());
+                TextViewCompat.setTextAppearance(title,
+                        R.style.TextAppearance_FlexiCList_CustomToolbarTitle);
+                title.setGravity(Gravity.CENTER);
+                title.setText(R.string.action_settings);
+                actionBar.setDisplayShowTitleEnabled(false);
+                actionBar.setDisplayShowCustomEnabled(true);
+                actionBar.setCustomView(title, new ActionBar.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
         }
         showTopicItemCounts = findViewById(R.id.item_settings_show_topic_counts);
         mirrorNavigationForRtl = findViewById(R.id.item_settings_mirror_navigation_for_rtl);

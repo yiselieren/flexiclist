@@ -15,8 +15,7 @@ public final class AppearanceActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme selected = DisplayTheme.load(this);
-        // High contrast uses the Day layout colors around its custom swatches.
-        (selected.isClassic() ? DisplayTheme.DAY : selected).applyTo(this, false);
+        selected.applyToDisplay(this, false);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.display_appearance);
         DisplayTheme.fitDisplayInsets(this);

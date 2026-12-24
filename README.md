@@ -16,17 +16,18 @@ The lightbulb at the left of the title starts off. Tap it to keep the
 screen awake while using FlexiCList. Tap it again to restore the normal
 screen timeout.
 
-## Appearance
+## Theme
 
-Choose **Appearance** from the main menu. Tap a choice to apply it and
+Choose **Theme** from the main menu. Tap a choice to apply it and
 return to the checklist list.
 
-- **Day** uses dark text on a white background for bright sun. It is the
-  default.
-- **Night** uses dim colors on black for a dark cockpit.
-- **High contrast** uses the colors saved in **Settings**. Its preview
-  shows those colors. Topic and item screens use the same layout in all
-  three appearances.
+- **Day theme** uses dark text on a white background for bright sun. It
+  is the default.
+- **Night theme** uses dim colors on black for a dark cockpit.
+- **Custom theme** uses the colors saved in **Settings** and previews
+  them in the theme picker. Its screen titles use the same yellow text
+  and purple bar as the checklist list. Topic and item screens share a
+  layout across all three themes.
 
 In Day and Night, tap the moon or sun in the title bar to switch between
 them. Switching keeps your checklists and progress.
@@ -217,13 +218,13 @@ align right. The item count or progress summary sits on the opposite
 side of each row.
 A chevron marks topics with subtopics and points in the reading direction.
 
-The colors in **Settings** apply to the High contrast appearance. The font size,
-item counts, and Back and Forward order apply to every appearance.
+The colors in **Settings** apply to the Custom theme. The font size,
+item counts, and Back and Forward order apply to every theme.
 
 Open **Settings** to change the item screen’s maximum font size, background color, and the text colors for descriptions and actions. Leave the size blank to use automatic sizing. Enter a hex value such as `#404080` or tap **Choose color** and select a swatch. Tap **Custom color** in the palette to adjust the hue, saturation, and brightness. Check the preview before saving.
 
 Settings also lets you change the general list background and the colors
-used for unchecked and passed topics. High contrast uses those status
+used for unchecked and passed topics. Custom theme uses those status
 colors on item borders and the controls to mark or uncheck an item.
 
 Turn off **Show item counts in topics** and tap **Save** to hide the count badges on the topic list.

@@ -13,13 +13,15 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import java.io.File;
 import java.util.UUID;
@@ -32,7 +34,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
 
     private ChecklistEditorViewModel editor;
     private EditText editText;
-    private Toolbar toolbar;
+    private MaterialToolbar toolbar;
     private MenuItem saveItem;
     private View progress;
     private String originalText;
@@ -44,7 +46,8 @@ public class Editor extends AppCompatActivity implements TextWatcher {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        DisplayTheme.load(this).applyTo(this, false);
+        DisplayTheme theme = DisplayTheme.load(this);
+        theme.applyTo(this, false);
         super.onCreate(savedInstanceState);
         String filename = getIntent().getStringExtra("filename");
         if (filename == null) {
@@ -67,6 +70,11 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         bars.setAppearanceLightNavigationBars(false);
 
         toolbar = findViewById(R.id.edit_toolbar);
+        if (theme.isClassic()) {
+            toolbar.setTitleTextAppearance(this, R.style.TextAppearance_FlexiCList_CustomToolbarTitle);
+            toolbar.setTitleTextColor(ContextCompat.getColor(this, R.color.main_title_fg));
+            toolbar.setTitleCentered(true);
+        }
         toolbar.setNavigationOnClickListener(view -> requestClose());
         saveItem = toolbar.getMenu().findItem(R.id.edit_save);
         saveItem.setEnabled(false);

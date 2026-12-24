@@ -14,9 +14,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-/** The chosen look. High contrast uses the colors saved in Settings. */
+/** The chosen look. Custom theme uses the colors saved in Settings. */
 enum DisplayTheme {
-    // Existing installations store CLASSIC for High contrast.
+    // Existing installations store CLASSIC for Custom theme.
     DAY, NIGHT, CLASSIC;
 
     private static final String PREFERENCES = "display_theme";
@@ -49,9 +49,13 @@ enum DisplayTheme {
         }
     }
 
-    void applyToChecklist(Activity activity) {
-        // Use the Day theme for shared controls around the custom colors.
-        (isClassic() ? DAY : this).applyTo(activity, true);
+    void applyToDisplay(Activity activity, boolean actionBar) {
+        if (isClassic()) {
+            activity.setTheme(actionBar ? R.style.AppTheme_CustomDisplay
+                    : R.style.AppTheme_CustomDisplay_NoActionBar);
+        } else {
+            applyTo(activity, actionBar);
+        }
     }
 
     static void fitDisplayInsets(Activity activity) {

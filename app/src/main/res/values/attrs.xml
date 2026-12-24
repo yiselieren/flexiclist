@@ -3,6 +3,7 @@
     <!-- Color attributes for the shared display layouts. -->
     <attr name="displayPage" format="color" />
     <attr name="displayHeader" format="color" />
+    <attr name="displayHeaderTitleStyle" format="reference" />
     <attr name="displayOnHeader" format="color" />
     <attr name="displayHeaderAccent" format="color" />
     <attr name="displayCard" format="color" />

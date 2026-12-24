@@ -35,7 +35,7 @@ public class Items extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme theme = DisplayTheme.load(this);
-        theme.applyToChecklist(this);
+        theme.applyToDisplay(this, true);
         super.onCreate(savedInstanceState);
 
         File file = checklistFile(this, getIntent());

@@ -30,7 +30,7 @@
                 android:minHeight="?attr/actionBarSize"
                 app:popupTheme="@style/AppTheme.PopupOverlay"
                 app:titleCentered="true"
-                app:titleTextAppearance="@style/TextAppearance.FlexiCList.ToolbarTitle"
+                app:titleTextAppearance="@style/TextAppearance.FlexiCList.CustomToolbarTitle"
                 app:titleTextColor="@color/main_title_fg" />
         </com.google.android.material.appbar.AppBarLayout>
 

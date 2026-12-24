@@ -27,10 +27,16 @@
         <item name="android:textSize">24sp</item>
     </style>
 
+    <style name="TextAppearance.FlexiCList.CustomToolbarTitle" parent="TextAppearance.FlexiCList.ToolbarTitle">
+        <item name="android:textColor">@color/main_title_fg</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="AppTheme.Day">
         <item name="displayPage">@color/day_page</item>
         <item name="displayPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
         <item name="displayHeader">@color/day_header</item>
+        <item name="displayHeaderTitleStyle">@style/DisplayHeaderTitle</item>
         <item name="displayOnHeader">@color/day_on_header</item>
         <item name="displayHeaderAccent">@color/day_header_accent</item>
         <item name="displayCard">@color/day_card</item>
@@ -75,6 +81,7 @@
         <item name="displayPage">@color/night_page</item>
         <item name="displayPopupTheme">@style/ThemeOverlay.AppCompat.Dark</item>
         <item name="displayHeader">@color/night_header</item>
+        <item name="displayHeaderTitleStyle">@style/DisplayHeaderTitle</item>
         <item name="displayOnHeader">@color/night_on_header</item>
         <item name="displayHeaderAccent">@color/night_header_accent</item>
         <item name="displayCard">@color/night_card</item>
@@ -114,6 +121,30 @@
     <style name="AppTheme.Night.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="AppTheme.CustomDisplay" parent="AppTheme.Day">
+        <item name="displayHeader">@color/colorPrimary</item>
+        <item name="displayHeaderTitleStyle">@style/DisplayHeaderTitle.Custom</item>
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+    </style>
+
+    <style name="AppTheme.CustomDisplay.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="DisplayHeaderTitle">
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?attr/displayOnHeader</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DisplayHeaderTitle.Custom">
+        <item name="android:textAlignment">center</item>
+        <item name="android:textColor">@color/main_title_fg</item>
     </style>
 
     <style name="DisplayHeader" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
