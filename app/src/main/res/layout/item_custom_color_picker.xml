@@ -56,8 +56,7 @@
                 android:importantForAutofill="no"
                 android:inputType="textCapCharacters|textNoSuggestions"
                 android:maxLength="7"
-                android:saveEnabled="false"
-                android:singleLine="true" />
+                android:saveEnabled="false" />
 
             <FrameLayout
                 android:layout_width="36dp"

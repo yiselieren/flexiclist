@@ -3,7 +3,9 @@ package com.yiselieren.flexiclist;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -13,7 +15,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
@@ -22,17 +23,22 @@ public class Item extends Activity {
     private static final String ITEM_INDEX = "index";
     private static final int BACK_SWIPE_DISTANCE_DP = 64;
     private static final int CARD_LABEL_RADIUS_DP = 12;
+    private record Opened(ChecklistProgress progress, ChecklistProgress.ItemList items, int index) {}
 
     private TextView number;
     private View item;
     private View navigation;
     private Button passedButton;
+    private Button checkButton;
+    private ItemTextLayout itemText;
     private ItemAppearance appearance;
     private ItemAppearance.ListColors colors;
     private Drawable uncheckedBackground;
     private Drawable checkedBackground;
 
     private ChecklistProgress progress;
+    private File file;
+    private Uri documentUri;
     private File temporaryChecklist;
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
@@ -44,6 +50,8 @@ public class Item extends Activity {
     private float touchStartY;
     private boolean singleTouch;
     private boolean tapCandidate;
+    private boolean savingProgress;
+    private boolean currentPassed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,7 +59,7 @@ public class Item extends Activity {
         theme.applyToChecklist(this);
         super.onCreate(savedInstanceState);
 
-        File file = Items.checklistFile(this, getIntent());
+        file = Items.checklistFile(this, getIntent());
         if (file == null) {
             finish();
             return;
@@ -66,32 +74,54 @@ public class Item extends Activity {
             temporaryChecklist = file;
         }
 
-        try {
-            progress = new ChecklistProgress(this, file, getIntent().getData());
-        } catch (IOException e) {
-            Toast.makeText(this, R.string.checklist_read_error, Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
-        ChecklistProgress.ItemList items = flat ? progress.flatItems : progress.topicAt(path);
+        documentUri = getIntent().getData();
+        int[] topicPath = path;
+        int requestedIndex = getIntent().getIntExtra(START_ITEM_INDEX, -1);
+        int startIndex = savedInstanceState == null ? requestedIndex
+                : savedInstanceState.getInt(ITEM_INDEX, requestedIndex);
+        ChecklistErrors.showLoading(this);
+        ChecklistRepository repository = ChecklistRepository.get(this);
+        ChecklistRepository.run(() -> {
+            ChecklistProgress loaded = repository.open(file, documentUri);
+            ChecklistProgress.ItemList items = flat ? loaded.flatItems : loaded.topicAt(topicPath);
+            int initial = startIndex;
+            if (initial < 0 && items != null && !items.entries.isEmpty()) {
+                initial = findUncheckedFrom(0, items.itemKeys(), loaded.checkedItems());
+            }
+            return new Opened(loaded, items, initial);
+        }, (opened, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (error != null) {
+                ChecklistErrors.readAndClose(this, error);
+            } else {
+                progress = opened.progress();
+                showChecklist(theme, flat, opened.items(), opened.index());
+            }
+        });
+    }
+
+    private void showChecklist(DisplayTheme theme, boolean flat,
+                               ChecklistProgress.ItemList items, int startIndex) {
         if (items == null || items.entries.isEmpty()) {
+            Toast.makeText(this, R.string.checklist_no_items, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
         entries = items.entries;
         itemKeys = items.itemKeys();
-        int startIndex = getIntent().getIntExtra(START_ITEM_INDEX, -1);
-        index = savedInstanceState == null ? startIndex : savedInstanceState.getInt(ITEM_INDEX);
-        if (index < 0) {
-            index = findUncheckedFrom(0);
-        }
-        index = Math.min(Math.max(index, 0), entries.size() - 1);
+        index = Math.min(Math.max(startIndex, 0), entries.size() - 1);
 
         setContentView(R.layout.display_item);
+        DisplayTheme.fitDisplayInsets(this);
         number = findViewById(R.id.item_number);
         item = findViewById(R.id.item_card);
         navigation = findViewById(R.id.item_navigation);
         passedButton = findViewById(R.id.item_passed);
+        checkButton = findViewById(R.id.item_check);
+        itemText = findViewById(R.id.item_text);
+        itemText.setOnReadingChanged(this::updateItemActions);
         appearance = ItemAppearance.load(this);
         if (theme.isClassic()) {
             colors = ItemAppearance.ListColors.load(this);
@@ -103,29 +133,31 @@ public class Item extends Activity {
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
         findViewById(R.id.item_forward).setOnClickListener(view -> next());
         passedButton.setOnClickListener(view -> {
-            progress.setChecked(itemKeys.get(index), false);
-            next();
+            String key = itemKeys.get(index);
+            saveProgress(repository -> {
+                repository.setChecked(file, documentUri, progress, key, false);
+                return null;
+            }, ignored -> next());
         });
+        checkButton.setOnClickListener(view -> markPassed());
         item.setOnClickListener(view -> {
-            progress.setChecked(itemKeys.get(index), true);
-            int nextUnchecked = findUncheckedFrom(index + 1);
-            if (nextUnchecked < 0) {
-                finish();
-            } else {
-                index = nextUnchecked;
-                showCurrentItem();
+            if (!itemText.overflows()) {
+                markPassed();
             }
         });
         item.setOnTouchListener(this::handleItemTouch);
         if (flat) {
             View reset = findViewById(R.id.checklist_reset_button);
             reset.setVisibility(View.VISIBLE);
-            reset.setOnClickListener(view -> {
-                progress.reset();
+            reset.setOnClickListener(view -> saveProgress(repository -> {
+                repository.reset(file, documentUri, progress);
+                return null;
+            }, ignored -> {
                 index = 0;
                 showCurrentItem();
-            });
+            }));
         }
+        showCurrentItem();
     }
 
     private void setUpItemCard(String listName, boolean flat) {
@@ -140,8 +172,7 @@ public class Item extends Activity {
         home.setOnClickListener(view -> MainActivity.showFrom(this));
         number.setVisibility(View.VISIBLE);
         if (appearance.fontSizeSp != ItemAppearance.AUTO_FONT_SIZE) {
-            ItemTextLayout text = findViewById(R.id.item_text);
-            text.setMaxTextSize(appearance.fontSizeSp);
+            itemText.setMaxTextSize(appearance.fontSizeSp);
         }
         TextView hint = findViewById(R.id.item_hint);
         if (colors == null) {
@@ -158,7 +189,7 @@ public class Item extends Activity {
             styleLabel(hint, ItemAppearance.contrastingTextColor(colors.unchecked));
             styleLabel(passedButton, ItemAppearance.contrastingTextColor(colors.passed));
         }
-        findViewById(R.id.item_tap_area).setOnClickListener(view -> passedButton.performClick());
+        styleLabel(checkButton, hint.getCurrentTextColor());
     }
 
     private void styleLabel(TextView label, int color) {
@@ -174,8 +205,7 @@ public class Item extends Activity {
     }
 
     private void showItemCard(Checklist.Entry entry, boolean passed) {
-        ItemTextLayout text = findViewById(R.id.item_text);
-        text.setEntry(entry);
+        itemText.setEntry(entry);
         TextView description = findViewById(R.id.item_description);
         TextView action = findViewById(R.id.item_action);
         int tapFill;
@@ -192,16 +222,92 @@ public class Item extends Activity {
             action.setTextColor(appearance.actionColor);
             tapFill = passed ? colors.passed : colors.unchecked;
         }
-        findViewById(R.id.item_hint).setVisibility(passed ? View.GONE : View.VISIBLE);
         View tapArea = findViewById(R.id.item_tap_area);
         tapArea.setBackground(filledShape(tapFill));
-        // Let the card handle the tap until the item has passed.
+        tapArea.setOnClickListener(passed ? view -> passedButton.performClick() : null);
         tapArea.setClickable(passed);
         ProgressBar position = findViewById(R.id.item_position);
         position.setMax(entries.size());
         position.setProgress(index + 1);
         item.setContentDescription(getString(
                 passed ? R.string.passed_item_row : R.string.unchecked_item_row, entry.text()));
+    }
+
+    private void updateItemActions() {
+        boolean scroll = itemText.overflows();
+        TextView hint = findViewById(R.id.item_hint);
+        hint.setVisibility(!currentPassed && !scroll ? View.VISIBLE : View.GONE);
+        checkButton.setVisibility(!currentPassed && scroll ? View.VISIBLE : View.GONE);
+        passedButton.setVisibility(currentPassed ? View.VISIBLE : View.GONE);
+        boolean canCheck = itemText.canCheck();
+        int label = canCheck ? R.string.item_check_step : R.string.item_scroll_to_check;
+        setTextIfChanged(checkButton, savingProgress ? R.string.checklist_progress_saving : label);
+        setTextIfChanged(hint, savingProgress
+                ? R.string.checklist_progress_saving : R.string.display_item_tap);
+        setTextIfChanged(passedButton, savingProgress
+                ? R.string.checklist_progress_saving : R.string.display_item_passed);
+        checkButton.setEnabled(canCheck && !savingProgress);
+        passedButton.setEnabled(!savingProgress);
+        findViewById(R.id.checklist_reset_button).setEnabled(!savingProgress);
+        itemText.setImportantForAccessibility(scroll
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_YES : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        item.setImportantForAccessibility(
+                scroll ? View.IMPORTANT_FOR_ACCESSIBILITY_NO : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+    }
+
+    private void setTextIfChanged(TextView view, int label) {
+        CharSequence text = getText(label);
+        if (!TextUtils.equals(text, view.getText())) {
+            view.setText(text);
+        }
+    }
+
+    private void markPassed() {
+        if (!itemText.canCheck()) {
+            return;
+        }
+        String key = itemKeys.get(index);
+        int nextFrom = index + 1;
+        saveProgress(repository -> {
+            repository.setChecked(file, documentUri, progress, key, true);
+            return findUncheckedFrom(nextFrom, itemKeys, progress.checkedItems());
+        }, nextUnchecked -> {
+            if (nextUnchecked < 0) {
+                finish();
+            } else {
+                index = nextUnchecked;
+                showCurrentItem();
+            }
+        });
+    }
+
+    private <T> void saveProgress(ProgressAction<T> action, ProgressResult<T> success) {
+        if (savingProgress) {
+            return;
+        }
+        savingProgress = true;
+        updateItemActions();
+        ChecklistRepository repository = ChecklistRepository.get(this);
+        ChecklistRepository.run(() -> action.run(repository), (result, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            savingProgress = false;
+            updateItemActions();
+            if (error == null) {
+                success.complete(result);
+            } else {
+                ChecklistErrors.progress(this, error, () -> saveProgress(action, success));
+            }
+        });
+    }
+
+    private interface ProgressAction<T> {
+        T run(ChecklistRepository repository) throws java.io.IOException;
+    }
+
+    private interface ProgressResult<T> {
+        void complete(T result);
     }
 
     private boolean handleItemTouch(View view, MotionEvent event) {
@@ -239,8 +345,7 @@ public class Item extends Activity {
         return true;
     }
 
-    private int findUncheckedFrom(int start) {
-        Set<String> checked = progress.checkedItems();
+    private static int findUncheckedFrom(int start, List<String> itemKeys, Set<String> checked) {
         int count = itemKeys.size();
         for (int offset = 0; offset < count; offset++) {
             int candidate = (start + offset) % count;
@@ -252,6 +357,9 @@ public class Item extends Activity {
     }
 
     private void back() {
+        if (savingProgress) {
+            return;
+        }
         if (index == 0) {
             finish();
         } else {
@@ -261,6 +369,9 @@ public class Item extends Activity {
     }
 
     private void next() {
+        if (savingProgress) {
+            return;
+        }
         if (index == entries.size() - 1) {
             finish();
         } else {
@@ -270,16 +381,16 @@ public class Item extends Activity {
     }
 
     private void showCurrentItem() {
-        boolean passed = progress.checkedItems().contains(itemKeys.get(index));
+        currentPassed = progress.checkedItems().contains(itemKeys.get(index));
         Checklist.Entry entry = entries.get(index);
         itemIsRtl = ItemAppearance.isRightToLeft(entry.text());
         boolean mirrorNavigation = appearance.mirrorNavigationForRtl && itemIsRtl;
         navigation.setLayoutDirection(mirrorNavigation
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
-        showItemCard(entry, passed);
-        item.setBackground(passed ? checkedBackground : uncheckedBackground);
-        passedButton.setVisibility(passed ? View.VISIBLE : View.GONE);
+        showItemCard(entry, currentPassed);
+        item.setBackground(currentPassed ? checkedBackground : uncheckedBackground);
+        updateItemActions();
     }
 
     @Override
@@ -293,13 +404,17 @@ public class Item extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putInt(ITEM_INDEX, index);
+        if (item != null) {
+            outState.putInt(ITEM_INDEX, index);
+        }
     }
 
     @Override
     protected void onDestroy() {
         if (isFinishing() && temporaryChecklist != null) {
-            temporaryChecklist.delete();
+            File preview = temporaryChecklist;
+            ChecklistRepository repository = ChecklistRepository.get(this);
+            ChecklistRepository.execute(() -> repository.removePreview(preview));
         }
         super.onDestroy();
     }

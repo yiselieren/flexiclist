@@ -19,6 +19,7 @@ public final class AppearanceActivity extends Activity {
         (selected.isClassic() ? DisplayTheme.DAY : selected).applyTo(this, false);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.display_appearance);
+        DisplayTheme.fitDisplayInsets(this);
         ((TextView) findViewById(R.id.topic_title)).setText(R.string.action_appearance);
         findViewById(R.id.topic_back).setOnClickListener(view -> finish());
 

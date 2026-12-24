@@ -47,7 +47,14 @@ Flick up or down to scroll with momentum. The editor keeps your text
 visible above the keyboard. If you go back with unsaved changes,
 FlexiCList asks whether to discard them.
 
+Editing requires clearing any progress on that checklist. FlexiCList asks
+before clearing it. The editor keeps a private draft for Android to
+restore with the editor screen, and checks the original file revision
+before saving a restored draft.
+
 Choose **Info** from the same menu to read the checklist’s notes.
+An unavailable saved checklist keeps its place in the list. Tap it for
+error details, then retry or save a copy for recovery.
 
 To remove a checklist from your list, choose **Delete** and confirm.
 
@@ -102,11 +109,22 @@ Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **
 
 You can also share a Markdown checklist from another app. Choose **FlexiCList** in the Android share menu to import the file into your checklist list.
 
-To view a checklist directly from a file manager, choose **Open with → FlexiCList**. The app opens it using a temporary copy. Shared and opened files can be up to 1 MiB.
+To view a checklist directly from a file manager, choose **Open with →
+FlexiCList**. The app opens it using a temporary copy.
 
-If the file is online, choose **Import checklist from url** and paste a file or directory address. You can leave out the scheme. The app tries HTTPS first and retries over HTTP if the HTTPS connection is unavailable. On GitHub, use the **Raw** link to the file.
+If the file is online, choose **Import checklist from url** and paste a
+file or directory address. An explicit HTTPS address stays on HTTPS.
+If you leave out the scheme and HTTPS is unavailable, the app asks before
+retrying over HTTP. On GitHub, use the **Raw** link to the file.
 
-If the server publishes a directory listing, select a `.md`, `.markdown`, or `.txt` file or open a subfolder. The `..` entry at the top goes up one level and appears even when the directory has no matching files. Selected files must contain UTF-8 Markdown in the format below and be at most 1 MiB. Open **Help format** in the app menu to see a Markdown example.
+If the server publishes a directory listing, select a `.md`,
+`.markdown`, or `.txt` file or open a subfolder. The `..` entry goes up
+one level and appears even when a folder has no matching files.
+
+Imported and opened files must contain valid UTF-8 Markdown and are
+limited to 1 MiB and 10,000 items. The app shows the error when a file
+doesn't parse. Use **Cancel** to stop an import or file export. Transfers
+automatically time out after 30 seconds.
 
 ```markdown
 # Example Checklist
@@ -172,6 +190,10 @@ screen. **Forward** advances one item without changing progress and
 returns to the previous screen from the last item. Tap **Passed. Tap
 here to uncheck** to uncheck an item and advance.
 
+When a full instruction needs more room, scroll through it, then tap
+**Check item** at the bottom. If a progress change cannot be saved, the
+app shows an error with the option to retry.
+
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
 
@@ -211,6 +233,9 @@ By default, right-to-left items show **Forward** on the left and **Back** on the
 ## Build
 
 With JDK 17 and Android SDK Platform 35 installed, run `./gradlew assembleDebug` from the project root. Set `ANDROID_HOME` to the SDK directory. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+Run `./gradlew :app:testDebugUnitTest :app:lintDebug` for the Android
+regression tests and lint check.
 
 ## License and privacy
 

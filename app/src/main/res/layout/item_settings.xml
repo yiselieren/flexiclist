@@ -67,8 +67,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="@string/item_settings_color_hint"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_background"
@@ -98,8 +97,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="@string/item_settings_color_hint"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_description_color"
@@ -129,8 +127,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="@string/item_settings_color_hint"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_action_color"
@@ -176,8 +173,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:importantForAutofill="no"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_list_background"
@@ -207,8 +203,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:importantForAutofill="no"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_unchecked_color"
@@ -238,8 +233,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:importantForAutofill="no"
-                android:inputType="textCapCharacters|textNoSuggestions"
-                android:singleLine="true" />
+                android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
                 android:id="@+id/item_settings_choose_passed_color"

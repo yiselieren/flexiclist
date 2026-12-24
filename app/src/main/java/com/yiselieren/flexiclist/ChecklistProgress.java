@@ -1,44 +1,35 @@
 package com.yiselieren.flexiclist;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.util.Base64;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 final class ChecklistProgress {
-    private static final String PREFERENCES = "checklist_progress";
     private static final String SAVED_PREFIX = "saved:";
 
     final String title;
     final String info;
     final ItemList flatItems;
     final List<ItemList> topics;
-    private final SharedPreferences preferences;
-    private final String checklistKey;
+    private volatile Status status;
 
-    ChecklistProgress(Context context, File file, Uri documentUri) throws IOException {
-        Checklist checklist = Utils.readChecklist(file);
+    ChecklistProgress(Checklist checklist, Set<String> checked) {
         title = checklist.title;
         info = checklist.info;
-        preferences = preferences(context);
-        checklistKey = documentUri == null ? SAVED_PREFIX + file.getName()
-                : "document:" + hash(documentUri.toString());
-        flatItems = checklist.topics.isEmpty()
-                ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList()) : null;
         topics = buildTopics(checklist.topics, "");
+        flatItems = topics.isEmpty()
+                ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList()) : null;
+        update(checked);
     }
 
     private static List<ItemList> buildTopics(List<Checklist.Topic> source, String keyPrefix) {
@@ -72,55 +63,37 @@ final class ChecklistProgress {
         return topic;
     }
 
-    private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
-    }
-
-    static void forgetSaved(Context context, String filename) {
-        preferences(context).edit().remove(SAVED_PREFIX + filename).apply();
-    }
-
-    static void resetAll(Context context) {
-        preferences(context).edit().clear().apply();
+    static String key(File file, Uri documentUri) {
+        return documentUri == null ? SAVED_PREFIX + file.getName()
+                : "document:" + hash(documentUri.toString());
     }
 
     Set<String> checkedItems() {
-        return preferences.getStringSet(checklistKey, Collections.emptySet());
+        return status.checked;
     }
 
     Counts totalCounts() {
-        Set<String> checked = checkedItems();
-        if (flatItems != null) {
-            return flatItems.counts(checked);
-        }
+        return status.total;
+    }
 
+    Counts counts(ItemList topic) {
+        return status.topics.get(topic);
+    }
+
+    void update(Set<String> checked) {
+        Map<ItemList, Counts> counts = new HashMap<>();
+        List<ItemList> roots = flatItems == null ? topics : Collections.singletonList(flatItems);
         int passed = 0;
         int total = 0;
-        for (ItemList topic : topics) {
-            Counts counts = topic.counts(checked);
-            passed += counts.passed;
-            total += counts.total;
+        for (ItemList topic : roots) {
+            Counts count = topic.counts(checked, counts);
+            passed += count.passed;
+            total += count.total;
         }
-        return new Counts(passed, total);
+        status = new Status(checked, counts, new Counts(passed, total));
     }
 
-    void setChecked(String itemKey, boolean checked) {
-        Set<String> current = checkedItems();
-        if (current.contains(itemKey) == checked) {
-            return;
-        }
-        Set<String> updated = new HashSet<>(current);
-        if (checked) {
-            updated.add(itemKey);
-        } else {
-            updated.remove(itemKey);
-        }
-        preferences.edit().putStringSet(checklistKey, updated).apply();
-    }
-
-    void reset() {
-        preferences.edit().remove(checklistKey).apply();
-    }
+    private record Status(Set<String> checked, Map<ItemList, Counts> topics, Counts total) {}
 
     private static int nextOccurrence(Map<String, Integer> occurrences, String text) {
         Integer count = occurrences.get(text);
@@ -154,24 +127,27 @@ final class ChecklistProgress {
         final List<Checklist.Entry> entries;
         final List<ItemList> topics;
         private final String key;
-        private List<String> itemKeys;
+        private final List<String> itemKeys;
 
         ItemList(String name, List<Checklist.Entry> entries, String key, List<ItemList> topics) {
             this.name = name;
             this.entries = entries;
             this.key = key;
             this.topics = topics;
+            itemKeys = buildItemKeys();
         }
 
-        Counts counts(Set<String> checked) {
+        Counts counts(Set<String> checked, Map<ItemList, Counts> output) {
             int passed = passedCount(checked);
             int total = entries.size();
             for (ItemList topic : topics) {
-                Counts counts = topic.counts(checked);
+                Counts counts = topic.counts(checked, output);
                 passed += counts.passed;
                 total += counts.total;
             }
-            return new Counts(passed, total);
+            Counts result = new Counts(passed, total);
+            output.put(this, result);
+            return result;
         }
 
         private int passedCount(Set<String> checked) {
@@ -188,16 +164,24 @@ final class ChecklistProgress {
         }
 
         List<String> itemKeys() {
-            if (itemKeys == null) {
-                itemKeys = new ArrayList<>(entries.size());
-                Map<String, Integer> occurrences = new HashMap<>();
-                for (Checklist.Entry item : entries) {
-                    String text = item.text();
-                    int occurrence = nextOccurrence(occurrences, text);
-                    itemKeys.add(key + "/" + hash(text) + "/" + occurrence);
-                }
-            }
             return itemKeys;
+        }
+
+        private List<String> buildItemKeys() {
+            List<String> keys = new ArrayList<>(entries.size());
+            Map<String, Integer> occurrences = new HashMap<>();
+            Map<String, String> hashes = new HashMap<>();
+            for (Checklist.Entry item : entries) {
+                String text = item.text();
+                int occurrence = nextOccurrence(occurrences, text);
+                String hash = hashes.get(text);
+                if (hash == null) {
+                    hash = hash(text);
+                    hashes.put(text, hash);
+                }
+                keys.add(key + "/" + hash + "/" + occurrence);
+            }
+            return Collections.unmodifiableList(keys);
         }
     }
 }

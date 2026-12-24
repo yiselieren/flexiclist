@@ -43,10 +43,9 @@ record PreparedChecklists(Folder root) {
 
     record Entry(String filename, String title, String info, URL downloadUrl) implements Item {}
 
-    static PreparedChecklists load() throws IOException {
-        long deadline = ChecklistDownload.deadline();
+    static PreparedChecklists load(TransferRequest request) throws IOException {
         try {
-            return readIndex(fetchIndex(PUBLICATION + "index.json", deadline), false);
+            return readIndex(fetchIndex(PUBLICATION + "index.json", request), false);
         } catch (ChecklistDownload.HttpStatusException e) {
             if (e.status != 404) {
                 throw e;
@@ -54,7 +53,7 @@ record PreparedChecklists(Folder root) {
         }
         // The existing flat list is available before the first hierarchical publication.
         try {
-            return readIndex(fetchIndex(DIRECTORY + "index.json", deadline), true);
+            return readIndex(fetchIndex(DIRECTORY + "index.json", request), true);
         } catch (ChecklistDownload.HttpStatusException e) {
             if (e.status == 404) {
                 throw new IndexUnavailableException();
@@ -63,8 +62,8 @@ record PreparedChecklists(Folder root) {
         }
     }
 
-    private static byte[] fetchIndex(String address, long deadline) throws IOException {
-        return ChecklistDownload.fetchUncachedBody(new URL(address), INDEX_FORMAT, deadline);
+    private static byte[] fetchIndex(String address, TransferRequest request) throws IOException {
+        return ChecklistDownload.fetchUncachedBody(new URL(address), INDEX_FORMAT, request);
     }
 
     private static PreparedChecklists readIndex(byte[] response, boolean legacy) throws IOException {
@@ -126,9 +125,9 @@ record PreparedChecklists(Folder root) {
         return info == null ? "" : (String) info;
     }
 
-    static ChecklistDownload download(Entry entry) throws IOException {
+    static ChecklistDownload download(Entry entry, TransferRequest request) throws IOException {
         byte[] bytes = ChecklistDownload.fetchBody(entry.downloadUrl(),
-                "text/markdown, text/plain, */*", ChecklistDownload.deadline());
+                "text/markdown, text/plain, */*", request);
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(bytes))) {
             return ChecklistDownload.file(Checklist.readMarkdown(reader), entry.filename());
         }

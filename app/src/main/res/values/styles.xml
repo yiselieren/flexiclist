@@ -58,7 +58,6 @@
         <item name="colorPrimary">@color/day_header</item>
         <item name="colorPrimaryDark">@color/day_header</item>
         <item name="colorAccent">@color/day_progress</item>
-        <item name="android:navigationBarColor">@color/day_header</item>
         <item name="editorFill">@color/day_card</item>
         <item name="editorText">@color/day_text</item>
         <item name="pickerTitleText">@color/day_text</item>
@@ -103,7 +102,6 @@
         <item name="colorPrimary">@color/night_header</item>
         <item name="colorPrimaryDark">@color/night_header</item>
         <item name="colorAccent">@color/night_header_accent</item>
-        <item name="android:navigationBarColor">@color/night_header</item>
         <item name="editorFill">@color/night_card</item>
         <item name="editorText">@color/night_text</item>
         <item name="pickerTitleText">@color/night_text</item>
@@ -135,6 +133,13 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="DisplayItemHint" parent="DisplayTapLabel">
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:textSize">18sp</item>
     </style>
 
     <style name="DisplayButton">

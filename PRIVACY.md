@@ -7,7 +7,10 @@ FlexiCList is maintained by Alex Rezinsky. Contact alexrez@gmail.com with privac
 
 ## Checklists, progress, and settings
 
-FlexiCList stores saved checklists, checklist order, passed items, and settings in Android’s private app storage. It may cache a temporary copy of a checklist opened from another app and associate saved progress with a local hash of the document identifier.
+FlexiCList stores saved checklists, checklist order, passed items,
+editor drafts, and settings in Android’s private app storage. It may
+cache a temporary copy of a checklist opened from another app and
+associate saved progress with a local hash of the document identifier.
 
 FlexiCList has no accounts, ads, analytics, or crash-reporting service. The maintainer receives information you choose to send when you contact them.
 
@@ -18,7 +21,13 @@ index from GitHub’s raw HTTPS endpoint. After you confirm an import, it
 fetches the selected file. GitHub receives the requested paths and
 connection information such as your IP address.
 
-When you import a checklist from a URL or browse its directory, FlexiCList connects directly to the server you select and may follow redirects to other servers. Those servers receive the requested path and query and ordinary connection information such as your IP address. For addresses without a protocol, the app tries HTTPS first. An explicit HTTP address or a retry after certain HTTPS connection failures uses unencrypted HTTP.
+When you import a checklist from a URL or browse its directory,
+FlexiCList connects directly to the server you select and may follow
+redirects to other servers. Those servers receive the requested path and
+query and ordinary connection information such as your IP address.
+For addresses without a protocol, the app tries HTTPS first and asks
+before retrying over unencrypted HTTP. Explicit HTTPS addresses use
+encrypted connections.
 
 ## Open, save, and share
 

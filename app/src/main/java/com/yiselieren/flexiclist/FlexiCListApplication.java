@@ -12,6 +12,7 @@ public final class FlexiCListApplication extends Application
         implements Application.ActivityLifecycleCallbacks {
     private final Set<Activity> startedActivities = new HashSet<>();
     private boolean keepScreenOn;
+    private ChecklistRepository checklists;
 
     @Override
     public void onCreate() {
@@ -21,6 +22,13 @@ public final class FlexiCListApplication extends Application
 
     boolean isKeepScreenOnEnabled() {
         return keepScreenOn;
+    }
+
+    synchronized ChecklistRepository checklists() {
+        if (checklists == null) {
+            checklists = new ChecklistRepository(this);
+        }
+        return checklists;
     }
 
     boolean toggleKeepScreenOn() {

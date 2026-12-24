@@ -36,12 +36,9 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.SocketTimeoutException;
-import java.net.URL;
 import java.nio.charset.CharacterCodingException;
 import java.util.ArrayList;
 import java.util.Map;
@@ -54,8 +51,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String MARKDOWN_MIME_TYPE = "text/markdown";
     private static final String[] IMPORT_MIME_TYPES = {
             MARKDOWN_MIME_TYPE, "text/x-markdown", "application/x-markdown",
-            "text/plain", "application/octet-stream"
+            "application/markdown", "text/plain", "application/octet-stream"
     };
+    private record ShareAttachment(File file, Uri uri) {}
 
     private final ActivityResultLauncher<String[]> openDocument = registerForActivityResult(
             new ActivityResultContracts.OpenDocument() {
@@ -82,7 +80,12 @@ public class MainActivity extends AppCompatActivity {
     private Adapter1 checklistAdapter;
     private String pendingExportName;
     private ChecklistTransferViewModel checklistTransfer;
+    private ChecklistRepository repository;
+    private boolean loadingLibrary;
+    private int libraryRequest;
+    private boolean changingProgress;
     private Runnable closePreparedDialog;
+    private AlertDialog exportProgressDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,11 +93,13 @@ public class MainActivity extends AppCompatActivity {
         theme.applyTo(this, false);
         super.onCreate(savedInstanceState);
         checklistTransfer = new ViewModelProvider(this).get(ChecklistTransferViewModel.class);
+        repository = ChecklistRepository.get(this);
         if (savedInstanceState != null) {
             pendingExportName = savedInstanceState.getString(EXPORT_NAME);
         }
 
         setContentView(theme.isClassic() ? R.layout.activity_main : R.layout.display_main);
+        DisplayTheme.fitDisplayInsets(this);
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.setOnClickListener(view -> showGeneralHelp());
@@ -118,11 +123,6 @@ public class MainActivity extends AppCompatActivity {
         }
         lv.setEmptyView(emptyView);
 
-        SharedPreferences installed = getSharedPreferences("bundled_checklists", MODE_PRIVATE);
-        installBundledChecklist(installed, "C172-Hebrew-Normal.md", R.raw.c172_hebrew_normal,
-                "C172-Hebrew.md", "c172_hebrew.md");
-        installBundledChecklist(installed, "C172-Hebrew-Emergency.md", R.raw.c172_hebrew_emergency);
-        installBundledChecklist(installed, "C172-English.md", R.raw.c172_english);
         refreshList();
 
         checklistTransfer.state().observe(this, this::onImportChanged);
@@ -143,9 +143,13 @@ public class MainActivity extends AppCompatActivity {
         if (theme.isClassic()) {
             ItemAppearance.ListColors colors = ItemAppearance.ListColors.load(this);
             lv.setBackgroundColor(colors.background);
-            checklistAdapter.setListColors(colors);
+            if (checklistAdapter != null) {
+                checklistAdapter.setListColors(colors);
+            }
         }
-        checklistAdapter.notifyDataSetChanged();
+        if (!loadingLibrary) {
+            refreshList();
+        }
     }
 
     /** Closes the open checklist screens and returns to the checklist list. */
@@ -178,38 +182,79 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void installBundledChecklist(SharedPreferences installed, String filename, int resource,
-                                         String... previousFilenames) {
+                                         String... previousFilenames) throws IOException {
         if (installed.getBoolean(filename, false)) {
             return;
         }
         File dir = getFilesDir();
         File destination = new File(dir, filename);
-        try {
-            boolean alreadySaved = destination.exists();
-            for (String previousFilename : previousFilenames) {
-                if (installed.getBoolean(previousFilename, false)
-                        || new File(dir, previousFilename).exists()) {
-                    alreadySaved = true;
-                    break;
-                }
+        boolean alreadySaved = destination.exists();
+        for (String previousFilename : previousFilenames) {
+            if (installed.getBoolean(previousFilename, false)
+                    || new File(dir, previousFilename).exists()) {
+                alreadySaved = true;
+                break;
             }
-            if (!alreadySaved) {
-                Utils.copyResource(this, resource, destination);
-            }
-            installed.edit().putBoolean(filename, true).apply();
-        } catch (IOException e) {
-            showFileError(R.string.checklist_save_error, e);
         }
+        if (!alreadySaved) {
+            Utils.copyResource(this, resource, destination);
+        }
+        installed.edit().putBoolean(filename, true).apply();
     }
 
     private void refreshList() {
-        showChecklists(Utils.savedChecklists(this));
+        int request = ++libraryRequest;
+        loadingLibrary = true;
+        if (checklistAdapter == null) {
+            this.<TextView>findViewById(R.id.main_tv).setText(R.string.checklist_library_loading);
+        }
+        updateTransferProgress();
+        work(() -> {
+            SharedPreferences installed = getSharedPreferences("bundled_checklists", MODE_PRIVATE);
+            installBundledChecklist(installed, "C172-Hebrew-Normal.md", R.raw.c172_hebrew_normal,
+                    "C172-Hebrew.md", "c172_hebrew.md");
+            installBundledChecklist(installed, "C172-Hebrew-Emergency.md", R.raw.c172_hebrew_emergency);
+            installBundledChecklist(installed, "C172-English.md", R.raw.c172_english);
+            return repository.library();
+        }, (checklists, error) -> {
+            if (request != libraryRequest) {
+                return;
+            }
+            loadingLibrary = false;
+            updateTransferProgress();
+            if (error != null) {
+                if (checklistAdapter == null) {
+                    this.<TextView>findViewById(R.id.main_tv).setText(R.string.checklist_library_error);
+                }
+                new AlertDialog.Builder(this)
+                        .setMessage(R.string.checklist_library_error)
+                        .setPositiveButton(R.string.retry, (dialog, which) -> refreshList())
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+            } else {
+                showChecklists(checklists);
+            }
+        });
     }
 
-    private void showChecklists(Map<String, ChecklistProgress> checklists) {
+    private void showChecklists(Map<String, ChecklistRepository.Row> checklists) {
+        this.<TextView>findViewById(R.id.main_tv).setText(getString(
+                R.string.no_checklist, getString(R.string.action_import_prepared)));
         ArrayList<String> names = new ArrayList<>(checklists.keySet());
-        checklistAdapter = new Adapter1(this, ChecklistOrder.load(this, names), checklists);
+        int position = lv.getFirstVisiblePosition();
+        View first = lv.getChildAt(0);
+        int offset = first == null ? 0 : first.getTop();
+        checklistAdapter = new Adapter1(this, names, checklists);
         lv.setAdapter(checklistAdapter);
+        lv.setSelectionFromTop(position, offset);
+    }
+
+    private <T> void work(ChecklistRepository.Job<T> job, ChecklistRepository.Result<T> result) {
+        ChecklistRepository.run(job, (value, error) -> {
+            if (!isFinishing() && !isDestroyed()) {
+                result.complete(value, error);
+            }
+        });
     }
 
     @Override
@@ -253,8 +298,7 @@ public class MainActivity extends AppCompatActivity {
         } else if (id == R.id.action_create) {
             createChecklist();
         } else if (id == R.id.action_reset_all_progress) {
-            ChecklistProgress.resetAll(this);
-            checklistAdapter.notifyDataSetChanged();
+            resetAllProgress();
         } else if (id == R.id.action_import_url) {
             importFromUrl();
         } else if (id == R.id.action_import_file) {
@@ -316,20 +360,27 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            File file = new File(getFilesDir(), Utils.markdownFileName(name));
-            if (file.exists() || new File(getFilesDir(), name).exists()) {
-                input.setError(getString(R.string.already_exists_text));
-                return;
-            }
-
-            try {
-                int template = useTopics.isChecked() ? R.raw.template : R.raw.template_flat;
+            int template = useTopics.isChecked() ? R.raw.template : R.raw.template_flat;
+            View create = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            create.setEnabled(false);
+            work(() -> {
+                File file = repository.savedFile(Utils.markdownFileName(name));
+                if (file.exists() || repository.savedFile(name).exists()) {
+                    return null;
+                }
                 Utils.copyResource(this, template, file);
-                dialog.dismiss();
-                editChecklist(file.getName());
-            } catch (IOException e) {
-                showFileError(R.string.checklist_save_error, e);
-            }
+                return file.getName();
+            }, (filename, error) -> {
+                create.setEnabled(true);
+                if (error != null) {
+                    showFileError(R.string.checklist_save_error, error);
+                } else if (filename == null) {
+                    input.setError(getString(R.string.already_exists_text));
+                } else {
+                    dialog.dismiss();
+                    editChecklist(filename);
+                }
+            });
         });
     }
 
@@ -361,7 +412,7 @@ public class MainActivity extends AppCompatActivity {
 
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
-                    URL url;
+                    ChecklistDownload.Address url;
                     try {
                         url = ChecklistDownload.parseUrl(input.getText().toString());
                     } catch (MalformedURLException e) {
@@ -419,7 +470,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateTransferProgress() {
         boolean importing = checklistTransfer.isImporting();
-        boolean busy = importing || checklistTransfer.isExporting();
+        boolean busy = importing || checklistTransfer.isExporting() || loadingLibrary;
         View progress = findViewById(R.id.checklist_transfer_progress);
         progress.setContentDescription(getString(importing
                 ? R.string.checklist_import_in_progress : R.string.checklist_export_in_progress));
@@ -429,37 +480,45 @@ public class MainActivity extends AppCompatActivity {
     private void onImportChanged(ChecklistTransferViewModel.ImportState state) {
         dismissPreparedDialog();
         updateTransferProgress();
-        supportInvalidateOptionsMenu();
-        if (state != null && state.source == ChecklistTransferViewModel.Source.PREPARED) {
-            if (checklistTransfer.isImporting()) {
-                AlertDialog loading = new AlertDialog.Builder(this)
-                        .setTitle(R.string.action_import_prepared)
-                        .setMessage(R.string.prepared_loading)
-                        .setNegativeButton(R.string.cancel,
-                                (dialog, which) -> checklistTransfer.cancelPreparedImport())
-                        .setOnCancelListener(dialog -> checklistTransfer.cancelPreparedImport())
-                        .show();
-                closePreparedDialog = loading::dismiss;
-                return;
-            }
-            if (state.prepared != null) {
-                closePreparedDialog = PreparedChecklistPicker.show(
-                        this, state.prepared, checklistTransfer);
-                return;
-            }
+        invalidateOptionsMenu();
+        if (state == null) {
+            return;
         }
-        if (state == null || checklistTransfer.isImporting()) {
+        if (checklistTransfer.isImporting()) {
+            boolean prepared = state.source == ChecklistTransferViewModel.Source.PREPARED;
+            AlertDialog loading = new AlertDialog.Builder(this)
+                    .setMessage(prepared ? R.string.prepared_loading : R.string.checklist_import_in_progress)
+                    .setNegativeButton(R.string.cancel, (dialog, which) -> checklistTransfer.goBack())
+                    .setOnCancelListener(dialog -> checklistTransfer.goBack())
+                    .show();
+            closePreparedDialog = loading::dismiss;
+            return;
+        }
+        if (state.prepared != null) {
+            closePreparedDialog = PreparedChecklistPicker.show(this, state.prepared, checklistTransfer);
+            return;
+        }
+        if (state.error instanceof ChecklistDownload.HttpRetryException retry) {
+            AlertDialog confirm = new AlertDialog.Builder(this)
+                    .setMessage(R.string.checklist_http_retry_confirm)
+                    .setPositiveButton(R.string.checklist_use_http, (dialog, which) ->
+                            checklistTransfer.startFromUrl(new ChecklistDownload.Address(retry.target, false)))
+                    .setNegativeButton(R.string.cancel, (dialog, which) -> checklistTransfer.clearResult())
+                    .setOnCancelListener(dialog -> checklistTransfer.clearResult())
+                    .show();
+            closePreparedDialog = confirm::dismiss;
             return;
         }
         if (state.error != null) {
             int title = state.source == ChecklistTransferViewModel.Source.OPEN
                     ? R.string.checklist_read_error : R.string.checklist_import_error;
-            new AlertDialog.Builder(this)
+            AlertDialog error = new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setMessage(importError(state))
                     .setPositiveButton(R.string.ok, (dialog, which) -> checklistTransfer.goBack())
                     .setOnCancelListener(dialog -> checklistTransfer.goBack())
                     .show();
+            closePreparedDialog = error::dismiss;
             return;
         }
         if (state.download.directory != null) {
@@ -472,12 +531,18 @@ public class MainActivity extends AppCompatActivity {
             openChecklist(state.download.checklist, state.download.documentUri);
             return;
         }
-        try {
-            saveImportedChecklist(state.download.checklist, state.download.filename);
-            Toast.makeText(this, R.string.checklist_import_success, Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
-            showFileError(R.string.checklist_save_error, e);
-        }
+        work(() -> {
+            File destination = Utils.uniqueImportFile(getFilesDir(), state.download.filename);
+            repository.save(destination, state.download.checklist);
+            return destination;
+        }, (file, error) -> {
+            if (error == null) {
+                refreshList();
+                Toast.makeText(this, R.string.checklist_import_success, Toast.LENGTH_SHORT).show();
+            } else {
+                showFileError(R.string.checklist_save_error, error);
+            }
+        });
     }
 
     private void dismissPreparedDialog() {
@@ -490,28 +555,33 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         dismissPreparedDialog();
+        if (exportProgressDialog != null) {
+            exportProgressDialog.dismiss();
+        }
         super.onDestroy();
     }
 
     private void openChecklist(Checklist checklist, Uri documentUri) {
-        File preview = null;
-        try {
-            preview = File.createTempFile("opened-checklist-", ".md", getCacheDir());
-            try (OutputStream output = new FileOutputStream(preview)) {
-                Utils.writeMarkdown(output, checklist);
+        work(() -> {
+            File preview = File.createTempFile("opened-checklist-", ".md", getCacheDir());
+            try {
+                repository.save(preview, checklist);
+                return preview;
+            } catch (IOException e) {
+                preview.delete();
+                throw e;
             }
-
+        }, (preview, error) -> {
+            if (error != null) {
+                showFileError(R.string.checklist_read_error, error);
+                return;
+            }
             Intent viewer = new Intent(this, Items.class)
                     .setData(documentUri)
                     .putExtra("filename", preview.getName())
                     .putExtra(Items.TEMPORARY_CHECKLIST, true);
             startActivity(viewer);
-        } catch (IOException | ActivityNotFoundException e) {
-            if (preview != null) {
-                preview.delete();
-            }
-            showFileError(R.string.checklist_read_error, e);
-        }
+        });
     }
 
     private void chooseRemoteFile(ChecklistDirectory directory) {
@@ -531,6 +601,7 @@ public class MainActivity extends AppCompatActivity {
             picker.setNeutralButton(R.string.checklist_url_back, (dialog, which) -> checklistTransfer.goBack());
         }
         AlertDialog dialog = picker.show();
+        closePreparedDialog = dialog::dismiss;
         dialog.getListView().setOnItemClickListener((list, row, position, id) -> {
             if (position == 0 && directory.parentUrl == null) {
                 return;
@@ -567,6 +638,12 @@ public class MainActivity extends AppCompatActivity {
         if (error instanceof ChecklistDownload.SizeLimitException) {
             return getString(R.string.checklist_import_size_error);
         }
+        if (error instanceof Checklist.ItemLimitException || error instanceof TransferRequest.BusyException) {
+            return transferError(error);
+        }
+        if (error instanceof SocketTimeoutException) {
+            return getString(R.string.checklist_transfer_timeout);
+        }
         if (state.source != ChecklistTransferViewModel.Source.URL
                 && state.source != ChecklistTransferViewModel.Source.PREPARED) {
             return getString(R.string.checklist_external_read_error);
@@ -574,16 +651,7 @@ public class MainActivity extends AppCompatActivity {
         if (error instanceof SSLException) {
             return getString(R.string.checklist_url_tls_error);
         }
-        if (error instanceof SocketTimeoutException) {
-            return getString(R.string.checklist_url_timeout);
-        }
         return getString(R.string.checklist_url_download_error);
-    }
-
-    private void saveImportedChecklist(Checklist checklist, String name) throws IOException {
-        File destination = Utils.uniqueImportFile(getFilesDir(), name);
-        Utils.saveChecklist(destination, checklist);
-        refreshList();
     }
 
     private void showImportError(String message) {
@@ -608,23 +676,98 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void editChecklist(String filename) {
+        work(() -> repository.hasProgress(repository.savedFile(filename)), (hasProgress, error) -> {
+            if (error != null) {
+                ChecklistErrors.progress(this, error, () -> editChecklist(filename));
+            } else if (hasProgress) {
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.action_edit_checklist)
+                        .setMessage(R.string.editor_reset_progress)
+                        .setPositiveButton(R.string.editor_reset_and_edit,
+                                (dialog, which) -> resetAndEdit(filename))
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+            } else {
+                launchEditor(filename);
+            }
+        });
+    }
+
+    private void resetAndEdit(String filename) {
+        work(() -> {
+            repository.reset(repository.savedFile(filename), null, null);
+            return null;
+        }, (ignored, error) -> {
+            if (error == null) {
+                launchEditor(filename);
+            } else {
+                ChecklistErrors.progress(this, error, () -> resetAndEdit(filename));
+            }
+        });
+    }
+
+    private void launchEditor(String filename) {
         Intent intent = new Intent(this, Editor.class).putExtra("filename", filename);
         editDocument.launch(intent);
+    }
+
+    private void resetAllProgress() {
+        if (changingProgress) {
+            return;
+        }
+        changingProgress = true;
+        work(() -> {
+            repository.resetAll();
+            return null;
+        }, (ignored, error) -> {
+            changingProgress = false;
+            if (error == null) {
+                refreshList();
+            } else {
+                ChecklistErrors.progress(this, error, this::resetAllProgress);
+            }
+        });
+    }
+
+    void saveChecklistOrder(ArrayList<String> order) {
+        libraryRequest++;
+        loadingLibrary = false;
+        updateTransferProgress();
+        work(() -> {
+            ChecklistOrder.save(this, order);
+            return null;
+        }, (ignored, error) -> {
+            if (error != null) {
+                showFileError(R.string.checklist_save_error, error);
+                refreshList();
+            }
+        });
+    }
+
+    void showUnavailableChecklist(String filename, IOException error) {
+        new AlertDialog.Builder(this)
+                .setTitle(filename)
+                .setMessage(ChecklistErrors.read(this, error))
+                .setPositiveButton(R.string.retry, (dialog, which) -> refreshList())
+                .setNeutralButton(R.string.action_save_markdown,
+                        (dialog, which) -> saveAsMarkdown(filename))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     void confirmDeleteChecklist(String filename, String title) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.remove_cl)
                 .setMessage(getString(R.string.checklist_delete_confirm, title, filename))
-                .setPositiveButton(R.string.action_delete_checklist, (dialog, which) -> {
-                    if (new File(getFilesDir(), filename).delete()) {
-                        ChecklistProgress.forgetSaved(this, filename);
-                        EmergencyChecklists.set(this, filename, false);
-                        refreshList();
-                    } else {
-                        Toast.makeText(this, R.string.checklist_delete_error, Toast.LENGTH_LONG).show();
+                .setPositiveButton(R.string.action_delete_checklist, (dialog, which) -> work(() -> {
+                    repository.delete(filename);
+                    return null;
+                }, (ignored, error) -> {
+                    refreshList();
+                    if (error != null) {
+                        showFileError(R.string.checklist_delete_error, error);
                     }
-                })
+                }))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -652,48 +795,80 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onExportChanged(ChecklistTransferViewModel.ExportState state) {
+        if (exportProgressDialog != null) {
+            exportProgressDialog.dismiss();
+            exportProgressDialog = null;
+        }
         updateTransferProgress();
-        if (state == null || checklistTransfer.isExporting()) {
+        if (state == null) {
+            return;
+        }
+        if (checklistTransfer.isExporting()) {
+            exportProgressDialog = new AlertDialog.Builder(this)
+                    .setMessage(R.string.checklist_export_in_progress)
+                    .setNegativeButton(R.string.cancel, (dialog, which) -> checklistTransfer.cancelExport())
+                    .setOnCancelListener(dialog -> checklistTransfer.cancelExport())
+                    .show();
             return;
         }
         checklistTransfer.clearExportResult();
         if (state.error == null) {
             Toast.makeText(this, R.string.checklist_export_success, Toast.LENGTH_SHORT).show();
         } else {
-            showFileError(R.string.checklist_export_error, state.error);
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.checklist_export_error)
+                    .setMessage(transferError(state.error))
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
         }
     }
 
+    private String transferError(Exception error) {
+        if (error instanceof TransferRequest.BusyException) {
+            return getString(R.string.checklist_transfer_busy);
+        }
+        if (error instanceof SocketTimeoutException) {
+            return getString(R.string.checklist_transfer_timeout);
+        }
+        return ChecklistErrors.read(this, error);
+    }
+
     void shareMarkdown(String filename) {
-        File attachment = null;
-        try {
-            Checklist checklist = Utils.readChecklist(new File(getFilesDir(), filename));
+        String displayName = markdownExportName(filename);
+        work(() -> {
             File directory = new File(getCacheDir(), "shared-checklists");
             if (!directory.isDirectory() && !directory.mkdirs()) {
                 throw new IOException("Unable to create the checklist sharing directory");
             }
 
-            attachment = File.createTempFile("checklist-", ".md", directory);
-            try (OutputStream output = new FileOutputStream(attachment)) {
-                Utils.writeMarkdown(output, checklist);
-            }
-
-            String displayName = markdownExportName(filename);
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".checklistshare",
-                    attachment, displayName);
-            Intent share = new Intent(Intent.ACTION_SEND)
-                    .setType(MARKDOWN_MIME_TYPE)
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            share.setClipData(ClipData.newRawUri(displayName, uri));
-            startActivity(Intent.createChooser(share, null));
-        } catch (IOException | ActivityNotFoundException | IllegalArgumentException
-                 | SecurityException e) {
-            if (attachment != null) {
+            File attachment = File.createTempFile("checklist-", ".md", directory);
+            try {
+                Utils.exportChecklist(repository.savedFile(filename), attachment);
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".checklistshare",
+                        attachment, displayName);
+                return new ShareAttachment(attachment, uri);
+            } catch (IOException | IllegalArgumentException | SecurityException e) {
                 attachment.delete();
+                throw new IOException("Could not prepare the checklist for sharing", e);
             }
-            showFileError(R.string.checklist_share_error, e);
-        }
+        }, (attachment, error) -> {
+            if (error != null) {
+                showFileError(R.string.checklist_share_error, error);
+                return;
+            }
+            try {
+                Uri uri = attachment.uri();
+                Intent share = new Intent(Intent.ACTION_SEND)
+                        .setType(MARKDOWN_MIME_TYPE)
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                share.setClipData(ClipData.newRawUri(displayName, uri));
+                startActivity(Intent.createChooser(share, null));
+            } catch (ActivityNotFoundException | IllegalArgumentException | SecurityException e) {
+                ChecklistRepository.execute(() -> attachment.file().delete());
+                showFileError(R.string.checklist_share_error, e);
+            }
+        });
     }
 
     private static String markdownExportName(String filename) {

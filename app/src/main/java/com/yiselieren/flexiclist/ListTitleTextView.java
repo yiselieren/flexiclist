@@ -5,9 +5,9 @@ import android.text.Layout;
 import android.text.TextPaint;
 import android.util.AttributeSet;
 import android.util.TypedValue;
-import android.widget.TextView;
+import androidx.appcompat.widget.AppCompatTextView;
 
-public final class ListTitleTextView extends TextView {
+public final class ListTitleTextView extends AppCompatTextView {
     private final TextPaint measurementPaint = new TextPaint();
     private final int maxTextSize;
     private int minTextSize;

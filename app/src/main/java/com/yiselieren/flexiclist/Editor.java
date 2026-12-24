@@ -22,13 +22,13 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.File;
+import java.util.UUID;
 
 public class Editor extends AppCompatActivity implements TextWatcher {
-    private static final String DRAFT_TEXT = "draftText";
+    private static final String DRAFT_ID = "draftId";
     private static final String SELECTION_START = "selectionStart";
     private static final String SELECTION_END = "selectionEnd";
     private static final String TOP_OFFSET = "topOffset";
-    private static final int MAX_SAVED_DRAFT_CHARS = 128 * 1024;
 
     private ChecklistEditorViewModel editor;
     private EditText editText;
@@ -38,7 +38,9 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     private String originalText;
     private boolean edited;
     private boolean saving;
-    private ChecklistEditorViewModel.Draft restoredDraft;
+    private String draftId;
+    private Bundle restoredUi;
+    private final Runnable saveDraft = this::persistDraft;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,23 +85,33 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         editText = findViewById(R.id.edit_txt);
         editText.setEnabled(false);
         editor = new ViewModelProvider(this).get(ChecklistEditorViewModel.class);
-        restoredDraft = editor.draft();
-        if (restoredDraft == null && savedInstanceState != null) {
-            restoredDraft = new ChecklistEditorViewModel.Draft(
-                    savedInstanceState.getString(DRAFT_TEXT),
-                    savedInstanceState.getInt(SELECTION_START),
-                    savedInstanceState.getInt(SELECTION_END),
-                    savedInstanceState.getInt(TOP_OFFSET));
+        restoredUi = savedInstanceState;
+        draftId = savedInstanceState == null ? null : savedInstanceState.getString(DRAFT_ID);
+        try {
+            draftId = draftId == null ? UUID.randomUUID().toString() : UUID.fromString(draftId).toString();
+        } catch (IllegalArgumentException e) {
+            draftId = UUID.randomUUID().toString();
         }
         editor.state().observe(this, this::render);
-        editor.open(new File(getFilesDir(), filename));
+        editor.draftFailed().observe(this, failed -> {
+            if (Boolean.TRUE.equals(failed)) {
+                Toast.makeText(this, R.string.editor_draft_save_error, Toast.LENGTH_LONG).show();
+                editor.acknowledgeDraftFailure();
+            }
+        });
+        editor.open(new File(getFilesDir(), filename), draftId,
+                savedInstanceState == null ? null : savedInstanceState.getString("draftText"));
     }
 
     private void render(ChecklistEditorViewModel.State state) {
         switch (state.status()) {
             case READ_FAILED:
-                Toast.makeText(this, R.string.checklist_read_error, Toast.LENGTH_LONG).show();
-                finish();
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.checklist_read_error)
+                        .setMessage(ChecklistErrors.read(this, state.error()))
+                        .setPositiveButton(R.string.ok, (dialog, which) -> finish())
+                        .setOnCancelListener(dialog -> finish())
+                        .show();
                 return;
             case SAVED:
                 setResult(RESULT_OK);
@@ -118,7 +130,8 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         updateSaveAction();
 
         if (state.status() == ChecklistEditorViewModel.Status.SAVE_FAILED
-                || state.status() == ChecklistEditorViewModel.Status.CONFLICT) {
+                || state.status() == ChecklistEditorViewModel.Status.CONFLICT
+                || state.status() == ChecklistEditorViewModel.Status.PROGRESS_CHANGED) {
             showSaveError(state);
             editor.clearSaveError();
         }
@@ -127,21 +140,23 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     private void showDocument(ChecklistEditorViewModel.Document document) {
         originalText = document.markdown();
         toolbar.setTitle(document.title());
-        ChecklistEditorViewModel.Draft draft = restoredDraft;
-        edited = draft != null && draft.text() != null;
-        editText.setText(edited ? draft.text() : originalText);
-        if (draft != null) {
-            editText.setSelection(safeOffset(draft.selectionStart()), safeOffset(draft.selectionEnd()));
+        String draft = editor.retainedText() == null ? document.restoredText() : editor.retainedText();
+        edited = draft != null;
+        editText.setText(edited ? draft : originalText);
+        Bundle ui = restoredUi;
+        if (ui != null) {
+            editText.setSelection(safeOffset(ui.getInt(SELECTION_START)),
+                    safeOffset(ui.getInt(SELECTION_END)));
             editText.post(() -> {
                 Layout layout = editText.getLayout();
                 if (layout != null) {
-                    int line = layout.getLineForOffset(safeOffset(draft.topOffset()));
+                    int line = layout.getLineForOffset(safeOffset(ui.getInt(TOP_OFFSET)));
                     editText.scrollTo(0, layout.getLineTop(line));
                 }
             });
         }
         editText.addTextChangedListener(this);
-        restoredDraft = null;
+        restoredUi = null;
     }
 
     private int safeOffset(int offset) {
@@ -154,10 +169,14 @@ public class Editor extends AppCompatActivity implements TextWatcher {
 
     private void showSaveError(ChecklistEditorViewModel.State state) {
         String message;
-        if (state.errorLine() > 0) {
-            message = getString(R.string.checklist_format_error, state.errorLine());
-        } else if (state.status() == ChecklistEditorViewModel.Status.CONFLICT) {
+        if (state.status() == ChecklistEditorViewModel.Status.CONFLICT) {
             message = getString(R.string.editor_save_conflict);
+        } else if (state.status() == ChecklistEditorViewModel.Status.PROGRESS_CHANGED) {
+            message = getString(R.string.editor_progress_changed);
+        } else if (state.error() instanceof Checklist.FormatException
+                || state.error() instanceof Checklist.ItemLimitException
+                || state.error() instanceof ChecklistDownload.SizeLimitException) {
+            message = ChecklistErrors.read(this, state.error());
         } else {
             Toast.makeText(this, R.string.checklist_save_error, Toast.LENGTH_LONG).show();
             return;
@@ -179,7 +198,10 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.editor_discard_changes)
-                .setPositiveButton(R.string.editor_discard, (dialog, which) -> finish())
+                .setPositiveButton(R.string.editor_discard, (dialog, which) -> {
+                    editor.discardDraft();
+                    finish();
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -187,23 +209,29 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        ChecklistEditorViewModel.Draft draft = restoredDraft;
+        state.putString(DRAFT_ID, draftId);
         if (originalText != null) {
             Layout layout = editText.getLayout();
             int offset = layout == null ? 0
                     : layout.getLineStart(layout.getLineForVertical(editText.getScrollY()));
-            draft = new ChecklistEditorViewModel.Draft(
-                    edited ? editText.getText().toString() : null,
-                    editText.getSelectionStart(), editText.getSelectionEnd(), offset);
+            state.putInt(SELECTION_START, editText.getSelectionStart());
+            state.putInt(SELECTION_END, editText.getSelectionEnd());
+            state.putInt(TOP_OFFSET, offset);
         }
-        if (draft != null) {
-            editor.retainDraft(draft);
-            if (draft.text() != null && draft.text().length() <= MAX_SAVED_DRAFT_CHARS) {
-                state.putString(DRAFT_TEXT, draft.text());
-            }
-            state.putInt(SELECTION_START, draft.selectionStart());
-            state.putInt(SELECTION_END, draft.selectionEnd());
-            state.putInt(TOP_OFFSET, draft.topOffset());
+    }
+
+    @Override
+    protected void onPause() {
+        if (editText != null) {
+            editText.removeCallbacks(saveDraft);
+            persistDraft();
+        }
+        super.onPause();
+    }
+
+    private void persistDraft() {
+        if (edited && !isFinishing() && !saving) {
+            editor.retainDraft(editText.getText().toString());
         }
     }
 
@@ -219,5 +247,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
             edited = true;
             updateSaveAction();
         }
+        editText.removeCallbacks(saveDraft);
+        editText.postDelayed(saveDraft, 300);
     }
 }

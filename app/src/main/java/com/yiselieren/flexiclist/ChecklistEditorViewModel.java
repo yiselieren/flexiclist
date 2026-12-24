@@ -1,56 +1,122 @@
 package com.yiselieren.flexiclist;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.nio.charset.StandardCharsets;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
 
-public final class ChecklistEditorViewModel extends ViewModel {
-    enum Status { LOADING, READY, READ_FAILED, SAVING, SAVED, SAVE_FAILED, CONFLICT }
+public final class ChecklistEditorViewModel extends AndroidViewModel {
+    enum Status { LOADING, READY, READ_FAILED, SAVING, SAVED, SAVE_FAILED, CONFLICT, PROGRESS_CHANGED }
 
-    record Document(String title, String markdown) {}
-    record State(Status status, Document document, int errorLine) {}
-    record Draft(String text, int selectionStart, int selectionEnd, int topOffset) {}
+    record Document(String title, String markdown, String revision, String restoredText) {}
+    record State(Status status, Document document, Exception error) {}
 
-    private static final Object SAVE_LOCK = new Object();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<State> state = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> draftFailed = new MutableLiveData<>();
     private File file;
-    private Draft draft;
+    private DraftFile draft;
+    private String retainedText;
+
+    public ChecklistEditorViewModel(@NonNull Application application) {
+        super(application);
+    }
 
     LiveData<State> state() {
         return state;
     }
 
-    Draft draft() {
-        return draft;
+    LiveData<Boolean> draftFailed() {
+        return draftFailed;
     }
 
-    void retainDraft(Draft draft) {
-        this.draft = draft;
+    String retainedText() {
+        return retainedText;
     }
 
-    void open(File file) {
+    void open(File file, String draftId, String unversionedDraft) {
         if (this.file != null) {
             return;
         }
         this.file = file;
-        state.setValue(new State(Status.LOADING, null, 0));
-        executor.execute(() -> {
+        draft = new DraftFile(new File(new File(getApplication().getFilesDir(), ".drafts"), draftId));
+        state.setValue(new State(Status.LOADING, null, null));
+        ChecklistRepository.execute(() -> loadDocument(unversionedDraft));
+    }
+
+    private void loadDocument(String unversionedDraft) {
+        DraftFile.Draft restored;
+        try {
+            restored = draft.read();
+        } catch (IOException e) {
+            state.postValue(new State(Status.READ_FAILED, null, e));
+            return;
+        }
+        if (restored == null && unversionedDraft != null) {
+            restored = new DraftFile.Draft("", unversionedDraft);
+        }
+
+        try {
+            MessageDigest digest = DraftFile.digest();
+            Checklist checklist;
+            try (BufferedReader reader = Utils.utf8Reader(
+                    new DigestInputStream(new FileInputStream(file), digest))) {
+                checklist = Checklist.readSaved(reader, Utils.fileStem(file.getName()));
+            }
+            String revision = DraftFile.revision(digest);
+            String originalRevision = restored == null ? revision : restored.revision();
+            Document document = new Document(checklist.title, checklist.toMarkdown(),
+                    originalRevision, restored == null ? null : restored.text());
+            Status status = revision.equals(originalRevision) ? Status.READY : Status.CONFLICT;
+            state.postValue(new State(status, document, null));
+        } catch (IOException e) {
+            if (restored == null) {
+                state.postValue(new State(Status.READ_FAILED, null, e));
+                return;
+            }
+            Document document = new Document(Utils.fileStem(file.getName()), "",
+                    restored.revision(), restored.text());
+            state.postValue(new State(Status.CONFLICT, document, e));
+        }
+    }
+
+    void retainDraft(String text) {
+        State current = state.getValue();
+        if (current == null || current.document() == null
+                || current.status() == Status.SAVING || current.status() == Status.SAVED) {
+            return;
+        }
+        retainedText = text;
+        Document document = current.document();
+        ChecklistRepository.execute(() -> {
             try {
-                Checklist checklist = Utils.readChecklist(file);
-                state.postValue(new State(Status.READY,
-                        new Document(checklist.title, checklist.toMarkdown()), 0));
+                if (text.equals(document.markdown()) && document.restoredText() == null) {
+                    draft.discard();
+                } else {
+                    draft.write(new DraftFile.Draft(document.revision(), text));
+                }
             } catch (IOException e) {
-                state.postValue(new State(Status.READ_FAILED, null, 0));
+                draftFailed.postValue(true);
             }
         });
+    }
+
+    void acknowledgeDraftFailure() {
+        draftFailed.setValue(false);
+    }
+
+    void discardDraft() {
+        ChecklistRepository.execute(draft::discard);
     }
 
     void save(String text) {
@@ -59,48 +125,43 @@ public final class ChecklistEditorViewModel extends ViewModel {
             return;
         }
         Document document = current.document();
-        state.setValue(new State(Status.SAVING, document, 0));
-        executor.execute(() -> saveDocument(document, text));
+        retainedText = text;
+        state.setValue(new State(Status.SAVING, document, null));
+        ChecklistRepository.execute(() -> saveDocument(document, text));
     }
 
     private void saveDocument(Document document, String text) {
-        Checklist edited;
-        try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
-            edited = Checklist.readMarkdown(reader);
-        } catch (Checklist.FormatException e) {
-            state.postValue(new State(Status.SAVE_FAILED, document, e.lineNumber));
-            return;
-        } catch (IOException e) {
-            state.postValue(new State(Status.SAVE_FAILED, document, 0));
-            return;
-        }
-
         try {
-            synchronized (SAVE_LOCK) {
-                // Keep a second editor from replacing a checklist saved by the first.
-                if (!document.markdown().equals(Utils.readChecklist(file).toMarkdown())) {
-                    state.postValue(new State(Status.CONFLICT, document, 0));
-                    return;
-                }
-                Utils.saveChecklist(file, edited);
+            draft.write(new DraftFile.Draft(document.revision(), text));
+            if (text.getBytes(StandardCharsets.UTF_8).length > ChecklistDownload.MAX_BYTES) {
+                throw new ChecklistDownload.SizeLimitException();
             }
-            state.postValue(new State(Status.SAVED, document, 0));
+            Checklist edited;
+            try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
+                edited = Checklist.readMarkdown(reader);
+            }
+            if (!DraftFile.matches(file, document.revision())) {
+                state.postValue(new State(Status.CONFLICT, document, null));
+                return;
+            }
+            ChecklistRepository repository = ChecklistRepository.get(getApplication());
+            if (repository.hasProgress(file)) {
+                state.postValue(new State(Status.PROGRESS_CHANGED, document, null));
+                return;
+            }
+            repository.save(file, edited);
+            draft.discard();
+            state.postValue(new State(Status.SAVED, document, null));
         } catch (IOException e) {
-            state.postValue(new State(Status.SAVE_FAILED, document, 0));
+            state.postValue(new State(Status.SAVE_FAILED, document, e));
         }
     }
 
     void clearSaveError() {
         State current = state.getValue();
         if (current != null && (current.status() == Status.SAVE_FAILED
-                || current.status() == Status.CONFLICT)) {
-            state.setValue(new State(Status.READY, current.document(), 0));
+                || current.status() == Status.CONFLICT || current.status() == Status.PROGRESS_CHANGED)) {
+            state.setValue(new State(Status.READY, current.document(), null));
         }
-    }
-
-    @Override
-    protected void onCleared() {
-        executor.shutdown();
-        super.onCleared();
     }
 }

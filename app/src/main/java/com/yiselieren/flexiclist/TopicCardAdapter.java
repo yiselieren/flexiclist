@@ -63,7 +63,7 @@ final class TopicCardAdapter extends BaseAdapter {
             showItem(card, parentTopic.entries.get(position).text(), passed);
         } else {
             ChecklistProgress.ItemList topic = topics.get(position - itemCount);
-            showTopic(card, topic, topic.counts(checked));
+            showTopic(card, topic, progress.counts(topic));
         }
         return card;
     }

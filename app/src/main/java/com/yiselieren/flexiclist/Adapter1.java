@@ -24,7 +24,7 @@ public class Adapter1 extends BaseAdapter {
 
     final ArrayList<String> names;
     final MainActivity cntx;
-    private final Map<String, ChecklistProgress> checklists;
+    private final Map<String, ChecklistRepository.Row> checklists;
     private final boolean classic;
     private boolean defaultBackground;
     private int foregroundColor;
@@ -33,7 +33,7 @@ public class Adapter1 extends BaseAdapter {
 
     public Adapter1(MainActivity context,
                     ArrayList<String> names,
-                    Map<String, ChecklistProgress> checklists)
+                    Map<String, ChecklistRepository.Row> checklists)
     {
         this.cntx = context;
         this.names = names;
@@ -74,8 +74,9 @@ public class Adapter1 extends BaseAdapter {
         }
 
         String filename = names.get(position);
-        ChecklistProgress checklist = checklists.get(filename);
-        String title = checklist.title;
+        ChecklistRepository.Row row = checklists.get(filename);
+        ChecklistProgress checklist = row.progress();
+        String title = checklist == null ? Utils.fileStem(filename) : checklist.title;
         boolean isRtl = ItemAppearance.isRightToLeft(title);
         v.setLayoutDirection(isRtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
@@ -84,8 +85,10 @@ public class Adapter1 extends BaseAdapter {
         titleView.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.main_cl_fg) : foregroundColor);
 
-        ChecklistProgress.Counts counts = checklist.totalCounts();
+        ChecklistProgress.Counts counts = checklist == null
+                ? new ChecklistProgress.Counts(0, 0) : checklist.totalCounts();
         ProgressBar progressBar = v.findViewById(R.id.cl_progress);
+        progressBar.setVisibility(checklist == null ? View.GONE : View.VISIBLE);
         progressBar.setProgressTintList(progressTint);
         progressBar.setProgressBackgroundTintList(progressTrackTint);
         progressBar.setMax(Math.max(1, counts.total));
@@ -93,12 +96,16 @@ public class Adapter1 extends BaseAdapter {
         TextView progressCount = v.findViewById(R.id.cl_progress_count);
         progressCount.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.items_count_bg) : foregroundColor);
-        progressCount.setText(cntx.getString(
-                R.string.checklist_progress_passed, counts.passed, counts.total));
-        progressCount.setContentDescription(cntx.getString(
+        progressCount.setText(checklist == null ? cntx.getString(R.string.checklist_unavailable)
+                : cntx.getString(R.string.checklist_progress_passed, counts.passed, counts.total));
+        progressCount.setContentDescription(checklist == null ? null : cntx.getString(
                 R.string.checklist_progress_description, counts.passed, counts.total));
 
         v.setOnClickListener(view -> {
+            if (checklist == null) {
+                cntx.showUnavailableChecklist(filename, row.error());
+                return;
+            }
             Intent intent = new Intent(cntx, Items.class).putExtra("filename", filename);
             cntx.startActivity(intent);
         });
@@ -107,17 +114,19 @@ public class Adapter1 extends BaseAdapter {
         more.setColorFilter(defaultBackground ? Color.BLACK : foregroundColor);
         more.setContentDescription(cntx.getString(R.string.checklist_options, title));
         if (!classic) {
-            showCard(v, filename, title, counts);
+            showCard(v, filename, title, counts, checklist == null);
         }
         more.setOnClickListener(anchor -> {
             PopupMenu menu = new PopupMenu(cntx, anchor, Gravity.END);
             menu.inflate(R.menu.menu_checklist);
-            int row = names.indexOf(filename);
-            menu.getMenu().findItem(R.id.action_move_checklist_up).setVisible(row > 0);
+            int at = names.indexOf(filename);
+            menu.getMenu().findItem(R.id.action_checklist_info).setVisible(checklist != null);
+            menu.getMenu().findItem(R.id.action_edit_checklist).setVisible(checklist != null);
+            menu.getMenu().findItem(R.id.action_move_checklist_up).setVisible(at > 0);
             menu.getMenu().findItem(R.id.action_move_checklist_down)
-                    .setVisible(row >= 0 && row < names.size() - 1);
+                    .setVisible(at >= 0 && at < names.size() - 1);
             boolean emergency = EmergencyChecklists.contains(cntx, filename);
-            menu.getMenu().findItem(R.id.action_toggle_emergency).setVisible(!classic)
+            menu.getMenu().findItem(R.id.action_toggle_emergency).setVisible(!classic && checklist != null)
                     .setTitle(emergency ? R.string.action_unmark_emergency
                             : R.string.action_mark_emergency);
             menu.setOnMenuItemClickListener(item -> {
@@ -150,7 +159,7 @@ public class Adapter1 extends BaseAdapter {
     }
 
     private void showCard(View card, String filename, String title,
-                          ChecklistProgress.Counts counts) {
+                          ChecklistProgress.Counts counts, boolean unavailable) {
         boolean emergency = EmergencyChecklists.contains(cntx, filename);
         boolean done = counts.total > 0 && counts.passed == counts.total;
         CardStyle style = emergency ? CardStyle.EMERGENCY : done ? CardStyle.DONE : CardStyle.NORMAL;
@@ -165,7 +174,9 @@ public class Adapter1 extends BaseAdapter {
         style.applyTo(card.<ProgressBar>findViewById(R.id.cl_progress), counts.passed, counts.total);
         TextView count = card.findViewById(R.id.cl_progress_count);
         count.setTextColor(textColor);
-        count.setText(cntx.getString(R.string.item_count_fraction, counts.passed, counts.total));
+        if (!unavailable) {
+            count.setText(cntx.getString(R.string.item_count_fraction, counts.passed, counts.total));
+        }
         card.<ImageButton>findViewById(R.id.cl_more).setColorFilter(textColor);
     }
 
@@ -176,7 +187,7 @@ public class Adapter1 extends BaseAdapter {
             return;
         }
         Collections.swap(names, from, to);
-        ChecklistOrder.save(cntx, names);
+        cntx.saveChecklistOrder(new ArrayList<>(names));
         notifyDataSetChanged();
     }
 }

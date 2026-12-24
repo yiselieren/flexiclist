@@ -7,6 +7,7 @@
     <string name="keep_screen_on_disabled">Normal screen timeout restored</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
 
     <string name="action_settings">Settings</string>
     <string name="action_all_checklists">All checklists</string>
@@ -71,8 +72,12 @@
     <string name="checklist_url_choose_file">Choose a checklist in %1$s</string>
     <string name="checklist_url_back">Back</string>
     <string name="checklist_url_tls_error">Could not establish a secure connection. Check the link and the server certificate.</string>
-    <string name="checklist_import_size_error">The file is too large. The limit is 1 MB.</string>
-    <string name="checklist_url_timeout">The download timed out. Try again.</string>
+    <string name="checklist_import_size_error">The file is too large. The limit is 1 MiB.</string>
+    <string name="checklist_import_item_limit">The checklist has too many items. The limit is %1$,d.</string>
+    <string name="checklist_transfer_timeout">The transfer timed out. Try again.</string>
+    <string name="checklist_transfer_busy">Too many transfers are waiting for a response. Try again shortly.</string>
+    <string name="checklist_http_retry_confirm">A secure connection could not be established. Try this address over unencrypted HTTP?</string>
+    <string name="checklist_use_http">Try HTTP</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
     <string name="checklist_progress_passed">%1$d/%2$d passed</string>
@@ -82,6 +87,13 @@
     <string name="checklist_export_error">Could not save the Markdown file</string>
     <string name="checklist_share_error">Could not share the Markdown file</string>
     <string name="checklist_read_error">Could not open the checklist</string>
+    <string name="checklist_library_error">Could not read the checklist library.</string>
+    <string name="checklist_library_loading">Loading checklists…</string>
+    <string name="checklist_unavailable">Unavailable</string>
+    <string name="checklist_progress_error">Could not save progress</string>
+    <string name="checklist_progress_saving">Saving progress…</string>
+    <string name="checklist_progress_retry">Try saving again to apply the change.</string>
+    <string name="checklist_changed">This checklist changed. Reopen it to continue.</string>
     <string name="checklist_save_error">Could not save the checklist</string>
     <string name="checklist_format_error">Check the Markdown format on line %1$d. Start with a # title. Put all items directly under the title or group them under ## topics. Add one # per subtopic level, up to ######. Start each item with a dash and a space.</string>
     <string name="checklist_no_items">This checklist has no items.</string>
@@ -96,9 +108,15 @@
     <string name="editor_discard_changes">Discard changes?</string>
     <string name="editor_discard">Discard</string>
     <string name="editor_save_conflict">This checklist changed while you were editing it. Copy your edits and reopen the checklist to review the latest version.</string>
+    <string name="editor_reset_progress">Editing this checklist requires resetting its progress. Reset progress and continue?</string>
+    <string name="editor_reset_and_edit">Reset and edit</string>
+    <string name="editor_progress_changed">Checklist progress changed while you were editing. Copy your edits, then reopen the editor and reset progress.</string>
+    <string name="editor_draft_save_error">Could not save the draft. Copy your text before leaving the editor.</string>
 
     <string name="item_forward">Forward</string>
     <string name="display_item_tap">Tap anywhere to check</string>
+    <string name="item_scroll_to_check">Scroll to read the full item</string>
+    <string name="item_check_step">Check item</string>
     <string name="display_item_passed">Passed. Tap here to uncheck</string>
     <string name="items_reset_all">Reset all</string>
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>

@@ -3,9 +3,16 @@ package com.yiselieren.flexiclist;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 /** The chosen look. High contrast uses the colors saved in Settings. */
 enum DisplayTheme {
@@ -45,6 +52,24 @@ enum DisplayTheme {
     void applyToChecklist(Activity activity) {
         // Use the Day theme for shared controls around the custom colors.
         (isClassic() ? DAY : this).applyTo(activity, true);
+    }
+
+    static void fitDisplayInsets(Activity activity) {
+        if (Build.VERSION.SDK_INT < 35) {
+            return;
+        }
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        View root = content.getChildAt(0);
+        root.setFitsSystemWindows(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        WindowCompat.getInsetsController(activity.getWindow(), root)
+                .setAppearanceLightNavigationBars(false);
+        ViewCompat.requestApplyInsets(root);
     }
 
     static int color(Context context, int attribute) {

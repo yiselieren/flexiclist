@@ -11,7 +11,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -21,6 +20,7 @@ public class Items extends Activity {
 
     private BaseAdapter adapter;
     private File temporaryChecklist;
+    private boolean savingProgress;
 
     static File checklistFile(Context context, Intent intent) {
         String filename = intent.getStringExtra("filename");
@@ -48,15 +48,21 @@ public class Items extends Activity {
             temporaryChecklist = file;
         }
 
-        ChecklistProgress progress;
-        try {
-            progress = new ChecklistProgress(this, file, getIntent().getData());
-        } catch (IOException e) {
-            Toast.makeText(this, R.string.checklist_read_error, Toast.LENGTH_LONG).show();
-            finish();
-            return;
-        }
+        ChecklistErrors.showLoading(this);
+        ChecklistRepository repository = ChecklistRepository.get(this);
+        ChecklistRepository.run(() -> repository.open(file, getIntent().getData()), (progress, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (error != null) {
+                ChecklistErrors.readAndClose(this, error);
+            } else {
+                showChecklist(theme, file, path, progress);
+            }
+        });
+    }
 
+    private void showChecklist(DisplayTheme theme, File file, int[] path, ChecklistProgress progress) {
         if (path == null && progress.flatItems != null) {
             if (progress.flatItems.entries.isEmpty()) {
                 Toast.makeText(this, R.string.checklist_no_items, Toast.LENGTH_SHORT).show();
@@ -74,7 +80,7 @@ public class Items extends Activity {
             return;
         }
 
-        showTopics(progress, topic);
+        showTopics(progress, topic, file);
         ListView rows = findViewById(R.id.items_lv);
         ItemAppearance.ListColors colors = theme.isClassic()
                 ? ItemAppearance.ListColors.load(this) : null;
@@ -86,6 +92,9 @@ public class Items extends Activity {
         int itemCount = topic == null ? 0 : topic.entries.size();
         List<ChecklistProgress.ItemList> topics = topic == null ? progress.topics : topic.topics;
         rows.setOnItemClickListener((parent, view, position, id) -> {
+            if (savingProgress) {
+                return;
+            }
             if (position < itemCount) {
                 startActivity(checklistIntent(Item.class).putExtra(Item.START_ITEM_INDEX, position));
             } else {
@@ -99,8 +108,9 @@ public class Items extends Activity {
         });
     }
 
-    private void showTopics(ChecklistProgress progress, ChecklistProgress.ItemList topic) {
+    private void showTopics(ChecklistProgress progress, ChecklistProgress.ItemList topic, File file) {
         setContentView(R.layout.display_topics);
+        DisplayTheme.fitDisplayInsets(this);
         TextView title = findViewById(R.id.topic_title);
         title.setText(topic == null ? progress.title : topic.name);
         View back = findViewById(R.id.topic_back);
@@ -113,11 +123,29 @@ public class Items extends Activity {
             back.setVisibility(View.GONE);
             View reset = findViewById(R.id.checklist_reset_button);
             reset.setVisibility(View.VISIBLE);
-            reset.setOnClickListener(view -> {
-                progress.reset();
-                adapter.notifyDataSetChanged();
-            });
+            reset.setOnClickListener(view -> resetProgress(progress, file, reset));
         }
+    }
+
+    private void resetProgress(ChecklistProgress progress, File file, View reset) {
+        savingProgress = true;
+        reset.setEnabled(false);
+        ChecklistRepository repository = ChecklistRepository.get(this);
+        ChecklistRepository.run(() -> {
+            repository.reset(file, getIntent().getData(), progress);
+            return null;
+        }, (ignored, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            savingProgress = false;
+            reset.setEnabled(true);
+            if (error == null) {
+                adapter.notifyDataSetChanged();
+            } else {
+                ChecklistErrors.progress(this, error, () -> resetProgress(progress, file, reset));
+            }
+        });
     }
 
     private Intent checklistIntent(Class<? extends Activity> screen) {
@@ -137,7 +165,9 @@ public class Items extends Activity {
     @Override
     protected void onDestroy() {
         if (isFinishing() && temporaryChecklist != null) {
-            temporaryChecklist.delete();
+            File preview = temporaryChecklist;
+            ChecklistRepository repository = ChecklistRepository.get(this);
+            ChecklistRepository.execute(() -> repository.removePreview(preview));
         }
         super.onDestroy();
     }

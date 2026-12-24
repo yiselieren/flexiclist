@@ -6,10 +6,9 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 final class ChecklistOrder {
     private static final String PREFERENCES = "checklist_order";
@@ -17,36 +16,32 @@ final class ChecklistOrder {
 
     private ChecklistOrder() {}
 
-    static ArrayList<String> load(Context context, List<String> filenames) {
+    static ArrayList<String> load(Context context) throws IOException {
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         String stored = preferences.getString(ORDER, "[]");
-        Set<String> remaining = new LinkedHashSet<>(filenames);
-        ArrayList<String> order = new ArrayList<>(filenames.size());
+        ArrayList<String> order = new ArrayList<>();
 
         try {
             JSONArray saved = new JSONArray(stored);
             for (int index = 0; index < saved.length(); index++) {
                 String filename = saved.optString(index);
-                if (remaining.remove(filename)) {
+                if (!filename.isEmpty() && filename.indexOf('/') < 0
+                        && !filename.equals(".") && !filename.equals("..") && !order.contains(filename)) {
                     order.add(filename);
                 }
             }
-        } catch (JSONException ignored) {
-            // Fall back to the current list if a saved preference cannot be read.
-        }
-
-        order.addAll(remaining);
-        String updated = new JSONArray(order).toString();
-        if (!updated.equals(stored)) {
-            preferences.edit().putString(ORDER, updated).apply();
+        } catch (JSONException e) {
+            throw new IOException("Could not read the checklist order", e);
         }
         return order;
     }
 
-    static void save(Context context, List<String> order) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    static void save(Context context, List<String> order) throws IOException {
+        if (!context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 .edit()
                 .putString(ORDER, new JSONArray(order).toString())
-                .apply();
+                .commit()) {
+            throw new IOException("Could not save the checklist order");
+        }
     }
 }

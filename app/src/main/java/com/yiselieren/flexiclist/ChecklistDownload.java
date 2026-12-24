@@ -1,6 +1,7 @@
 package com.yiselieren.flexiclist;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 
 import java.io.BufferedReader;
@@ -9,7 +10,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.SocketException;
@@ -26,10 +26,9 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLPeerUnverifiedException;
 
 final class ChecklistDownload {
-    private static final int MAX_BYTES = 1024 * 1024;
+    static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_REDIRECTS = 5;
     private static final int SOCKET_TIMEOUT_MS = 10_000;
-    private static final long DOWNLOAD_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(30);
     private static final String CHECKLIST_MEDIA_TYPES =
             "text/markdown, text/plain, text/html;q=0.9, */*;q=0.1";
     private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://");
@@ -55,33 +54,44 @@ final class ChecklistDownload {
         return new ChecklistDownload(checklist, filename, null, null);
     }
 
-    static ChecklistDownload fromDocument(Context context, Uri uri, boolean enforceLimits)
+    static ChecklistDownload fromDocument(Context context, Uri uri, boolean preview, TransferRequest request)
             throws IOException {
-        long deadline = System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
-        Checklist checklist;
-        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
-            if (input == null) {
+        byte[] bytes;
+        try (AssetFileDescriptor descriptor = context.getContentResolver()
+                .openAssetFileDescriptor(uri, "r", request.provider)) {
+            if (descriptor == null) {
                 throw new IOException("Document provider did not open the file");
             }
-            InputStream contents = input;
-            if (enforceLimits) {
-                contents = new ByteArrayInputStream(readBytes(input, deadline));
+            request.track(() -> TransferRequest.close(descriptor));
+            if (descriptor.getDeclaredLength() > MAX_BYTES) {
+                throw new SizeLimitException();
             }
-            try (BufferedReader reader = Utils.utf8Reader(contents)) {
-                checklist = Checklist.readMarkdown(reader);
+            try (InputStream input = descriptor.createInputStream()) {
+                request.track(() -> TransferRequest.close(input));
+                bytes = readBytes(input, request::checkActive);
             }
+        } finally {
+            request.untrack();
         }
-        return new ChecklistDownload(checklist, Utils.getDisplayName(context, uri), null, uri);
+        Checklist checklist;
+        try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(bytes))) {
+            checklist = Checklist.readMarkdown(reader);
+        }
+        String name = preview ? null : request.optionalDisplayName(context, uri);
+        return new ChecklistDownload(checklist, name, null, uri);
     }
 
-    static URL parseUrl(String address) throws MalformedURLException {
+    record Address(URL url, boolean schemeOmitted) {}
+
+    static Address parseUrl(String address) throws MalformedURLException {
         String link = address.trim();
+        boolean omitted = !SCHEME.matcher(link).find();
         if (link.startsWith("//")) {
             link = "https:" + link;
-        } else if (!SCHEME.matcher(link).find()) {
+        } else if (omitted) {
             link = "https://" + link;
         }
-        return requireWebUrl(new URL(link));
+        return new Address(requireWebUrl(new URL(link)), omitted);
     }
 
     static URL requireWebUrl(URL url) throws MalformedURLException {
@@ -93,35 +103,31 @@ final class ChecklistDownload {
         return url;
     }
 
-    static ChecklistDownload fetch(URL url, boolean allowHttpFallback) throws IOException {
+    static ChecklistDownload fetch(Address address, TransferRequest request) throws IOException {
         Response response =
-                fetchResponse(url, allowHttpFallback, CHECKLIST_MEDIA_TYPES, deadline(), false);
+                fetchResponse(address.url(), address.schemeOmitted(), CHECKLIST_MEDIA_TYPES, request, false);
         return readResult(response.url(), response.contentType(), response.body());
     }
 
-    static long deadline() {
-        return System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
+    static byte[] fetchBody(URL url, String accept, TransferRequest request) throws IOException {
+        return fetchResponse(url, false, accept, request, false).body();
     }
 
-    static byte[] fetchBody(URL url, String accept, long deadline) throws IOException {
-        return fetchResponse(url, false, accept, deadline, false).body();
+    static byte[] fetchUncachedBody(URL url, String accept, TransferRequest request) throws IOException {
+        return fetchResponse(url, false, accept, request, true).body();
     }
 
-    static byte[] fetchUncachedBody(URL url, String accept, long deadline) throws IOException {
-        return fetchResponse(url, false, accept, deadline, true).body();
-    }
-
-    private static Response fetchResponse(URL url, boolean allowHttpFallback, String accept,
-                                          long deadline, boolean bypassCache) throws IOException {
-        boolean tryHttp = allowHttpFallback && url.getProtocol().equals("https");
+    private static Response fetchResponse(URL url, boolean offerHttp, String accept,
+                                          TransferRequest request, boolean bypassCache) throws IOException {
         int redirects = 0;
         while (true) {
-            checkDeadline(deadline);
+            request.checkActive();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             try {
+                request.track(connection::disconnect);
                 connection.setInstanceFollowRedirects(false);
                 int timeout = (int) Math.max(1, Math.min(SOCKET_TIMEOUT_MS,
-                        TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
+                        TimeUnit.NANOSECONDS.toMillis(request.deadline - System.nanoTime())));
                 connection.setConnectTimeout(timeout);
                 connection.setReadTimeout(timeout);
                 connection.setRequestProperty("Accept", accept);
@@ -130,19 +136,19 @@ final class ChecklistDownload {
                     connection.setRequestProperty("Cache-Control", "no-cache, no-store");
                 }
 
+                int status;
                 try {
                     connection.connect();
+                    status = connection.getResponseCode();
                 } catch (IOException e) {
-                    if (!tryHttp || !httpsUnavailable(e)) {
-                        throw e;
+                    request.checkActive();
+                    URL retry = httpRetryAddress(new Address(url, offerHttp && redirects == 0), e);
+                    if (retry != null) {
+                        throw new HttpRetryException(retry, e);
                     }
-                    url = new URL("http", url.getHost(), url.getPort(), url.getFile());
-                    tryHttp = false;
-                    continue;
+                    throw e;
                 }
-                tryHttp = false;
 
-                int status = connection.getResponseCode();
                 if (isRedirect(status)) {
                     if (redirects == MAX_REDIRECTS) {
                         throw new IOException("Too many redirects");
@@ -155,9 +161,10 @@ final class ChecklistDownload {
                     throw new HttpStatusException(status);
                 }
 
-                return new Response(url, connection.getContentType(), readBody(connection, deadline));
+                return new Response(url, connection.getContentType(), readBody(connection, request));
             } finally {
                 connection.disconnect();
+                request.untrack();
             }
         }
     }
@@ -177,6 +184,14 @@ final class ChecklistDownload {
             }
             throw e;
         }
+    }
+
+    static URL httpRetryAddress(Address address, IOException error) throws MalformedURLException {
+        URL url = address.url();
+        if (!address.schemeOmitted() || !url.getProtocol().equals("https") || !httpsUnavailable(error)) {
+            return null;
+        }
+        return new URL("http", url.getHost(), url.getPort(), url.getFile());
     }
 
     private static boolean httpsUnavailable(IOException error) {
@@ -209,27 +224,31 @@ final class ChecklistDownload {
         return transportFailure;
     }
 
-    private static byte[] readBody(HttpURLConnection connection, long deadline) throws IOException {
+    private static byte[] readBody(HttpURLConnection connection, TransferRequest request) throws IOException {
         if (connection.getContentLength() > MAX_BYTES) {
             throw new SizeLimitException();
         }
         try (InputStream input = connection.getInputStream()) {
-            return readBytes(input, deadline);
+            return readBytes(input, request::checkActive);
         }
     }
 
-    private static byte[] readBytes(InputStream input, long deadline) throws IOException {
+    static byte[] readBytes(InputStream input, ActiveCheck check) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int count;
-        while ((count = input.read(buffer)) != -1) {
-            checkDeadline(deadline);
+        while (true) {
+            check.run();
+            count = input.read(buffer);
+            if (count == -1) {
+                break;
+            }
             if (count > MAX_BYTES - bytes.size()) {
                 throw new SizeLimitException();
             }
             bytes.write(buffer, 0, count);
         }
-        checkDeadline(deadline);
+        check.run();
         return bytes.toByteArray();
     }
 
@@ -240,7 +259,7 @@ final class ChecklistDownload {
                 || status == 307 || status == 308;
     }
 
-    private static URL redirectUrl(URL current, String location) throws IOException {
+    static URL redirectUrl(URL current, String location) throws IOException {
         if (location == null || location.trim().isEmpty()) {
             throw new IOException("Redirect missing a destination");
         }
@@ -251,12 +270,12 @@ final class ChecklistDownload {
         return next;
     }
 
-    private static void checkDeadline(long deadline) throws IOException {
-        if (Thread.currentThread().isInterrupted()) {
-            throw new InterruptedIOException("Download cancelled");
-        }
-        if (System.nanoTime() - deadline >= 0) {
-            throw new SocketTimeoutException("Checklist download timed out");
+    static final class HttpRetryException extends IOException {
+        final URL target;
+
+        HttpRetryException(URL target, IOException cause) {
+            super(cause);
+            this.target = target;
         }
     }
 
@@ -269,6 +288,10 @@ final class ChecklistDownload {
     }
 
     static final class SizeLimitException extends IOException {
+    }
+
+    interface ActiveCheck {
+        void run() throws IOException;
     }
 
 }

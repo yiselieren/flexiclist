@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class Checklist {
+    static final int MAX_ITEMS = 10_000;
     private static final String TITLE = "# ";
     private static final String INFO_START = "<!-- flexiclist-info";
     private static final String INFO_END = "-->";
@@ -56,6 +57,8 @@ final class Checklist {
         }
     }
 
+    static final class ItemLimitException extends IOException {}
+
     static Checklist readMarkdown(BufferedReader reader) throws IOException {
         return read(reader, null);
     }
@@ -76,7 +79,8 @@ final class Checklist {
         }
 
         if (line != null && line.startsWith(TITLE)) {
-            return parseMarkdown(reader, line, lineNumber);
+            return parseMarkdown(reader, line, lineNumber,
+                    fallbackTitle == null ? MAX_ITEMS : Integer.MAX_VALUE);
         }
         if (fallbackTitle != null) {
             return parseLegacy(reader, line, fallbackTitle);
@@ -84,7 +88,8 @@ final class Checklist {
         throw new FormatException(lineNumber);
     }
 
-    private static Checklist parseMarkdown(BufferedReader reader, String titleLine, int lineNumber)
+    private static Checklist parseMarkdown(BufferedReader reader, String titleLine, int lineNumber,
+                                           int maxItems)
             throws IOException {
         String title = titleLine.substring(TITLE.length()).trim();
         if (title.isEmpty()) {
@@ -97,6 +102,7 @@ final class Checklist {
         boolean allowInfo = true;
         StringBuilder info = null;
         int infoStartLine = 0;
+        int itemCount = 0;
         String line;
         while ((line = reader.readLine()) != null) {
             lineNumber++;
@@ -141,6 +147,9 @@ final class Checklist {
                 activeTopics.subList(depth, activeTopics.size()).clear();
                 activeTopics.add(topic);
             } else if (line.startsWith(ITEM)) {
+                if (++itemCount > maxItems) {
+                    throw new ItemLimitException();
+                }
                 Entry entry = new Entry(line.substring(ITEM.length()));
                 if (entry.description.isEmpty()) {
                     throw new FormatException(lineNumber);
@@ -161,26 +170,36 @@ final class Checklist {
             throws IOException {
         Checklist checklist = new Checklist(fallbackTitle);
         Topic topic = null;
+        int lineNumber = 1;
         boolean hasTitle = false;
-        for (; line != null; line = reader.readLine()) {
+        for (; line != null; line = reader.readLine(), lineNumber++) {
             String text = line.trim();
             if (text.isEmpty()) {
                 continue;
             }
-            if (topic == null && text.startsWith("*****") && text.endsWith("****")) {
+            if (!hasTitle && text.length() > 9 && text.startsWith("*****") && text.endsWith("****")) {
                 String title = text.substring(5).replaceFirst("\\*+$", "").trim();
-                if (!title.isEmpty()) {
-                    checklist.title = title;
+                if (title.isEmpty()) {
+                    throw new FormatException(lineNumber);
                 }
+                checklist.title = title;
                 hasTitle = true;
+            } else if (!hasTitle) {
+                throw new FormatException(lineNumber);
             } else if (line.startsWith(" ")) {
                 topic = checklist.addTopic(text);
             } else if (topic != null) {
                 String itemText = text.replaceFirst("^[0-9]+\\. ", "").trim();
-                topic.items.add(new Entry(itemText));
+                Entry item = new Entry(itemText);
+                if (item.description.isEmpty()) {
+                    throw new FormatException(lineNumber);
+                }
+                topic.items.add(item);
+            } else {
+                throw new FormatException(lineNumber);
             }
         }
-        if (!hasTitle && checklist.topics.isEmpty()) {
+        if (!hasTitle) {
             throw new FormatException(1);
         }
         return checklist;
