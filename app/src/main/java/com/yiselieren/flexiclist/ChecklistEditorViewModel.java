@@ -9,12 +9,9 @@ import androidx.lifecycle.MutableLiveData;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
 
 public final class ChecklistEditorViewModel extends AndroidViewModel {
     enum Status { LOADING, READY, READ_FAILED, SAVING, SAVED, SAVE_FAILED, CONFLICT, PROGRESS_CHANGED }
@@ -25,6 +22,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private final MutableLiveData<Boolean> draftFailed = new MutableLiveData<>();
     private File file;
+    private String draftId;
     private DraftFile draft;
     private String retainedText;
 
@@ -49,7 +47,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
             return;
         }
         this.file = file;
-        draft = new DraftFile(new File(new File(getApplication().getFilesDir(), ".drafts"), draftId));
+        this.draftId = draftId;
         state.setValue(new State(Status.LOADING, null, null));
         ChecklistRepository.execute(() -> loadDocument(unversionedDraft));
     }
@@ -57,6 +55,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
     private void loadDocument(String unversionedDraft) {
         DraftFile.Draft restored;
         try {
+            draft = ChecklistRepository.get(getApplication()).drafts().open(file.getName(), draftId);
             restored = draft.read();
         } catch (IOException e) {
             state.postValue(new State(Status.READ_FAILED, null, e));
@@ -67,13 +66,9 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
         }
 
         try {
-            MessageDigest digest = DraftFile.digest();
-            Checklist checklist;
-            try (BufferedReader reader = Utils.utf8Reader(
-                    new DigestInputStream(new FileInputStream(file), digest))) {
-                checklist = Checklist.readSaved(reader, Utils.fileStem(file.getName()));
-            }
-            String revision = DraftFile.revision(digest);
+            Utils.LoadedChecklist loaded = Utils.loadChecklist(file);
+            Checklist checklist = loaded.checklist();
+            String revision = loaded.revision();
             String originalRevision = restored == null ? revision : restored.revision();
             Document document = new Document(checklist.title, checklist.toMarkdown(),
                     originalRevision, restored == null ? null : restored.text());
@@ -100,7 +95,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
         Document document = current.document();
         ChecklistRepository.execute(() -> {
             try {
-                if (text.equals(document.markdown()) && document.restoredText() == null) {
+                if (text.equals(document.markdown()) || !file.isFile()) {
                     draft.discard();
                 } else {
                     draft.write(new DraftFile.Draft(document.revision(), text));
@@ -116,7 +111,20 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
     }
 
     void discardDraft() {
-        ChecklistRepository.execute(draft::discard);
+        ChecklistRepository.execute(() -> {
+            if (draft != null) {
+                draft.discard();
+            }
+        });
+    }
+
+    @Override
+    protected void onCleared() {
+        if (file != null) {
+            ChecklistRepository.execute(() ->
+                    ChecklistRepository.get(getApplication()).drafts().close(file.getName(), draftId));
+        }
+        super.onCleared();
     }
 
     void save(String text) {
@@ -132,7 +140,9 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
 
     private void saveDocument(Document document, String text) {
         try {
-            draft.write(new DraftFile.Draft(document.revision(), text));
+            if (file.isFile()) {
+                draft.write(new DraftFile.Draft(document.revision(), text));
+            }
             if (text.getBytes(StandardCharsets.UTF_8).length > ChecklistDownload.MAX_BYTES) {
                 throw new ChecklistDownload.SizeLimitException();
             }
@@ -140,7 +150,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
             try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
                 edited = Checklist.readMarkdown(reader);
             }
-            if (!DraftFile.matches(file, document.revision())) {
+            if (file.length() > ChecklistDownload.MAX_BYTES || !DraftFile.matches(file, document.revision())) {
                 state.postValue(new State(Status.CONFLICT, document, null));
                 return;
             }

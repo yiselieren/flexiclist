@@ -1,5 +1,7 @@
 package com.yiselieren.flexiclist;
 
+import android.graphics.text.LineBreaker;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.Layout;
@@ -91,6 +93,12 @@ public class Editor extends AppCompatActivity implements TextWatcher {
 
         progress = findViewById(R.id.edit_progress);
         editText = findViewById(R.id.edit_txt);
+        if (Build.VERSION.SDK_INT >= 29) {
+            editText.setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE);
+        }
+        if (Build.VERSION.SDK_INT >= 23) {
+            editText.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        }
         editText.setEnabled(false);
         editor = new ViewModelProvider(this).get(ChecklistEditorViewModel.class);
         restoredUi = savedInstanceState;
@@ -183,6 +191,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
             message = getString(R.string.editor_progress_changed);
         } else if (state.error() instanceof Checklist.FormatException
                 || state.error() instanceof Checklist.ItemLimitException
+                || state.error() instanceof Checklist.TopicLimitException
                 || state.error() instanceof ChecklistDownload.SizeLimitException) {
             message = ChecklistErrors.read(this, state.error());
         } else {
@@ -201,6 +210,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
             return;
         }
         if (!edited || TextUtils.equals(originalText, editText.getText())) {
+            editor.discardDraft();
             finish();
             return;
         }

@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -75,6 +76,12 @@ final class DraftFile {
 
     static String revision(MessageDigest digest) {
         return new BigInteger(1, digest.digest()).toString(16);
+    }
+
+    static String hashText(String text) {
+        MessageDigest digest = digest();
+        digest.update(text.getBytes(StandardCharsets.UTF_8));
+        return revision(digest);
     }
 
     static String revision(File file) throws IOException {

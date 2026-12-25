@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path=".drafts" />
+    <exclude domain="file" path=".deleting" />
+    <exclude domain="sharedpref" path="checklist_progress.xml" />
+</full-backup-content>

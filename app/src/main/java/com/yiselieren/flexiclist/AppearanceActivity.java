@@ -19,6 +19,7 @@ public final class AppearanceActivity extends Activity {
         selected.applyToDisplay(this, false);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.display_appearance);
+        findViewById(R.id.custom_theme_card).setClipToOutline(true);
         DisplayTheme.fitDisplayInsets(this);
         ((TextView) findViewById(R.id.topic_title)).setText(R.string.action_appearance);
         findViewById(R.id.topic_back).setOnClickListener(view -> finish());

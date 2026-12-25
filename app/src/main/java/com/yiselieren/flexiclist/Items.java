@@ -10,17 +10,21 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.lifecycle.ViewModelProvider;
+
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
-public class Items extends Activity {
+public class Items extends ComponentActivity {
     static final String TOPIC_PATH = "topicPath";
     static final String TEMPORARY_CHECKLIST = "temporaryChecklist";
 
     private BaseAdapter adapter;
     private File temporaryChecklist;
-    private boolean savingProgress;
+    private ProgressOperation progressOperation;
 
     static File checklistFile(Context context, Intent intent) {
         String filename = intent.getStringExtra("filename");
@@ -37,6 +41,15 @@ public class Items extends Activity {
         DisplayTheme theme = DisplayTheme.load(this);
         theme.applyToDisplay(this, true);
         super.onCreate(savedInstanceState);
+        progressOperation = new ViewModelProvider(this).get(ProgressOperation.class);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (canLeave()) {
+                    finish();
+                }
+            }
+        });
 
         File file = checklistFile(this, getIntent());
         if (file == null) {
@@ -92,7 +105,7 @@ public class Items extends Activity {
         int itemCount = topic == null ? 0 : topic.entries.size();
         List<ChecklistProgress.ItemList> topics = topic == null ? progress.topics : topic.topics;
         rows.setOnItemClickListener((parent, view, position, id) -> {
-            if (savingProgress) {
+            if (!canLeave()) {
                 return;
             }
             if (position < itemCount) {
@@ -106,6 +119,20 @@ public class Items extends Activity {
                 startActivity(checklistIntent(screen).putExtra(TOPIC_PATH, childPath));
             }
         });
+        progressOperation.state().observe(this, state -> {
+            findViewById(R.id.checklist_reset_button)
+                    .setEnabled(progress.progressKnown() && !progressOperation.isPending());
+            if (state == null || state.pending()) {
+                return;
+            }
+            if (state.error() == null) {
+                progressOperation.clear();
+                adapter.notifyDataSetChanged();
+            } else {
+                ChecklistErrors.progress(this, state.error(), progressOperation::retry,
+                        progressOperation::clear);
+            }
+        });
     }
 
     private void showTopics(ChecklistProgress progress, ChecklistProgress.ItemList topic, File file) {
@@ -114,38 +141,41 @@ public class Items extends Activity {
         TextView title = findViewById(R.id.topic_title);
         title.setText(topic == null ? progress.title : topic.name);
         View back = findViewById(R.id.topic_back);
-        back.setOnClickListener(view -> finish());
+        back.setOnClickListener(view -> {
+            if (canLeave()) {
+                finish();
+            }
+        });
         View home = findViewById(R.id.display_home);
         home.setVisibility(View.VISIBLE);
-        home.setOnClickListener(view -> MainActivity.showFrom(this));
+        home.setOnClickListener(view -> {
+            if (canLeave()) {
+                MainActivity.showFrom(this);
+            }
+        });
         if (topic == null) {
             // Back would lead to the same screen as the home button.
             back.setVisibility(View.GONE);
-            View reset = findViewById(R.id.checklist_reset_button);
+            TextView reset = findViewById(R.id.checklist_reset_button);
             reset.setVisibility(View.VISIBLE);
-            reset.setOnClickListener(view -> resetProgress(progress, file, reset));
+            reset.setEnabled(progress.progressKnown());
+            if (!progress.progressKnown()) {
+                reset.setText(R.string.checklist_progress_unknown_short);
+            }
+            ChecklistRepository repository = ChecklistRepository.get(this);
+            reset.setOnClickListener(view -> progressOperation.start(() -> {
+                repository.reset(file, progress);
+                return null;
+            }));
         }
     }
 
-    private void resetProgress(ChecklistProgress progress, File file, View reset) {
-        savingProgress = true;
-        reset.setEnabled(false);
-        ChecklistRepository repository = ChecklistRepository.get(this);
-        ChecklistRepository.run(() -> {
-            repository.reset(file, getIntent().getData(), progress);
-            return null;
-        }, (ignored, error) -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            savingProgress = false;
-            reset.setEnabled(true);
-            if (error == null) {
-                adapter.notifyDataSetChanged();
-            } else {
-                ChecklistErrors.progress(this, error, () -> resetProgress(progress, file, reset));
-            }
-        });
+    private boolean canLeave() {
+        if (progressOperation.isPending()) {
+            Toast.makeText(this, R.string.checklist_progress_saving, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        return true;
     }
 
     private Intent checklistIntent(Class<? extends Activity> screen) {

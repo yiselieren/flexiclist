@@ -1,9 +1,11 @@
 package com.yiselieren.flexiclist;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -16,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -23,17 +26,25 @@ import java.util.concurrent.Executors;
 final class ChecklistRepository {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final int MAX_OPEN_SNAPSHOTS = 4;
+    private static final String LEGACY_PROGRESS = "checklist_progress";
 
     private final Context context;
-    private final Map<File, Cached> cache = new HashMap<>();
-    private final ProgressFile progressFile;
-    private final File storedProgress;
+    private final Map<File, Cached> cache = new LinkedHashMap<>(8, 0.75f, true);
+    private final Map<File, CachedRow> summaries = new HashMap<>();
+    private final Set<ChecklistProgress> openSnapshots =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private final ProgressStorage progressStorage;
+    private final File deletingDirectory;
     private Map<String, Set<String>> savedProgress;
+    private DraftStore drafts;
+    private boolean prunedDrafts;
 
     ChecklistRepository(Context context) {
         this.context = context;
-        storedProgress = new File(context.getFilesDir(), ".progress");
-        progressFile = new ProgressFile(storedProgress);
+        File directory = context.getFilesDir();
+        progressStorage = new ProgressStorage(directory);
+        deletingDirectory = new File(directory, ".deleting");
     }
 
     static ChecklistRepository get(Context context) {
@@ -55,82 +66,231 @@ final class ChecklistRepository {
         });
     }
 
-    record Row(ChecklistProgress progress, IOException error) {}
+    record Row(String title, ChecklistProgress.Counts counts, boolean progressKnown,
+               IOException error, boolean missing) {}
 
-    private record Cached(long length, long modified, String key, ChecklistProgress progress) {}
+    record Library(Map<String, Row> rows, boolean orderAvailable, boolean progressAvailable) {
+        boolean hasTitle(String title) {
+            String displayTitle = libraryTitle(title);
+            for (Row row : rows.values()) {
+                if (row.error() == null && row.title().equalsIgnoreCase(displayTitle)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private record Stamp(long length, long modified) {
+        static Stamp read(File file) throws IOException {
+            if (!file.isFile() || !file.canRead()) {
+                throw new FileNotFoundException(file.getName());
+            }
+            return new Stamp(file.length(), file.lastModified());
+        }
+    }
+
+    private record Cached(Stamp stamp, Uri source, ChecklistProgress progress) {}
+    private record CachedRow(Stamp stamp, Row row) {}
 
     ChecklistProgress open(File file, Uri uri) throws IOException {
-        if (!file.isFile() || !file.canRead()) {
-            throw new FileNotFoundException(file.getName());
-        }
-        long length = file.length();
-        long modified = file.lastModified();
-        String key = ChecklistProgress.key(file, uri);
+        Stamp stamp = Stamp.read(file);
+        Map<String, Set<String>> stored = readableProgress();
         Cached previous = cache.get(file);
-        if (previous != null && previous.length == length && previous.modified == modified
-                && previous.key.equals(key)) {
+        if (previous != null && previous.stamp.equals(stamp)
+                && java.util.Objects.equals(previous.source, uri)
+                && previous.progress.progressKnown() == (stored != null)
+                && DraftFile.matches(file, previous.progress.revision)) {
             return previous.progress;
         }
-        ChecklistProgress progress = new ChecklistProgress(Utils.readChecklist(file), checked(key));
-        cache.put(file, new Cached(length, modified, key, progress));
+        Utils.LoadedChecklist loaded = Utils.loadChecklist(file);
+        String key = ChecklistProgress.key(file, uri, loaded.revision());
+        ChecklistProgress progress = new ChecklistProgress(loaded.checklist(), key, loaded.revision(),
+                checked(stored, key));
+        openSnapshots.add(progress);
+        cache.put(file, new Cached(stamp, uri, progress));
+        if (cache.size() > MAX_OPEN_SNAPSHOTS) {
+            cache.remove(cache.keySet().iterator().next());
+        }
         return progress;
     }
 
-    Map<String, Row> library() throws IOException {
+    Library library() throws IOException {
+        if (!prunedDrafts) {
+            try {
+                drafts().prune(System.currentTimeMillis());
+                prunedDrafts = true;
+            } catch (IOException e) {
+                Log.w("FlexiCList", "Could not clean up old drafts", e);
+            }
+        }
+        Set<String> pending = pendingDeletions();
+        for (String filename : new HashSet<>(pending)) {
+            try {
+                finishDelete(filename);
+                pending.remove(filename);
+            } catch (IOException ignored) {
+                // The staged file and its reservation survive for Retry or the next startup.
+            }
+        }
         File[] files = context.getFilesDir().listFiles();
         if (files == null) {
             throw new IOException("Could not list saved checklists");
         }
-        List<String> order = ChecklistOrder.load(context);
-        Set<String> known = new HashSet<>(order);
+        List<String> order;
+        boolean orderAvailable;
+        try {
+            order = ChecklistOrder.load(context);
+            orderAvailable = true;
+        } catch (IOException e) {
+            order = Collections.emptyList();
+            orderAvailable = false;
+        }
+        Map<String, Set<String>> stored = readableProgress();
         Map<String, Row> rows = new LinkedHashMap<>();
         for (String filename : order) {
-            rows.put(filename, libraryRow(filename));
+            rows.put(filename, libraryRow(filename, stored, pending.contains(filename)));
+        }
+        for (String filename : pending) {
+            if (!rows.containsKey(filename)) {
+                rows.put(filename, libraryRow(filename, stored, true));
+            }
         }
         for (File file : files) {
             String name = file.getName();
-            if (file.isFile() && !known.contains(name)
+            if (file.isFile() && !rows.containsKey(name)
                     && (ChecklistDirectory.isChecklistFile(name) || Utils.hasChecklistHeader(file))) {
-                rows.put(name, libraryRow(name));
+                rows.put(name, libraryRow(name, stored, false));
             }
         }
-        if (rows.size() != order.size()) {
-            ChecklistOrder.save(context, new ArrayList<>(rows.keySet()));
+        Set<File> present = new HashSet<>();
+        for (String filename : rows.keySet()) {
+            present.add(savedFile(filename));
         }
-        return rows;
+        summaries.keySet().retainAll(present);
+        if (orderAvailable && rows.size() != order.size()) {
+            try {
+                ChecklistOrder.save(context, new ArrayList<>(rows.keySet()));
+            } catch (IOException e) {
+                orderAvailable = false;
+            }
+        }
+        return new Library(rows, orderAvailable, stored != null);
     }
 
-    private Row libraryRow(String filename) {
-        try {
-            return new Row(open(savedFile(filename), null), null);
-        } catch (IOException e) {
-            return new Row(null, e);
+    private Row libraryRow(String filename, Map<String, Set<String>> stored, boolean pending) {
+        File file = savedFile(filename);
+        if (pending) {
+            return new Row(libraryTitle(Utils.fileStem(filename)), null, false,
+                    new PendingDeletionException(), false);
         }
+        try {
+            Stamp stamp = Stamp.read(file);
+            CachedRow previous = summaries.get(file);
+            if (previous != null && previous.stamp.equals(stamp)
+                    && previous.row.progressKnown() == (stored != null)) {
+                return previous.row;
+            }
+
+            Checklist checklist = Utils.readChecklist(file);
+            String key = ChecklistProgress.savedKey(filename);
+            Set<String> passed = checked(stored, key);
+            ChecklistProgress.Counts counts = passed == null || passed.isEmpty()
+                    ? new ChecklistProgress.Counts(0, checklist.itemCount())
+                    : new ChecklistProgress(checklist, key, "", passed).totalCounts();
+            Row row = new Row(libraryTitle(checklist.title), counts, stored != null, null, false);
+            summaries.put(file, new CachedRow(stamp, row));
+            return row;
+        } catch (IOException e) {
+            invalidate(file);
+            return new Row(libraryTitle(Utils.fileStem(filename)), null, false, e, !file.exists());
+        }
+    }
+
+    static String libraryTitle(String title) {
+        int end = Math.min(title.length(), 300);
+        if (end == title.length()) {
+            return title;
+        }
+        if (Character.isHighSurrogate(title.charAt(end - 1))) {
+            end--;
+        }
+        return title.substring(0, end) + "…";
     }
 
     File savedFile(String filename) {
         return new File(context.getFilesDir(), filename);
     }
 
+    File create(String requested, int template) throws IOException {
+        Set<String> reserved = reservedNames();
+        File destination = savedFile(Utils.markdownFileName(requested));
+        if (destination.exists() || savedFile(requested).exists()
+                || reserved.contains(destination.getName()) || reserved.contains(requested)) {
+            return null;
+        }
+        Utils.copyResource(context, template, destination);
+        invalidate(destination);
+        return destination;
+    }
+
+    File importChecklist(Checklist checklist, String name) throws IOException {
+        File destination = Utils.uniqueImportFile(context.getFilesDir(), name, reservedNames());
+        save(destination, checklist);
+        return destination;
+    }
+
+    private Set<String> reservedNames() throws IOException {
+        Set<String> names = EmergencyChecklists.load(context);
+        names.addAll(pendingDeletions());
+        try {
+            names.addAll(ChecklistOrder.load(context));
+        } catch (IOException ignored) {
+            // A damaged order stays in place while progress, flags and files reserve their names.
+        }
+        for (String key : progress().keySet()) {
+            String name = ChecklistProgress.savedName(key);
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    void restoreMissing(String filename, Checklist checklist) throws IOException {
+        File destination = savedFile(filename);
+        if (destination.exists() || pendingDeletions().contains(filename)
+                || !ChecklistOrder.load(context).contains(filename)) {
+            throw new ChangedException();
+        }
+        Utils.markdownBytes(checklist);
+        reset(destination, null);
+        save(destination, checklist);
+    }
+
     void removePreview(File file) {
-        cache.remove(file);
+        invalidate(file);
         file.delete();
     }
 
     void save(File file, Checklist checklist) throws IOException {
         Utils.saveChecklist(file, checklist);
+        invalidate(file);
+    }
+
+    private void invalidate(File file) {
         cache.remove(file);
+        summaries.remove(file);
     }
 
     boolean hasProgress(File file) throws IOException {
-        return !checked(ChecklistProgress.key(file, null)).isEmpty();
+        return !checked(progress(), ChecklistProgress.savedKey(file.getName())).isEmpty();
     }
 
-    void setChecked(File file, Uri uri, ChecklistProgress expected, String itemKey, boolean checked)
+    void setChecked(File file, ChecklistProgress expected, String itemKey, boolean checked)
             throws IOException {
-        verifyCurrent(file, uri, expected);
-        String key = ChecklistProgress.key(file, uri);
-        Set<String> current = checked(key);
+        verifyCurrent(file, expected);
+        Set<String> current = checked(progress(), expected.key);
         if (current.contains(itemKey) == checked) {
             return;
         }
@@ -140,87 +300,162 @@ final class ChecklistRepository {
         } else {
             updated.remove(itemKey);
         }
-        writeProgress(key, Collections.unmodifiableSet(updated));
+        writeProgress(expected.key, Collections.unmodifiableSet(updated));
     }
 
-    void reset(File file, Uri uri, ChecklistProgress expected) throws IOException {
+    void reset(File file, ChecklistProgress expected) throws IOException {
         if (expected != null) {
-            verifyCurrent(file, uri, expected);
+            verifyCurrent(file, expected);
         }
-        String key = ChecklistProgress.key(file, uri);
-        if (!checked(key).isEmpty()) {
+        String key = expected == null ? ChecklistProgress.savedKey(file.getName()) : expected.key;
+        if (!checked(progress(), key).isEmpty()) {
             writeProgress(key, Collections.emptySet());
         }
     }
 
-    private void verifyCurrent(File file, Uri uri, ChecklistProgress expected) throws IOException {
-        if (open(file, uri) != expected) {
+    private static void verifyCurrent(File file, ChecklistProgress expected) throws IOException {
+        if (file.length() > ChecklistDownload.MAX_BYTES || !DraftFile.matches(file, expected.revision)) {
             throw new ChangedException();
         }
     }
 
-    void resetAll() throws IOException {
-        Map<String, Set<String>> empty = new HashMap<>();
-        progressFile.write(empty);
-        savedProgress = empty;
-        for (Cached cached : cache.values()) {
-            cached.progress.update(Collections.emptySet());
+    void resetAll(boolean recover) throws IOException {
+        if (recover && readableProgress() != null) {
+            return;
         }
+        if (!recover) {
+            progress();
+        }
+        progressStorage.reset(recover);
+        savedProgress = new HashMap<>();
+        retireLegacyProgress();
+        summaries.clear();
+        for (ChecklistProgress active : openSnapshots) {
+            active.update(Collections.emptySet());
+        }
+    }
+
+    void recoverOrder() throws IOException {
+        Library library = library();
+        ChecklistOrder.save(context, new ArrayList<>(library.rows().keySet()));
     }
 
     void delete(String filename) throws IOException {
+        progress();
+        ChecklistOrder.load(context);
         File file = savedFile(filename);
-        reset(file, null, null);
-        if (!file.delete() && file.exists()) {
-            throw new IOException("Could not delete the checklist");
+        File staged = new File(deletingDirectory, filename);
+        if (!staged.exists()) {
+            ChecklistDeletion.stage(file, staged);
         }
-        cache.remove(file);
-        List<String> order = ChecklistOrder.load(context);
-        order.remove(filename);
-        ChecklistOrder.save(context, order);
-        EmergencyChecklists.set(context, filename, false);
+        invalidate(file);
+        finishDelete(filename);
     }
 
-    private Set<String> checked(String key) throws IOException {
-        Set<String> value = progress().get(key);
+    private void finishDelete(String filename) throws IOException {
+        File staged = new File(deletingDirectory, filename);
+        ChecklistDeletion.finish(savedFile(filename), staged, () -> {
+            List<String> order = ChecklistOrder.load(context);
+            drafts().discardFor(filename);
+            EmergencyChecklists.remove(context, filename);
+            reset(savedFile(filename), null);
+            if (order.remove(filename)) {
+                ChecklistOrder.save(context, order);
+            }
+        });
+    }
+
+    private Set<String> pendingDeletions() throws IOException {
+        if (!deletingDirectory.exists()) {
+            return Collections.emptySet();
+        }
+        String[] files = deletingDirectory.list();
+        if (files == null) {
+            throw new IOException("Could not read staged checklist deletions");
+        }
+        Set<String> names = new HashSet<>();
+        for (String file : files) {
+            if (Utils.validFilename(file)) {
+                names.add(file);
+            }
+        }
+        return names;
+    }
+
+    DraftStore drafts() {
+        if (drafts == null) {
+            drafts = new DraftStore(context.getFilesDir(), context.getNoBackupFilesDir());
+        }
+        return drafts;
+    }
+
+    private static Set<String> checked(Map<String, Set<String>> progress, String key) {
+        if (progress == null) {
+            return null;
+        }
+        Set<String> value = progress.get(key);
         return value == null ? Collections.emptySet() : value;
     }
 
-    private Map<String, Set<String>> progress() throws IOException {
+    private Map<String, Set<String>> readableProgress() {
+        try {
+            return progress();
+        } catch (ProgressUnavailableException e) {
+            return null;
+        }
+    }
+
+    private Map<String, Set<String>> progress() throws ProgressUnavailableException {
         if (savedProgress == null) {
-            if (storedProgress.exists()) {
-                savedProgress = progressFile.read();
-            } else {
+            try {
                 Map<String, Set<String>> legacy = new HashMap<>();
-                for (Map.Entry<String, ?> entry : context
-                        .getSharedPreferences("checklist_progress", Context.MODE_PRIVATE)
-                        .getAll().entrySet()) {
-                    if (entry.getValue() instanceof Set<?> set) {
-                        Set<String> keys = new HashSet<>();
-                        for (Object value : set) {
-                            if (value instanceof String key) {
-                                keys.add(key);
-                            }
-                        }
+                for (Map.Entry<String, ?> entry : legacyPreferences().getAll().entrySet()) {
+                    Set<String> keys = PreferenceValues.strings(entry.getValue());
+                    if (!keys.isEmpty()) {
                         legacy.put(entry.getKey(), Collections.unmodifiableSet(keys));
                     }
                 }
-                savedProgress = legacy;
+                savedProgress = progressStorage.load(legacy);
+                retireLegacyProgress();
+            } catch (IOException | SecurityException e) {
+                throw new ProgressUnavailableException(e);
             }
         }
         return savedProgress;
     }
 
+    private SharedPreferences legacyPreferences() {
+        return context.getSharedPreferences(LEGACY_PROGRESS, Context.MODE_PRIVATE);
+    }
+
+    private void retireLegacyProgress() {
+        SharedPreferences legacy = legacyPreferences();
+        if (!legacy.getAll().isEmpty() && !legacy.edit().clear().commit()) {
+            Log.w("FlexiCList", "Could not retire the old progress settings");
+        }
+    }
+
     private void writeProgress(String key, Set<String> checked) throws IOException {
-        savedProgress = progressFile.replace(progress(), key, checked);
-        for (Cached cached : cache.values()) {
-            if (cached.key.equals(key)) {
-                cached.progress.update(checked);
+        savedProgress = progressStorage.replace(progress(), key, checked);
+        String filename = ChecklistProgress.savedName(key);
+        if (filename != null) {
+            summaries.remove(savedFile(filename));
+        }
+        for (ChecklistProgress active : openSnapshots) {
+            if (active.key.equals(key)) {
+                active.update(checked);
             }
         }
     }
 
     static final class ChangedException extends IOException {}
+    static final class PendingDeletionException extends IOException {}
+
+    static final class ProgressUnavailableException extends IOException {
+        ProgressUnavailableException(Exception cause) {
+            super(cause);
+        }
+    }
 
     interface Job<T> {
         T read() throws IOException;

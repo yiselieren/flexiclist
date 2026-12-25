@@ -23,7 +23,7 @@ enum DisplayTheme {
     private static final String THEME = "theme";
 
     static DisplayTheme load(Context context) {
-        String saved = preferences(context).getString(THEME, DAY.name());
+        String saved = PreferenceValues.string(preferences(context), THEME, DAY.name());
         for (DisplayTheme theme : values()) {
             if (theme.name().equals(saved)) {
                 return theme;

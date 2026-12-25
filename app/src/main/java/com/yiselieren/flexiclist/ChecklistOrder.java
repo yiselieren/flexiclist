@@ -2,13 +2,17 @@ package com.yiselieren.flexiclist;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.JsonReader;
+import android.util.JsonToken;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 final class ChecklistOrder {
     private static final String PREFERENCES = "checklist_order";
@@ -18,19 +22,35 @@ final class ChecklistOrder {
 
     static ArrayList<String> load(Context context) throws IOException {
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
-        String stored = preferences.getString(ORDER, "[]");
         ArrayList<String> order = new ArrayList<>();
+        String stored = PreferenceValues.string(preferences, ORDER, null);
+        if (stored == null) {
+            if (preferences.contains(ORDER)) {
+                throw new IOException("Invalid checklist order setting");
+            }
+            return order;
+        }
+        Set<String> seen = new HashSet<>();
 
-        try {
-            JSONArray saved = new JSONArray(stored);
-            for (int index = 0; index < saved.length(); index++) {
-                String filename = saved.optString(index);
-                if (!filename.isEmpty() && filename.indexOf('/') < 0
-                        && !filename.equals(".") && !filename.equals("..") && !order.contains(filename)) {
+        try (JsonReader reader = new JsonReader(new StringReader(stored))) {
+            reader.beginArray();
+            while (reader.hasNext()) {
+                if (reader.peek() != JsonToken.STRING) {
+                    throw new IOException("Invalid filename in checklist order");
+                }
+                String filename = reader.nextString();
+                if (!Utils.validFilename(filename)) {
+                    throw new IOException("Invalid filename in checklist order");
+                }
+                if (seen.add(filename)) {
                     order.add(filename);
                 }
             }
-        } catch (JSONException e) {
+            reader.endArray();
+            if (reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new IOException("Unexpected data after the checklist order");
+            }
+        } catch (IllegalStateException e) {
             throw new IOException("Could not read the checklist order", e);
         }
         return order;

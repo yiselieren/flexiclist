@@ -75,13 +75,17 @@ final class ChecklistDownload {
         }
         Checklist checklist;
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(bytes))) {
-            checklist = Checklist.readMarkdown(reader);
+            checklist = Utils.readImport(reader);
         }
         String name = preview ? null : request.optionalDisplayName(context, uri);
         return new ChecklistDownload(checklist, name, null, uri);
     }
 
-    record Address(URL url, boolean schemeOmitted) {}
+    record Address(URL url, boolean schemeOmitted, URL approvedHttp) {
+        Address(URL url, boolean schemeOmitted) {
+            this(url, schemeOmitted, null);
+        }
+    }
 
     static Address parseUrl(String address) throws MalformedURLException {
         String link = address.trim();
@@ -104,24 +108,32 @@ final class ChecklistDownload {
     }
 
     static ChecklistDownload fetch(Address address, TransferRequest request) throws IOException {
-        Response response =
-                fetchResponse(address.url(), address.schemeOmitted(), CHECKLIST_MEDIA_TYPES, request, false);
+        Response response = fetchResponse(address, CHECKLIST_MEDIA_TYPES, request, false);
         return readResult(response.url(), response.contentType(), response.body());
     }
 
     static byte[] fetchBody(URL url, String accept, TransferRequest request) throws IOException {
-        return fetchResponse(url, false, accept, request, false).body();
+        return fetchResponse(httpsOnly(url), accept, request, false).body();
     }
 
     static byte[] fetchUncachedBody(URL url, String accept, TransferRequest request) throws IOException {
-        return fetchResponse(url, false, accept, request, true).body();
+        return fetchResponse(httpsOnly(url), accept, request, true).body();
     }
 
-    private static Response fetchResponse(URL url, boolean offerHttp, String accept,
-                                          TransferRequest request, boolean bypassCache) throws IOException {
+    private static Address httpsOnly(URL url) throws MalformedURLException {
+        if (!requireWebUrl(url).getProtocol().equals("https")) {
+            throw new MalformedURLException("Prepared checklists require HTTPS");
+        }
+        return new Address(url, false);
+    }
+
+    private static Response fetchResponse(Address address, String accept, TransferRequest request,
+                                          boolean bypassCache) throws IOException {
+        URL url = address.url();
         int redirects = 0;
         while (true) {
             request.checkActive();
+            requireHttpConsent(url, address.approvedHttp());
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             try {
                 request.track(connection::disconnect);
@@ -142,7 +154,7 @@ final class ChecklistDownload {
                     status = connection.getResponseCode();
                 } catch (IOException e) {
                     request.checkActive();
-                    URL retry = httpRetryAddress(new Address(url, offerHttp && redirects == 0), e);
+                    URL retry = httpRetryAddress(new Address(url, address.schemeOmitted() && redirects == 0), e);
                     if (retry != null) {
                         throw new HttpRetryException(retry, e);
                     }
@@ -174,7 +186,7 @@ final class ChecklistDownload {
     private static ChecklistDownload readResult(URL url, String contentType, byte[] body)
             throws IOException {
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(body))) {
-            Checklist checklist = Checklist.readMarkdown(reader);
+            Checklist checklist = Utils.readImport(reader);
             String filename = Uri.parse(url.toExternalForm()).getLastPathSegment();
             return new ChecklistDownload(checklist, filename, null, null);
         } catch (Checklist.FormatException | CharacterCodingException e) {
@@ -192,6 +204,23 @@ final class ChecklistDownload {
             return null;
         }
         return new URL("http", url.getHost(), url.getPort(), url.getFile());
+    }
+
+    static void requireHttpConsent(URL target, URL approved) throws HttpConsentException {
+        if ("http".equals(target.getProtocol())
+                && (approved == null || !"http".equals(approved.getProtocol())
+                || !target.getHost().equalsIgnoreCase(approved.getHost())
+                || effectivePort(target) != effectivePort(approved))) {
+            throw new HttpConsentException(target);
+        }
+    }
+
+    private static int effectivePort(URL url) {
+        return url.getPort() < 0 ? url.getDefaultPort() : url.getPort();
+    }
+
+    static String httpHost(URL target) {
+        return effectivePort(target) == 80 ? target.getHost() : target.getAuthority();
     }
 
     private static boolean httpsUnavailable(IOException error) {
@@ -270,12 +299,18 @@ final class ChecklistDownload {
         return next;
     }
 
-    static final class HttpRetryException extends IOException {
+    static class HttpConsentException extends IOException {
         final URL target;
 
-        HttpRetryException(URL target, IOException cause) {
-            super(cause);
+        HttpConsentException(URL target) {
             this.target = target;
+        }
+    }
+
+    static final class HttpRetryException extends HttpConsentException {
+        HttpRetryException(URL target, IOException cause) {
+            super(target);
+            initCause(cause);
         }
     }
 

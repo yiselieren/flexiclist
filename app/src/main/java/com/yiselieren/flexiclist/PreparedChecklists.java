@@ -129,7 +129,7 @@ record PreparedChecklists(Folder root) {
         byte[] bytes = ChecklistDownload.fetchBody(entry.downloadUrl(),
                 "text/markdown, text/plain, */*", request);
         try (BufferedReader reader = Utils.utf8Reader(new ByteArrayInputStream(bytes))) {
-            return ChecklistDownload.file(Checklist.readMarkdown(reader), entry.filename());
+            return ChecklistDownload.file(Utils.readImport(reader), entry.filename());
         }
     }
 

@@ -14,7 +14,6 @@
         android:layout_height="@dimen/display_header_height"
         android:background="?attr/displayHeader"
         android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
         android:layoutDirection="ltr"
         android:minHeight="@dimen/display_header_height"
         android:theme="@style/DisplayHeader"

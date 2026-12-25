@@ -7,6 +7,7 @@ import java.util.List;
 
 final class Checklist {
     static final int MAX_ITEMS = 10_000;
+    static final int MAX_TOPICS = 10_000;
     private static final String TITLE = "# ";
     private static final String INFO_START = "<!-- flexiclist-info";
     private static final String INFO_END = "-->";
@@ -58,6 +59,7 @@ final class Checklist {
     }
 
     static final class ItemLimitException extends IOException {}
+    static final class TopicLimitException extends IOException {}
 
     static Checklist readMarkdown(BufferedReader reader) throws IOException {
         return read(reader, null);
@@ -79,8 +81,7 @@ final class Checklist {
         }
 
         if (line != null && line.startsWith(TITLE)) {
-            return parseMarkdown(reader, line, lineNumber,
-                    fallbackTitle == null ? MAX_ITEMS : Integer.MAX_VALUE);
+            return parseMarkdown(reader, line, lineNumber);
         }
         if (fallbackTitle != null) {
             return parseLegacy(reader, line, fallbackTitle);
@@ -88,8 +89,7 @@ final class Checklist {
         throw new FormatException(lineNumber);
     }
 
-    private static Checklist parseMarkdown(BufferedReader reader, String titleLine, int lineNumber,
-                                           int maxItems)
+    private static Checklist parseMarkdown(BufferedReader reader, String titleLine, int lineNumber)
             throws IOException {
         String title = titleLine.substring(TITLE.length()).trim();
         if (title.isEmpty()) {
@@ -103,6 +103,7 @@ final class Checklist {
         StringBuilder info = null;
         int infoStartLine = 0;
         int itemCount = 0;
+        int topicCount = 0;
         String line;
         while ((line = reader.readLine()) != null) {
             lineNumber++;
@@ -127,6 +128,9 @@ final class Checklist {
             }
             allowInfo = false;
             if (line.charAt(0) == '#') {
+                if (++topicCount > MAX_TOPICS) {
+                    throw new TopicLimitException();
+                }
                 int level = 1;
                 while (level < line.length() && line.charAt(level) == '#') {
                     level++;
@@ -147,7 +151,7 @@ final class Checklist {
                 activeTopics.subList(depth, activeTopics.size()).clear();
                 activeTopics.add(topic);
             } else if (line.startsWith(ITEM)) {
-                if (++itemCount > maxItems) {
+                if (++itemCount > MAX_ITEMS) {
                     throw new ItemLimitException();
                 }
                 Entry entry = new Entry(line.substring(ITEM.length()));
@@ -172,6 +176,8 @@ final class Checklist {
         Topic topic = null;
         int lineNumber = 1;
         boolean hasTitle = false;
+        int itemCount = 0;
+        int topicCount = 0;
         for (; line != null; line = reader.readLine(), lineNumber++) {
             String text = line.trim();
             if (text.isEmpty()) {
@@ -187,8 +193,14 @@ final class Checklist {
             } else if (!hasTitle) {
                 throw new FormatException(lineNumber);
             } else if (line.startsWith(" ")) {
+                if (++topicCount > MAX_TOPICS) {
+                    throw new TopicLimitException();
+                }
                 topic = checklist.addTopic(text);
             } else if (topic != null) {
+                if (++itemCount > MAX_ITEMS) {
+                    throw new ItemLimitException();
+                }
                 String itemText = text.replaceFirst("^[0-9]+\\. ", "").trim();
                 Entry item = new Entry(itemText);
                 if (item.description.isEmpty()) {
@@ -209,6 +221,18 @@ final class Checklist {
         Topic topic = new Topic(name);
         topics.add(topic);
         return topic;
+    }
+
+    int itemCount() {
+        return items.size() + countTopics(topics);
+    }
+
+    private static int countTopics(List<Topic> topics) {
+        int count = 0;
+        for (Topic topic : topics) {
+            count += topic.items.size() + countTopics(topic.topics);
+        }
+        return count;
     }
 
     String toMarkdown() {

@@ -3,7 +3,7 @@ package com.yiselieren.flexiclist;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.Collections;
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -25,8 +25,16 @@ final class EmergencyChecklists {
         }
     }
 
-    private static Set<String> load(Context context) {
-        return preferences(context).getStringSet(FILENAMES, Collections.emptySet());
+    static Set<String> load(Context context) {
+        return PreferenceValues.strings(preferences(context).getAll().get(FILENAMES));
+    }
+
+    static void remove(Context context, String filename) throws IOException {
+        Set<String> filenames = load(context);
+        filenames.remove(filename);
+        if (!preferences(context).edit().putStringSet(FILENAMES, filenames).commit()) {
+            throw new IOException("Could not remove the checklist's emergency flag");
+        }
     }
 
     private static SharedPreferences preferences(Context context) {

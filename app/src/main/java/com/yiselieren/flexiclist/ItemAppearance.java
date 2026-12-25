@@ -60,13 +60,17 @@ final class ItemAppearance {
     static ItemAppearance load(Context context) {
         ItemAppearance defaults = defaults(context);
         SharedPreferences preferences = preferences(context);
+        int font = PreferenceValues.integer(preferences, FONT_SIZE, defaults.fontSizeSp);
+        if (font != AUTO_FONT_SIZE && (font < MIN_FONT_SP || font > MAX_FONT_SP)) {
+            font = defaults.fontSizeSp;
+        }
         return new ItemAppearance(
-                preferences.getInt(FONT_SIZE, defaults.fontSizeSp),
-                preferences.getInt(BACKGROUND, defaults.background),
-                preferences.getInt(DESCRIPTION_COLOR, defaults.descriptionColor),
-                preferences.getInt(ACTION_COLOR, defaults.actionColor),
-                preferences.getBoolean(SHOW_TOPIC_ITEM_COUNTS, defaults.showTopicItemCounts),
-                preferences.getBoolean(MIRROR_NAVIGATION_FOR_RTL, defaults.mirrorNavigationForRtl));
+                font,
+                PreferenceValues.opaqueColor(preferences, BACKGROUND, defaults.background),
+                PreferenceValues.opaqueColor(preferences, DESCRIPTION_COLOR, defaults.descriptionColor),
+                PreferenceValues.opaqueColor(preferences, ACTION_COLOR, defaults.actionColor),
+                PreferenceValues.bool(preferences, SHOW_TOPIC_ITEM_COUNTS, defaults.showTopicItemCounts),
+                PreferenceValues.bool(preferences, MIRROR_NAVIGATION_FOR_RTL, defaults.mirrorNavigationForRtl));
     }
 
     static void saveGeneralSettings(Context context, int fontSizeSp, boolean showTopicItemCounts,
@@ -118,10 +122,10 @@ final class ItemAppearance {
             ListColors defaults = defaults(context);
             SharedPreferences preferences = preferences(context);
             return new ListColors(
-                    preferences.getInt(LIST_BACKGROUND, defaults.background),
-                    preferences.getInt(UNCHECKED_TOPIC_COLOR, defaults.unchecked),
-                    preferences.getInt(PARTIALLY_CHECKED_TOPIC_COLOR, defaults.partiallyChecked),
-                    preferences.getInt(PASSED_TOPIC_COLOR, defaults.passed));
+                    PreferenceValues.opaqueColor(preferences, LIST_BACKGROUND, defaults.background),
+                    PreferenceValues.opaqueColor(preferences, UNCHECKED_TOPIC_COLOR, defaults.unchecked),
+                    PreferenceValues.opaqueColor(preferences, PARTIALLY_CHECKED_TOPIC_COLOR, defaults.partiallyChecked),
+                    PreferenceValues.opaqueColor(preferences, PASSED_TOPIC_COLOR, defaults.passed));
         }
     }
 

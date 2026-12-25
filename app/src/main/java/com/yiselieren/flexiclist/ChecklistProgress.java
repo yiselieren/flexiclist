@@ -19,13 +19,17 @@ final class ChecklistProgress {
 
     final String title;
     final String info;
+    final String key;
+    final String revision;
     final ItemList flatItems;
     final List<ItemList> topics;
     private volatile Status status;
 
-    ChecklistProgress(Checklist checklist, Set<String> checked) {
+    ChecklistProgress(Checklist checklist, String key, String revision, Set<String> checked) {
         title = checklist.title;
         info = checklist.info;
+        this.key = key;
+        this.revision = revision;
         topics = buildTopics(checklist.topics, "");
         flatItems = topics.isEmpty()
                 ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList()) : null;
@@ -63,9 +67,25 @@ final class ChecklistProgress {
         return topic;
     }
 
-    static String key(File file, Uri documentUri) {
-        return documentUri == null ? SAVED_PREFIX + file.getName()
-                : "document:" + hash(documentUri.toString());
+    static String savedKey(String filename) {
+        return SAVED_PREFIX + filename;
+    }
+
+    static String savedName(String key) {
+        return key.startsWith(SAVED_PREFIX) ? key.substring(SAVED_PREFIX.length()) : null;
+    }
+
+    static String key(File file, Uri documentUri, String revision) {
+        return documentUri == null ? savedKey(file.getName())
+                : documentKey(documentUri.toString(), revision);
+    }
+
+    static String documentKey(String uri, String revision) {
+        return "preview:" + DraftFile.hashText(uri) + ":" + revision;
+    }
+
+    boolean progressKnown() {
+        return status.known;
     }
 
     Set<String> checkedItems() {
@@ -81,6 +101,10 @@ final class ChecklistProgress {
     }
 
     void update(Set<String> checked) {
+        boolean known = checked != null;
+        if (!known) {
+            checked = Collections.emptySet();
+        }
         Map<ItemList, Counts> counts = new HashMap<>();
         List<ItemList> roots = flatItems == null ? topics : Collections.singletonList(flatItems);
         int passed = 0;
@@ -90,10 +114,11 @@ final class ChecklistProgress {
             passed += count.passed;
             total += count.total;
         }
-        status = new Status(checked, counts, new Counts(passed, total));
+        status = new Status(known, checked, counts, new Counts(passed, total));
     }
 
-    private record Status(Set<String> checked, Map<ItemList, Counts> topics, Counts total) {}
+    private record Status(boolean known, Set<String> checked, Map<ItemList, Counts> topics,
+                          Counts total) {}
 
     private static int nextOccurrence(Map<String, Integer> occurrences, String text) {
         Integer count = occurrences.get(text);

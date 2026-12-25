@@ -7,6 +7,7 @@ import android.os.CancellationSignal;
 import android.provider.OpenableColumns;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -16,7 +17,9 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.CharacterCodingException;
+import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.Set;
 
 final class Utils {
     private static final String TEMP_PREFIX = ".checklist-";
@@ -49,7 +52,12 @@ final class Utils {
         return name.toLowerCase(Locale.ROOT).endsWith(".md") ? name : name + ".md";
     }
 
-    static File uniqueImportFile(File dir, String displayName) {
+    static boolean validFilename(String name) {
+        return !name.isEmpty() && !name.equals(".") && !name.equals("..")
+                && name.indexOf('/') < 0 && name.indexOf('\\') < 0 && name.indexOf('\0') < 0;
+    }
+
+    static File uniqueImportFile(File dir, String displayName, Set<String> reserved) {
         String name = displayName == null ? "" : displayName;
         int lastSeparator = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
         name = fileStem(name.substring(lastSeparator + 1).trim()).trim();
@@ -59,15 +67,28 @@ final class Utils {
         }
 
         File file = new File(dir, name + ".md");
-        for (int suffix = 2; file.exists(); suffix++) {
+        for (int suffix = 2; file.exists() || reserved.contains(file.getName()); suffix++) {
             file = new File(dir, name + " (" + suffix + ").md");
         }
         return file;
     }
 
     static Checklist readChecklist(File file) throws IOException {
-        try (BufferedReader reader = utf8Reader(new FileInputStream(file))) {
-            return Checklist.readSaved(reader, fileStem(file.getName()));
+        return loadChecklist(file).checklist();
+    }
+
+    record LoadedChecklist(Checklist checklist, String revision) {}
+
+    static LoadedChecklist loadChecklist(File file) throws IOException {
+        byte[] bytes;
+        try (FileInputStream input = new FileInputStream(file)) {
+            bytes = ChecklistDownload.readBytes(input, () -> {});
+        }
+        MessageDigest digest = DraftFile.digest();
+        digest.update(bytes);
+        try (BufferedReader reader = utf8Reader(new ByteArrayInputStream(bytes))) {
+            Checklist checklist = Checklist.readSaved(reader, fileStem(file.getName()));
+            return new LoadedChecklist(checklist, DraftFile.revision(digest));
         }
     }
 
@@ -90,6 +111,12 @@ final class Utils {
 
     static BufferedReader utf8Reader(InputStream input) {
         return new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8.newDecoder()));
+    }
+
+    static Checklist readImport(BufferedReader reader) throws IOException {
+        Checklist checklist = Checklist.readMarkdown(reader);
+        markdownBytes(checklist);
+        return checklist;
     }
 
     static void copyResource(Context context, int resource, File destination) throws IOException {
@@ -120,22 +147,30 @@ final class Utils {
     }
 
     static void writeMarkdown(OutputStream output, Checklist checklist) throws IOException {
-        output.write(checklist.toMarkdown().getBytes(StandardCharsets.UTF_8));
+        output.write(markdownBytes(checklist));
+    }
+
+    static byte[] markdownBytes(Checklist checklist) throws IOException {
+        byte[] bytes = checklist.toMarkdown().getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > ChecklistDownload.MAX_BYTES) {
+            throw new ChecklistDownload.SizeLimitException();
+        }
+        return bytes;
     }
 
     static void exportChecklist(File source, File destination) throws IOException {
-        Checklist checklist;
         try {
-            checklist = readChecklist(source);
-        } catch (Checklist.FormatException | CharacterCodingException e) {
+            saveChecklist(destination, readChecklist(source));
+        } catch (Checklist.FormatException | CharacterCodingException
+                 | Checklist.ItemLimitException | Checklist.TopicLimitException
+                 | ChecklistDownload.SizeLimitException e) {
+            // Keep the original bytes available for recovering an unreadable checklist.
             writeAtomically(destination, output -> {
                 try (InputStream input = new FileInputStream(source)) {
                     copy(input, output);
                 }
             });
-            return;
         }
-        saveChecklist(destination, checklist);
     }
 
     static void copy(InputStream input, OutputStream output) throws IOException {

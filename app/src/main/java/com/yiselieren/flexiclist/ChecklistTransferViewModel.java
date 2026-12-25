@@ -19,9 +19,9 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 public final class ChecklistTransferViewModel extends AndroidViewModel {
-    enum Source { URL, LOCAL_FILE, SHARE, OPEN, PREPARED }
+    enum Source { URL, LOCAL_FILE, SHARE, OPEN, PREPARED, RESTORE }
 
-    private static final ExportState EXPORTING = new ExportState(null);
+    private static final ExportState EXPORTING = new ExportState(null, false);
 
     private final MutableLiveData<ImportState> state = new MutableLiveData<>();
     private final MutableLiveData<ExportState> export = new MutableLiveData<>();
@@ -29,6 +29,8 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     private final Deque<PreparedChecklists.Folder> preparedFolders = new ArrayDeque<>();
     private TransferRequest importRequest;
     private TransferRequest exportRequest;
+    private URL approvedHttp;
+    private String restoreFilename;
 
     public ChecklistTransferViewModel(@NonNull Application application) {
         super(application);
@@ -84,9 +86,17 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     void startFromUrl(ChecklistDownload.Address address) {
         if (!isImporting()) {
             previousDirectories.clear();
+            approvedHttp = null;
             runImport(Source.URL, request -> new ImportState(
                     ChecklistDownload.fetch(address, request), null, Source.URL));
         }
+    }
+
+    void approveHttp(URL target) {
+        approvedHttp = target;
+        runImport(Source.URL, request -> new ImportState(
+                ChecklistDownload.fetch(new ChecklistDownload.Address(target, false, target), request),
+                null, Source.URL));
     }
 
     boolean startFromDocument(Uri uri, Source source) {
@@ -96,6 +106,18 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         runImport(source, request -> new ImportState(ChecklistDownload.fromDocument(
                 getApplication(), uri, source == Source.OPEN, request), null, source));
         return true;
+    }
+
+    boolean startRestore(Uri uri, String filename) {
+        if (!startFromDocument(uri, Source.RESTORE)) {
+            return false;
+        }
+        restoreFilename = filename;
+        return true;
+    }
+
+    String restoreFilename() {
+        return restoreFilename;
     }
 
     LiveData<ExportState> exportState() {
@@ -118,7 +140,7 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
             return null;
         }, (ignored, error) -> {
             exportRequest = null;
-            export.setValue(new ExportState(error));
+            export.setValue(new ExportState(error, false));
         });
     }
 
@@ -154,7 +176,7 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         if (exportRequest != null) {
             exportRequest.cancel();
             exportRequest = null;
-            clearExportResult();
+            export.setValue(new ExportState(null, true));
         }
     }
 
@@ -184,8 +206,9 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
             return;
         }
         previousDirectories.push(directory);
+        URL approval = approvedHttp;
         runImport(Source.URL, request -> new ImportState(
-                ChecklistDownload.fetch(new ChecklistDownload.Address(target, false), request), null,
+                ChecklistDownload.fetch(new ChecklistDownload.Address(target, false, approval), request), null,
                 Source.URL));
     }
 
@@ -224,6 +247,8 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         stopImport();
         previousDirectories.clear();
         preparedFolders.clear();
+        approvedHttp = null;
+        restoreFilename = null;
         state.setValue(null);
     }
 
@@ -255,11 +280,5 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         }
     }
 
-    static final class ExportState {
-        final Exception error;
-
-        ExportState(Exception error) {
-            this.error = error;
-        }
-    }
+    record ExportState(Exception error, boolean cancelled) {}
 }

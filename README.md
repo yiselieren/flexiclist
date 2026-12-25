@@ -51,16 +51,21 @@ FlexiCList asks whether to discard them.
 Editing requires clearing any progress on that checklist. FlexiCList asks
 before clearing it. The editor keeps a private draft for Android to
 restore with the editor screen, and checks the original file revision
-before saving a restored draft.
+before saving a restored draft. Drafts stay on the device. The app
+removes abandoned drafts after seven days of inactivity.
 
 Choose **Info** from the same menu to read the checklist’s notes.
 An unavailable saved checklist keeps its place in the list. Tap it for
-error details, then retry or save a copy for recovery.
+error details, then retry or save a copy for recovery. When a file is
+missing, **Restore from file** fills the existing entry and clears its
+checkmarks. New imports use a different filename while that entry exists.
 
 To remove a checklist from your list, choose **Delete** and confirm.
 
 ## Checklist order
 Open the **⋮** menu beside a checklist and choose **Move up** or **Move down**. The app remembers your order and adds new checklists at the end.
+If the saved order becomes unreadable, **Recover order** saves the
+displayed order as the new starting point.
 
 ## Checklists creation
 Choose **Create new checklist** from the app menu and enter a filename. Clear **Use topics** to create a single list. The app opens a template in the editor, where you can set the checklist title and add items.
@@ -108,24 +113,29 @@ relative file paths, titles, and total number of checklists.
 
 Save your checklist as a UTF-8 Markdown file (`.md`). In the app menu, choose **Import checklist from local file** and select it in Android’s file picker. FlexiCList saves a copy in its checklist list.
 
-You can also share a Markdown checklist from another app. Choose **FlexiCList** in the Android share menu to import the file into your checklist list.
+You can also share a Markdown checklist from another app. Choose
+**FlexiCList** in the Android share menu, review the title, filename, and
+source provider, then choose **Import**, **Preview**, or **Cancel**.
+FlexiCList warns when the library already contains the same title.
 
 To view a checklist directly from a file manager, choose **Open with →
 FlexiCList**. The app opens it using a temporary copy.
 
 If the file is online, choose **Import checklist from url** and paste a
 file or directory address. An explicit HTTPS address stays on HTTPS.
-If you leave out the scheme and HTTPS is unavailable, the app asks before
-retrying over HTTP. On GitHub, use the **Raw** link to the file.
+If you leave out the scheme, FlexiCList tries HTTPS first. The app shows
+the destination host and asks for permission before using HTTP, including
+for explicit HTTP addresses. On GitHub, use the **Raw** link to the file.
 
 If the server publishes a directory listing, select a `.md`,
 `.markdown`, or `.txt` file or open a subfolder. The `..` entry goes up
 one level and appears even when a folder has no matching files.
 
-Imported and opened files must contain valid UTF-8 Markdown and are
-limited to 1 MiB and 10,000 items. The app shows the error when a file
-doesn't parse. Use **Cancel** to stop an import or file export. Transfers
-automatically time out after 30 seconds.
+Imported and opened files must contain valid UTF-8 Markdown and fit
+within 1 MiB, 10,000 items, and 10,000 topics. The 1 MiB limit also
+applies to the Markdown the app writes. The app shows the error when
+a file doesn't parse. Use **Cancel** to stop an import or file export.
+Transfers automatically time out after 30 seconds.
 
 ```markdown
 # Example Checklist
@@ -178,6 +188,9 @@ Notes about this checklist go here.
 
 Open the **⋮** menu beside a checklist. Choose **Save as markdown** to pick where to save the `.md` file, or **Share as markdown** to send the file to another app.
 
+After a canceled or failed export, check the destination for an empty or
+incomplete file. The app keeps your saved checklist intact.
+
 You can open, edit, save, and share checklists already stored in the older format. Saving an edit writes Markdown.
 
 ## Checklist progress
@@ -200,6 +213,11 @@ changing progress. Swipe left when the item text is right to left.
 
 Progress is saved between app sessions. The main screen shows checklist
 titles, with a progress bar followed by a count such as `3/8 passed`.
+Progress for an opened document is tied to its source and checklist
+revision. When the document changes, the new revision starts unchecked.
+If saved progress becomes unreadable, you can still read and navigate
+checklists. Choose **Reset all progress** to start fresh and preserve
+the unreadable file for recovery.
 
 Topic cards show a progress bar and display a check mark when complete.
 Each topic’s progress and item count include any subtopics. Partly

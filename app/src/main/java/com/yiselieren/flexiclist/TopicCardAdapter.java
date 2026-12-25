@@ -69,28 +69,31 @@ final class TopicCardAdapter extends BaseAdapter {
     }
 
     private void showItem(View card, String name, boolean passed) {
+        boolean known = progress.progressKnown();
         showTitle(card, name, passed ? CardStyle.DONE : CardStyle.NORMAL, false);
-        showCheck(card, passed ? R.drawable.ic_display_check : R.drawable.ic_display_unchecked);
+        showCheck(card, !known ? 0 : passed ? R.drawable.ic_display_check : R.drawable.ic_display_unchecked);
         card.findViewById(R.id.topic_item_count).setVisibility(View.GONE);
         card.findViewById(R.id.topic_open_indicator).setVisibility(View.GONE);
         card.findViewById(R.id.topic_progress).setVisibility(View.GONE);
         card.setContentDescription(activity.getString(
-                passed ? R.string.passed_item_row : R.string.unchecked_item_row, name));
+                !known ? R.string.item_progress_unknown
+                        : passed ? R.string.passed_item_row : R.string.unchecked_item_row, name));
     }
 
     private void showTopic(View card, ChecklistProgress.ItemList topic,
                            ChecklistProgress.Counts counts) {
-        boolean done = counts.passed == counts.total;
+        boolean known = progress.progressKnown();
+        boolean done = known && counts.passed == counts.total;
         CardStyle style = done ? CardStyle.DONE
                 : counts.passed > 0 ? CardStyle.CURRENT : CardStyle.NORMAL;
         int textColor = showTitle(card, topic.name, style, true);
         showCheck(card, done ? R.drawable.ic_display_check : 0);
 
         TextView count = card.findViewById(R.id.topic_item_count);
-        count.setVisibility(showTopicItemCounts && !done ? View.VISIBLE : View.GONE);
+        count.setVisibility(!known || showTopicItemCounts && !done ? View.VISIBLE : View.GONE);
         count.setTextColor(textColor);
-        count.setText(activity.getString(
-                R.string.item_count_fraction, counts.passed, counts.total));
+        count.setText(known ? activity.getString(R.string.item_count_fraction, counts.passed, counts.total)
+                : activity.getString(R.string.checklist_progress_unknown_short));
 
         TextView indicator = card.findViewById(R.id.topic_open_indicator);
         indicator.setVisibility(topic.topics.isEmpty() ? View.GONE : View.VISIBLE);
@@ -99,7 +102,7 @@ final class TopicCardAdapter extends BaseAdapter {
                 ? R.string.topic_open_indicator_rtl : R.string.topic_open_indicator);
 
         ProgressBar bar = card.findViewById(R.id.topic_progress);
-        bar.setVisibility(done ? View.GONE : View.VISIBLE);
+        bar.setVisibility(!known || done ? View.GONE : View.VISIBLE);
         if (colors == null) {
             style.applyTo(bar, counts.passed, counts.total);
         } else {
@@ -109,8 +112,9 @@ final class TopicCardAdapter extends BaseAdapter {
             }
             CardStyle.applyProgress(bar, counts.passed, counts.total, colors.passed, track);
         }
-        card.setContentDescription(activity.getString(
-                R.string.topic_row_description, topic.name, counts.passed, counts.total));
+        card.setContentDescription(known ? activity.getString(
+                R.string.topic_row_description, topic.name, counts.passed, counts.total)
+                : activity.getString(R.string.item_progress_unknown, topic.name));
     }
 
     private int showTitle(View card, String name, CardStyle style, boolean fitOnOneLine) {
@@ -119,7 +123,7 @@ final class TopicCardAdapter extends BaseAdapter {
             textColor = style.textColor(activity);
             card.setBackground(style.background(activity, 2));
         } else {
-            int fill = switch (style) {
+            int fill = !progress.progressKnown() ? colors.background : switch (style) {
                 case DONE -> colors.passed;
                 case CURRENT -> colors.partiallyChecked;
                 default -> colors.unchecked;
