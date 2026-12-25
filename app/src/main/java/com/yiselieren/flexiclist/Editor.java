@@ -33,15 +33,21 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     private static final String SELECTION_START = "selectionStart";
     private static final String SELECTION_END = "selectionEnd";
     private static final String TOP_OFFSET = "topOffset";
+    private static final String CLOSE_AFTER_LOAD = "closeAfterLoad";
+    private static final String CONFLICT = "conflict";
 
     private ChecklistEditorViewModel editor;
     private EditText editText;
     private MaterialToolbar toolbar;
     private MenuItem saveItem;
+    private MenuItem saveCopyItem;
     private View progress;
     private String originalText;
     private boolean edited;
     private boolean saving;
+    private boolean loading = true;
+    private boolean closeAfterLoad;
+    private boolean conflict;
     private String draftId;
     private Bundle restoredUi;
     private final Runnable saveDraft = this::persistDraft;
@@ -84,6 +90,11 @@ public class Editor extends AppCompatActivity implements TextWatcher {
             editor.save(editText.getText().toString());
             return true;
         });
+        saveCopyItem = toolbar.getMenu().findItem(R.id.edit_save_copy);
+        saveCopyItem.setOnMenuItemClickListener(menuItem -> {
+            saveCopy();
+            return true;
+        });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -102,6 +113,8 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         editText.setEnabled(false);
         editor = new ViewModelProvider(this).get(ChecklistEditorViewModel.class);
         restoredUi = savedInstanceState;
+        closeAfterLoad = savedInstanceState != null && savedInstanceState.getBoolean(CLOSE_AFTER_LOAD);
+        conflict = savedInstanceState != null && savedInstanceState.getBoolean(CONFLICT);
         draftId = savedInstanceState == null ? null : savedInstanceState.getString(DRAFT_ID);
         try {
             draftId = draftId == null ? UUID.randomUUID().toString() : UUID.fromString(draftId).toString();
@@ -120,6 +133,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     }
 
     private void render(ChecklistEditorViewModel.State state) {
+        loading = state.status() == ChecklistEditorViewModel.Status.LOADING;
         switch (state.status()) {
             case READ_FAILED:
                 new AlertDialog.Builder(this)
@@ -139,13 +153,18 @@ public class Editor extends AppCompatActivity implements TextWatcher {
         if (originalText == null && state.document() != null) {
             showDocument(state.document());
         }
+        conflict |= state.status() == ChecklistEditorViewModel.Status.CONFLICT;
         saving = state.status() == ChecklistEditorViewModel.Status.SAVING;
-        boolean busy = saving || state.status() == ChecklistEditorViewModel.Status.LOADING;
+        boolean busy = saving || loading;
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
         editText.setEnabled(originalText != null && !busy);
         updateSaveAction();
 
-        if (state.status() == ChecklistEditorViewModel.Status.SAVE_FAILED
+        if (closeAfterLoad && !busy) {
+            closeAfterLoad = false;
+            editor.clearSaveError();
+            requestClose();
+        } else if (state.status() == ChecklistEditorViewModel.Status.SAVE_FAILED
                 || state.status() == ChecklistEditorViewModel.Status.CONFLICT
                 || state.status() == ChecklistEditorViewModel.Status.PROGRESS_CHANGED) {
             showSaveError(state);
@@ -180,7 +199,14 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     }
 
     private void updateSaveAction() {
-        saveItem.setEnabled(originalText != null && edited && !saving);
+        boolean canSave = originalText != null && edited && !saving && !loading;
+        saveItem.setEnabled(canSave && !conflict);
+        saveCopyItem.setVisible(edited);
+        saveCopyItem.setEnabled(canSave);
+    }
+
+    private void saveCopy() {
+        editor.saveCopy(editText.getText().toString());
     }
 
     private void showSaveError(ChecklistEditorViewModel.State state) {
@@ -198,19 +224,30 @@ public class Editor extends AppCompatActivity implements TextWatcher {
             Toast.makeText(this, R.string.checklist_save_error, Toast.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.checklist_save_error)
                 .setMessage(message)
-                .setPositiveButton(R.string.ok, null)
-                .show();
+                .setPositiveButton(R.string.ok, null);
+        if (conflict) {
+            dialog.setNeutralButton(R.string.editor_save_copy, (window, which) -> saveCopy());
+        }
+        dialog.show();
     }
 
     private void requestClose() {
+        if (loading) {
+            closeAfterLoad = true;
+            return;
+        }
         if (saving) {
             return;
         }
-        if (!edited || TextUtils.equals(originalText, editText.getText())) {
-            editor.discardDraft();
+        if (!edited) {
+            finish();
+            return;
+        }
+        if (!conflict && TextUtils.equals(originalText, editText.getText())) {
+            editor.retainDraft(editText.getText().toString());
             finish();
             return;
         }
@@ -220,6 +257,7 @@ public class Editor extends AppCompatActivity implements TextWatcher {
                     editor.discardDraft();
                     finish();
                 })
+                .setNeutralButton(R.string.editor_save_copy, (dialog, which) -> saveCopy())
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -228,6 +266,8 @@ public class Editor extends AppCompatActivity implements TextWatcher {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString(DRAFT_ID, draftId);
+        state.putBoolean(CLOSE_AFTER_LOAD, closeAfterLoad);
+        state.putBoolean(CONFLICT, conflict);
         if (originalText != null) {
             Layout layout = editText.getLayout();
             int offset = layout == null ? 0

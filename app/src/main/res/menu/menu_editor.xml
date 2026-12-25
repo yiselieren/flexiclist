@@ -5,4 +5,9 @@
         android:id="@+id/edit_save"
         android:title="@string/editor_layout_save"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/edit_save_copy"
+        android:title="@string/editor_save_copy"
+        android:visible="false"
+        app:showAsAction="never" />
 </menu>

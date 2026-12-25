@@ -23,10 +23,13 @@ import java.util.Set;
 
 public class Item extends ComponentActivity {
     static final String START_ITEM_INDEX = "startItemIndex";
+    static final String ITEM_REVISION = "itemRevision";
+    static final String ITEM_TOPIC = "itemTopic";
     private static final String ITEM_INDEX = "index";
     private static final int BACK_SWIPE_DISTANCE_DP = 64;
     private static final int CARD_LABEL_RADIUS_DP = 12;
-    private record Opened(ChecklistProgress progress, ChecklistProgress.ItemList items, int index) {}
+    private record Opened(ChecklistProgress progress, ChecklistProgress.ItemList items, int index,
+                          int firstUnchecked) {}
 
     private TextView number;
     private View item;
@@ -45,6 +48,8 @@ public class Item extends ComponentActivity {
     private File temporaryChecklist;
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
+    private String topicKey;
+    private int firstUncheckedOnLoad;
     private int index;
     private boolean itemIsRtl;
     private float backSwipeDistance;
@@ -88,19 +93,23 @@ public class Item extends ComponentActivity {
 
         documentUri = getIntent().getData();
         int[] topicPath = path;
-        int requestedIndex = getIntent().getIntExtra(START_ITEM_INDEX, -1);
-        int startIndex = savedInstanceState == null ? requestedIndex
-                : savedInstanceState.getInt(ITEM_INDEX, requestedIndex);
+        ItemPosition requested = savedInstanceState == null
+                ? new ItemPosition(getIntent().getStringExtra(ITEM_REVISION),
+                        getIntent().getStringExtra(ITEM_TOPIC),
+                        getIntent().getIntExtra(START_ITEM_INDEX, -2))
+                : new ItemPosition(savedInstanceState.getString(ITEM_REVISION),
+                        savedInstanceState.getString(ITEM_TOPIC), savedInstanceState.getInt(ITEM_INDEX, -2));
         ChecklistErrors.showLoading(this);
         ChecklistRepository repository = ChecklistRepository.get(this);
         ChecklistRepository.run(() -> {
             ChecklistProgress loaded = repository.open(file, documentUri);
             ChecklistProgress.ItemList items = flat ? loaded.flatItems : loaded.topicAt(topicPath);
-            int initial = startIndex;
-            if (initial < 0 && items != null && !items.entries.isEmpty()) {
-                initial = findUncheckedFrom(0, items.itemKeys(), loaded.checkedItems());
+            if (items == null || items.entries.isEmpty()) {
+                return new Opened(loaded, items, 0, 0);
             }
-            return new Opened(loaded, items, initial);
+            int first = Math.max(0, findUncheckedFrom(0, items.itemKeys(), loaded.checkedItems()));
+            int initial = requested.resolve(loaded.revision, items.key(), items.entries.size(), first);
+            return new Opened(loaded, items, initial, first);
         }, (opened, error) -> {
             if (isFinishing() || isDestroyed()) {
                 return;
@@ -109,6 +118,7 @@ public class Item extends ComponentActivity {
                 ChecklistErrors.readAndClose(this, error);
             } else {
                 progress = opened.progress();
+                firstUncheckedOnLoad = opened.firstUnchecked();
                 showChecklist(theme, flat, opened.items(), opened.index());
             }
         });
@@ -123,6 +133,7 @@ public class Item extends ComponentActivity {
         }
         entries = items.entries;
         itemKeys = items.itemKeys();
+        topicKey = items.key();
         index = Math.min(Math.max(startIndex, 0), entries.size() - 1);
 
         setContentView(R.layout.display_item);
@@ -157,10 +168,11 @@ public class Item extends ComponentActivity {
             reset.setVisibility(View.VISIBLE);
             File target = file;
             ChecklistProgress snapshot = progress;
+            String topic = topicKey;
             ChecklistRepository repository = ChecklistRepository.get(this);
             reset.setOnClickListener(view -> progressOperation.start(() -> {
                 repository.reset(target, snapshot);
-                return 0;
+                return new ItemPosition(snapshot.revision, topic, 0);
             }));
         }
         showCurrentItem();
@@ -294,12 +306,14 @@ public class Item extends ComponentActivity {
         int nextFrom = index + 1;
         File target = file;
         ChecklistProgress snapshot = progress;
+        String topic = topicKey;
         List<String> keys = itemKeys;
         ChecklistRepository repository = ChecklistRepository.get(this);
         progressOperation.start(() -> {
             repository.setChecked(target, snapshot, key, checked);
-            return checked ? findUncheckedFrom(nextFrom, keys, snapshot.checkedItems())
-                    : nextFrom < keys.size() ? nextFrom : -1;
+            int next = checked ? findUncheckedFrom(nextFrom, keys, snapshot.checkedItems())
+                    : nextFrom < keys.size() ? nextFrom : ItemPosition.FINISHED;
+            return new ItemPosition(snapshot.revision, topic, next);
         });
     }
 
@@ -312,9 +326,14 @@ public class Item extends ComponentActivity {
             ChecklistErrors.progress(this, state.error(), progressOperation::retry, progressOperation::clear);
             return;
         }
-        int nextIndex = state.nextIndex();
+        ItemPosition nextPosition = state.nextPosition();
         progressOperation.clear();
-        if (nextIndex < 0) {
+        if (nextPosition == null) {
+            return;
+        }
+        int nextIndex = nextPosition.resolve(progress.revision, topicKey, entries.size(),
+                firstUncheckedOnLoad);
+        if (nextIndex == ItemPosition.FINISHED) {
             finish();
         } else {
             index = nextIndex;
@@ -407,6 +426,10 @@ public class Item extends ComponentActivity {
     }
 
     private void showCurrentItem() {
+        if (index < 0 || index >= entries.size()) {
+            finish();
+            return;
+        }
         currentPassed = progress.checkedItems().contains(itemKeys.get(index));
         Checklist.Entry entry = entries.get(index);
         itemIsRtl = ItemAppearance.isRightToLeft(entry.text());
@@ -432,6 +455,8 @@ public class Item extends ComponentActivity {
         super.onSaveInstanceState(outState);
         if (item != null) {
             outState.putInt(ITEM_INDEX, index);
+            outState.putString(ITEM_REVISION, progress.revision);
+            outState.putString(ITEM_TOPIC, topicKey);
         }
     }
 

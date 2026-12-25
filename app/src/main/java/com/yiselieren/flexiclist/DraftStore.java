@@ -59,19 +59,32 @@ final class DraftStore {
         migrateLegacy();
         File[] folders = directory.listFiles();
         if (folders == null) {
+            if (directory.exists()) {
+                throw new IOException("Could not list the draft directory");
+            }
             return;
         }
+        boolean failed = false;
         for (File folder : folders) {
-            File[] drafts = folder.listFiles();
-            if (drafts != null) {
-                for (File draft : drafts) {
-                    if (draft.isFile() && !active.contains(draft)
-                            && draft.lastModified() < now - RETENTION_MS) {
-                        draft.delete();
-                    }
-                }
-                folder.delete();
+            if (!folder.isDirectory()) {
+                continue;
             }
+            File[] drafts = folder.listFiles();
+            if (drafts == null) {
+                failed = true;
+                continue;
+            }
+            for (File draft : drafts) {
+                if (draft.isFile() && !active.contains(draft)
+                        && draft.lastModified() < now - RETENTION_MS
+                        && !draft.delete() && draft.exists()) {
+                    failed = true;
+                }
+            }
+            folder.delete();
+        }
+        if (failed) {
+            throw new IOException("Could not remove some expired checklist drafts");
         }
     }
 

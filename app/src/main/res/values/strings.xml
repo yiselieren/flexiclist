@@ -64,6 +64,7 @@
     <string name="checklist_url_invalid">Enter a valid HTTP or HTTPS link without a username or password.</string>
     <string name="checklist_import_in_progress">Importing checklist</string>
     <string name="checklist_import_busy">An import is already in progress. Try again in a moment.</string>
+    <string name="checklist_saving_import">Preparing checklist…</string>
     <string name="checklist_export_in_progress">Saving checklist</string>
     <string name="checklist_export_busy">An export is already in progress. Try again in a moment.</string>
     <string name="checklist_external_no_file">Choose a Markdown checklist file.</string>
@@ -102,6 +103,7 @@
     <string name="checklist_missing_restore_message">This checklist file is missing. To refill this entry from another file, choose Restore from file. Restoring clears this entry’s checkmarks.</string>
     <string name="checklist_restore_from_file">Restore from file</string>
     <string name="checklist_delete_pending">The file was staged for deletion. Retry to finish removing the checklist and its saved information.</string>
+    <string name="checklist_restore_pending">The replacement is waiting for recovery. Tap Retry to finish restoring the checklist and clearing its old checkmarks.</string>
     <string name="checklist_use_http">Try HTTP</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
@@ -131,8 +133,9 @@
     <string name="editor_layout_save">Save</string>
     <string name="editor_back">Back</string>
     <string name="editor_discard_changes">Discard changes?</string>
+    <string name="editor_save_copy">Save a copy</string>
     <string name="editor_discard">Discard</string>
-    <string name="editor_save_conflict">This checklist changed while you were editing it. Copy your edits and reopen the checklist to review the latest version.</string>
+    <string name="editor_save_conflict">The original checklist changed or is unavailable. Save a copy to keep your draft as a new checklist.</string>
     <string name="editor_reset_progress">Editing this checklist requires resetting its progress. Reset progress and continue?</string>
     <string name="editor_reset_and_edit">Reset and edit</string>
     <string name="editor_progress_changed">Checklist progress changed while you were editing. Copy your edits, then reopen the editor and reset progress.</string>

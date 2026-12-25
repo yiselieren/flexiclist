@@ -192,6 +192,10 @@ final class ChecklistProgress {
             return itemKeys;
         }
 
+        String key() {
+            return key;
+        }
+
         private List<String> buildItemKeys() {
             List<String> keys = new ArrayList<>(entries.size());
             Map<String, Integer> occurrences = new HashMap<>();

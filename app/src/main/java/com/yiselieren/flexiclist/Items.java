@@ -109,7 +109,9 @@ public class Items extends ComponentActivity {
                 return;
             }
             if (position < itemCount) {
-                startActivity(checklistIntent(Item.class).putExtra(Item.START_ITEM_INDEX, position));
+                startActivity(checklistIntent(Item.class).putExtra(Item.START_ITEM_INDEX, position)
+                        .putExtra(Item.ITEM_REVISION, progress.revision)
+                        .putExtra(Item.ITEM_TOPIC, topic.key()));
             } else {
                 int childIndex = position - itemCount;
                 int[] childPath = path == null ? new int[1] : Arrays.copyOf(path, path.length + 1);

@@ -51,14 +51,19 @@ FlexiCList asks whether to discard them.
 Editing requires clearing any progress on that checklist. FlexiCList asks
 before clearing it. The editor keeps a private draft for Android to
 restore with the editor screen, and checks the original file revision
-before saving a restored draft. Drafts stay on the device. The app
-removes abandoned drafts after seven days of inactivity.
+before saving a restored draft. If the original changed or is missing,
+choose **Save a copy** to save the draft as a new checklist. Drafts stay
+on the device. The app checks for drafts inactive for seven days when
+you open or refresh the checklist library.
 
 Choose **Info** from the same menu to read the checklist’s notes.
 An unavailable saved checklist keeps its place in the list. Tap it for
 error details, then retry or save a copy for recovery. When a file is
 missing, **Restore from file** fills the existing entry and clears its
-checkmarks. New imports use a different filename while that entry exists.
+checkmarks. The replacement and reset must both finish before the
+restored checklist opens. Tap **Retry** on a pending row to resume an
+interrupted restore or deletion. New imports use a different filename
+while the entry exists.
 
 To remove a checklist from your list, choose **Delete** and confirm.
 

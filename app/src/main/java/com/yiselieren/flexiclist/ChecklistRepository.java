@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.File;
@@ -21,6 +22,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Serializes private checklist and progress updates. Provider I/O uses separate workers. */
 final class ChecklistRepository {
@@ -36,15 +38,17 @@ final class ChecklistRepository {
             Collections.newSetFromMap(new WeakHashMap<>());
     private final ProgressStorage progressStorage;
     private final File deletingDirectory;
+    private final File restoringDirectory;
     private Map<String, Set<String>> savedProgress;
     private DraftStore drafts;
-    private boolean prunedDrafts;
+    private long nextDraftPrune;
 
     ChecklistRepository(Context context) {
         this.context = context;
         File directory = context.getFilesDir();
         progressStorage = new ProgressStorage(directory);
         deletingDirectory = new File(directory, ".deleting");
+        restoringDirectory = new File(directory, ".restoring");
     }
 
     static ChecklistRepository get(Context context) {
@@ -94,6 +98,7 @@ final class ChecklistRepository {
     private record CachedRow(Stamp stamp, Row row) {}
 
     ChecklistProgress open(File file, Uri uri) throws IOException {
+        guardRestore(file);
         Stamp stamp = Stamp.read(file);
         Map<String, Set<String>> stored = readableProgress();
         Cached previous = cache.get(file);
@@ -116,11 +121,13 @@ final class ChecklistRepository {
     }
 
     Library library() throws IOException {
-        if (!prunedDrafts) {
+        long now = SystemClock.elapsedRealtime();
+        if (now >= nextDraftPrune) {
             try {
                 drafts().prune(System.currentTimeMillis());
-                prunedDrafts = true;
+                nextDraftPrune = now + TimeUnit.HOURS.toMillis(1);
             } catch (IOException e) {
+                nextDraftPrune = now + TimeUnit.MINUTES.toMillis(1);
                 Log.w("FlexiCList", "Could not clean up old drafts", e);
             }
         }
@@ -131,6 +138,15 @@ final class ChecklistRepository {
                 pending.remove(filename);
             } catch (IOException ignored) {
                 // The staged file and its reservation survive for Retry or the next startup.
+            }
+        }
+        Set<String> restoring = pendingRestores();
+        for (String filename : new HashSet<>(restoring)) {
+            try {
+                finishRestore(filename);
+                restoring.remove(filename);
+            } catch (IOException | SecurityException ignored) {
+                // A replacement stays hidden until its checkmarks have been reset.
             }
         }
         File[] files = context.getFilesDir().listFiles();
@@ -149,18 +165,24 @@ final class ChecklistRepository {
         Map<String, Set<String>> stored = readableProgress();
         Map<String, Row> rows = new LinkedHashMap<>();
         for (String filename : order) {
-            rows.put(filename, libraryRow(filename, stored, pending.contains(filename)));
+            rows.put(filename, libraryRow(filename, stored, pending.contains(filename),
+                    restoring.contains(filename)));
         }
         for (String filename : pending) {
             if (!rows.containsKey(filename)) {
-                rows.put(filename, libraryRow(filename, stored, true));
+                rows.put(filename, libraryRow(filename, stored, true, false));
+            }
+        }
+        for (String filename : restoring) {
+            if (!rows.containsKey(filename)) {
+                rows.put(filename, libraryRow(filename, stored, false, true));
             }
         }
         for (File file : files) {
             String name = file.getName();
             if (file.isFile() && !rows.containsKey(name)
                     && (ChecklistDirectory.isChecklistFile(name) || Utils.hasChecklistHeader(file))) {
-                rows.put(name, libraryRow(name, stored, false));
+                rows.put(name, libraryRow(name, stored, false, false));
             }
         }
         Set<File> present = new HashSet<>();
@@ -178,11 +200,16 @@ final class ChecklistRepository {
         return new Library(rows, orderAvailable, stored != null);
     }
 
-    private Row libraryRow(String filename, Map<String, Set<String>> stored, boolean pending) {
+    private Row libraryRow(String filename, Map<String, Set<String>> stored, boolean pending,
+                           boolean restoring) {
         File file = savedFile(filename);
         if (pending) {
             return new Row(libraryTitle(Utils.fileStem(filename)), null, false,
                     new PendingDeletionException(), false);
+        }
+        if (restoring) {
+            return new Row(libraryTitle(Utils.fileStem(filename)), null, false,
+                    new PendingRestoreException(), false);
         }
         try {
             Stamp stamp = Stamp.read(file);
@@ -243,6 +270,7 @@ final class ChecklistRepository {
     private Set<String> reservedNames() throws IOException {
         Set<String> names = EmergencyChecklists.load(context);
         names.addAll(pendingDeletions());
+        names.addAll(pendingRestores());
         try {
             names.addAll(ChecklistOrder.load(context));
         } catch (IOException ignored) {
@@ -260,12 +288,43 @@ final class ChecklistRepository {
     void restoreMissing(String filename, Checklist checklist) throws IOException {
         File destination = savedFile(filename);
         if (destination.exists() || pendingDeletions().contains(filename)
+                || ChecklistRestore.pending(restoreJournal(filename))
                 || !ChecklistOrder.load(context).contains(filename)) {
             throw new ChangedException();
         }
-        Utils.markdownBytes(checklist);
-        reset(destination, null);
-        save(destination, checklist);
+        progress();
+        ChecklistRestore.stage(restoreJournal(filename), Utils.markdownBytes(checklist));
+        finishRestore(filename);
+    }
+
+    private void finishRestore(String filename) throws IOException {
+        File file = savedFile(filename);
+        invalidate(file);
+        ChecklistRestore.finish(file, restoreJournal(filename),
+                () -> clearProgress(ChecklistProgress.savedKey(filename)));
+    }
+
+    private File restoreJournal(String filename) {
+        return new File(restoringDirectory, filename);
+    }
+
+    private Set<String> pendingRestores() throws IOException {
+        Set<String> pending = new HashSet<>();
+        for (String filename : transactionNames(restoringDirectory)) {
+            File journal = restoreJournal(filename);
+            if (ChecklistRestore.pending(journal)) {
+                pending.add(filename);
+            } else {
+                journal.delete();
+            }
+        }
+        return pending;
+    }
+
+    private void guardRestore(File file) throws PendingRestoreException {
+        if (file.equals(savedFile(file.getName())) && ChecklistRestore.pending(restoreJournal(file.getName()))) {
+            throw new PendingRestoreException();
+        }
     }
 
     void removePreview(File file) {
@@ -274,6 +333,7 @@ final class ChecklistRepository {
     }
 
     void save(File file, Checklist checklist) throws IOException {
+        guardRestore(file);
         Utils.saveChecklist(file, checklist);
         invalidate(file);
     }
@@ -284,6 +344,7 @@ final class ChecklistRepository {
     }
 
     boolean hasProgress(File file) throws IOException {
+        guardRestore(file);
         return !checked(progress(), ChecklistProgress.savedKey(file.getName())).isEmpty();
     }
 
@@ -306,14 +367,21 @@ final class ChecklistRepository {
     void reset(File file, ChecklistProgress expected) throws IOException {
         if (expected != null) {
             verifyCurrent(file, expected);
+        } else {
+            guardRestore(file);
         }
         String key = expected == null ? ChecklistProgress.savedKey(file.getName()) : expected.key;
+        clearProgress(key);
+    }
+
+    private void clearProgress(String key) throws IOException {
         if (!checked(progress(), key).isEmpty()) {
             writeProgress(key, Collections.emptySet());
         }
     }
 
-    private static void verifyCurrent(File file, ChecklistProgress expected) throws IOException {
+    private void verifyCurrent(File file, ChecklistProgress expected) throws IOException {
+        guardRestore(file);
         if (file.length() > ChecklistDownload.MAX_BYTES || !DraftFile.matches(file, expected.revision)) {
             throw new ChangedException();
         }
@@ -344,6 +412,7 @@ final class ChecklistRepository {
         progress();
         ChecklistOrder.load(context);
         File file = savedFile(filename);
+        guardRestore(file);
         File staged = new File(deletingDirectory, filename);
         if (!staged.exists()) {
             ChecklistDeletion.stage(file, staged);
@@ -366,12 +435,16 @@ final class ChecklistRepository {
     }
 
     private Set<String> pendingDeletions() throws IOException {
-        if (!deletingDirectory.exists()) {
+        return transactionNames(deletingDirectory);
+    }
+
+    private static Set<String> transactionNames(File directory) throws IOException {
+        if (!directory.exists()) {
             return Collections.emptySet();
         }
-        String[] files = deletingDirectory.list();
+        String[] files = directory.list();
         if (files == null) {
-            throw new IOException("Could not read staged checklist deletions");
+            throw new IOException("Could not read pending checklist changes");
         }
         Set<String> names = new HashSet<>();
         for (String file : files) {
@@ -450,6 +523,7 @@ final class ChecklistRepository {
 
     static final class ChangedException extends IOException {}
     static final class PendingDeletionException extends IOException {}
+    static final class PendingRestoreException extends IOException {}
 
     static final class ProgressUnavailableException extends IOException {
         ProgressUnavailableException(Exception cause) {

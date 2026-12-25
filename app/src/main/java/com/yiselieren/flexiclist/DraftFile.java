@@ -66,6 +66,20 @@ final class DraftFile {
         file.delete();
     }
 
+    void retain(File source, String originalText, Draft draft) throws IOException {
+        if (draft.text().equals(originalText) && source.length() <= ChecklistDownload.MAX_BYTES) {
+            try {
+                if (matches(source, draft.revision())) {
+                    discard();
+                    return;
+                }
+            } catch (IOException ignored) {
+                // Without a readable source, the draft may be the only copy.
+            }
+        }
+        write(draft);
+    }
+
     static MessageDigest digest() {
         try {
             return MessageDigest.getInstance("SHA-256");

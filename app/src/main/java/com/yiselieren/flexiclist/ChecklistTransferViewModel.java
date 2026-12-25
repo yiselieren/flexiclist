@@ -31,6 +31,8 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     private TransferRequest exportRequest;
     private URL approvedHttp;
     private String restoreFilename;
+    private boolean finishingImport;
+    private boolean cleared;
 
     public ChecklistTransferViewModel(@NonNull Application application) {
         super(application);
@@ -41,7 +43,11 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     }
 
     boolean isImporting() {
-        return importRequest != null;
+        return importRequest != null || finishingImport;
+    }
+
+    boolean isFinishingImport() {
+        return finishingImport;
     }
 
     void startPreparedList() {
@@ -116,8 +122,77 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         return true;
     }
 
-    String restoreFilename() {
-        return restoreFilename;
+    void completeImport(ImportState ready) {
+        if (ready.source != Source.SHARE) {
+            finishImport(ready, ready.source == Source.OPEN);
+        }
+    }
+
+    void acceptShared(ImportState ready, boolean preview) {
+        if (ready.source == Source.SHARE) {
+            finishImport(ready, preview);
+        }
+    }
+
+    private void finishImport(ImportState ready, boolean preview) {
+        if (state.getValue() != ready || isImporting() || ready.download == null
+                || ready.download.checklist == null) {
+            return;
+        }
+        Application application = getApplication();
+        ChecklistRepository repository = ChecklistRepository.get(application);
+        String target = restoreFilename;
+        ChecklistDownload download = ready.download;
+        finishingImport = true;
+        state.setValue(new ImportState(null, null, ready.source));
+        ChecklistRepository.run(() -> {
+            if (preview) {
+                return createPreview(application, repository, download.checklist);
+            }
+            if (ready.source == Source.RESTORE) {
+                if (target == null) {
+                    throw new IOException("The missing checklist was not selected");
+                }
+                repository.restoreMissing(target, download.checklist);
+            } else {
+                repository.importChecklist(download.checklist, download.filename);
+            }
+            return null;
+        }, (file, error) -> {
+            finishingImport = false;
+            if (cleared) {
+                removeUnopenedPreview(file);
+                return;
+            }
+            state.setValue(new ImportState(null, null, ready.source, null,
+                    new CompletedImport(preview, file, download.documentUri, error)));
+        });
+    }
+
+    private static File createPreview(Application application, ChecklistRepository repository,
+                                      Checklist checklist) throws IOException {
+        File file = File.createTempFile("opened-checklist-", ".md", application.getCacheDir());
+        try {
+            repository.save(file, checklist);
+            return file;
+        } catch (IOException | SecurityException e) {
+            file.delete();
+            throw e;
+        }
+    }
+
+    CompletedImport takeCompletedImport(ImportState completed) {
+        if (state.getValue() != completed || completed.completion == null) {
+            return null;
+        }
+        clearResult();
+        return completed.completion;
+    }
+
+    private static void removeUnopenedPreview(File preview) {
+        if (preview != null) {
+            ChecklistRepository.execute(() -> preview.delete());
+        }
     }
 
     LiveData<ExportState> exportState() {
@@ -217,6 +292,9 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     }
 
     void goBack() {
+        if (finishingImport) {
+            return;
+        }
         stopImport();
         ChecklistDirectory previous = previousDirectories.poll();
         if (previous == null) {
@@ -244,6 +322,9 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
     }
 
     void clearResult() {
+        if (finishingImport) {
+            return;
+        }
         stopImport();
         previousDirectories.clear();
         preparedFolders.clear();
@@ -254,6 +335,11 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
+        cleared = true;
+        ImportState current = state.getValue();
+        if (current != null && current.completion != null) {
+            removeUnopenedPreview(current.completion.file());
+        }
         stopImport();
         if (exportRequest != null) {
             exportRequest.cancel();
@@ -266,6 +352,7 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
         final Exception error;
         final Source source;
         final PreparedChecklists prepared;
+        final CompletedImport completion;
 
         ImportState(ChecklistDownload download, Exception error, Source source) {
             this(download, error, source, null);
@@ -273,12 +360,20 @@ public final class ChecklistTransferViewModel extends AndroidViewModel {
 
         ImportState(ChecklistDownload download, Exception error, Source source,
                     PreparedChecklists prepared) {
+            this(download, error, source, prepared, null);
+        }
+
+        private ImportState(ChecklistDownload download, Exception error, Source source,
+                            PreparedChecklists prepared, CompletedImport completion) {
             this.download = download;
             this.error = error;
             this.source = source;
             this.prepared = prepared;
+            this.completion = completion;
         }
     }
+
+    record CompletedImport(boolean preview, File file, Uri source, Exception error) {}
 
     record ExportState(Exception error, boolean cancelled) {}
 }

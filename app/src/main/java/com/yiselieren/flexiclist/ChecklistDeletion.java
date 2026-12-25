@@ -30,7 +30,7 @@ final class ChecklistDeletion {
                 throw new IOException("A different checklist now uses the staged filename");
             }
             // A crash before the move leaves an empty journal and the original intact.
-            journal.delete();
+            removeJournal(journal);
             return;
         }
         if (staged.exists() && (!staged.isFile() || !staged.delete())) {
@@ -38,7 +38,13 @@ final class ChecklistDeletion {
         }
         // The journal survives if metadata cleanup fails or the process is killed.
         cleanup.run();
-        journal.delete();
+        removeJournal(journal);
+    }
+
+    private static void removeJournal(File journal) throws IOException {
+        if (!journal.delete() && journal.exists()) {
+            throw new IOException("Could not remove the checklist deletion record");
+        }
     }
 
     private static File payload(File journal) {

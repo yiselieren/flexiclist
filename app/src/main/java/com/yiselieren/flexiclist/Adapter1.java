@@ -123,6 +123,8 @@ public class Adapter1 extends BaseAdapter {
             int at = names.indexOf(filename);
             menu.getMenu().findItem(R.id.action_checklist_info).setVisible(!unavailable);
             menu.getMenu().findItem(R.id.action_edit_checklist).setVisible(!unavailable);
+            menu.getMenu().findItem(R.id.action_delete_checklist).setVisible(
+                    !(row.error() instanceof ChecklistRepository.PendingRestoreException));
             menu.getMenu().findItem(R.id.action_move_checklist_up).setVisible(cntx.canReorder() && at > 0);
             menu.getMenu().findItem(R.id.action_move_checklist_down)
                     .setVisible(cntx.canReorder() && at >= 0 && at < names.size() - 1);

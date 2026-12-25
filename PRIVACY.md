@@ -40,6 +40,8 @@ FlexiCList keeps saved checklists, settings, and progress until you delete or re
 
 If Android backup or device transfer is enabled, Android can include
 saved checklists, progress, and settings. Drafts stay on the device and
-are excluded from backup and transfer. The app removes abandoned drafts
-after seven days of inactivity. Manage backups through Android and your
-backup provider and exported copies at their destinations.
+are excluded from backup and transfer. FlexiCList checks for abandoned
+drafts older than seven days during library access, at most once an hour
+after a successful check. It retries failed cleanup on later library
+access. Manage backups through Android and your backup provider and
+exported copies at their destinations.

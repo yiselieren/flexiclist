@@ -95,11 +95,7 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
         Document document = current.document();
         ChecklistRepository.execute(() -> {
             try {
-                if (text.equals(document.markdown()) || !file.isFile()) {
-                    draft.discard();
-                } else {
-                    draft.write(new DraftFile.Draft(document.revision(), text));
-                }
+                draft.retain(file, document.markdown(), new DraftFile.Draft(document.revision(), text));
             } catch (IOException e) {
                 draftFailed.postValue(true);
             }
@@ -128,6 +124,14 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
     }
 
     void save(String text) {
+        save(text, false);
+    }
+
+    void saveCopy(String text) {
+        save(text, true);
+    }
+
+    private void save(String text, boolean copy) {
         State current = state.getValue();
         if (current == null || current.status() != Status.READY) {
             return;
@@ -135,31 +139,33 @@ public final class ChecklistEditorViewModel extends AndroidViewModel {
         Document document = current.document();
         retainedText = text;
         state.setValue(new State(Status.SAVING, document, null));
-        ChecklistRepository.execute(() -> saveDocument(document, text));
+        ChecklistRepository.execute(() -> saveDocument(document, text, copy));
     }
 
-    private void saveDocument(Document document, String text) {
+    private void saveDocument(Document document, String text, boolean copy) {
         try {
-            if (file.isFile()) {
-                draft.write(new DraftFile.Draft(document.revision(), text));
-            }
+            draft.retain(file, document.markdown(), new DraftFile.Draft(document.revision(), text));
             if (text.getBytes(StandardCharsets.UTF_8).length > ChecklistDownload.MAX_BYTES) {
                 throw new ChecklistDownload.SizeLimitException();
             }
             Checklist edited;
             try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
-                edited = Checklist.readMarkdown(reader);
-            }
-            if (file.length() > ChecklistDownload.MAX_BYTES || !DraftFile.matches(file, document.revision())) {
-                state.postValue(new State(Status.CONFLICT, document, null));
-                return;
+                edited = Utils.readImport(reader);
             }
             ChecklistRepository repository = ChecklistRepository.get(getApplication());
-            if (repository.hasProgress(file)) {
-                state.postValue(new State(Status.PROGRESS_CHANGED, document, null));
-                return;
+            if (copy) {
+                repository.importChecklist(edited, file.getName());
+            } else {
+                if (file.length() > ChecklistDownload.MAX_BYTES || !DraftFile.matches(file, document.revision())) {
+                    state.postValue(new State(Status.CONFLICT, document, null));
+                    return;
+                }
+                if (repository.hasProgress(file)) {
+                    state.postValue(new State(Status.PROGRESS_CHANGED, document, null));
+                    return;
+                }
+                repository.save(file, edited);
             }
-            repository.save(file, edited);
             draft.discard();
             state.postValue(new State(Status.SAVED, document, null));
         } catch (IOException e) {

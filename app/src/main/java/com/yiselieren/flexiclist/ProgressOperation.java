@@ -6,10 +6,10 @@ import androidx.lifecycle.ViewModel;
 
 /** Retains a progress write and its result while the owning screen is recreated. */
 public final class ProgressOperation extends ViewModel {
-    record State(boolean pending, Integer nextIndex, Exception error, String editFilename) {}
+    record State(boolean pending, ItemPosition nextPosition, Exception error, String editFilename) {}
 
     private final MutableLiveData<State> state = new MutableLiveData<>();
-    private ChecklistRepository.Job<Integer> action;
+    private ChecklistRepository.Job<ItemPosition> action;
     private String editFilename;
 
     LiveData<State> state() {
@@ -21,11 +21,11 @@ public final class ProgressOperation extends ViewModel {
         return current != null && current.pending();
     }
 
-    void start(ChecklistRepository.Job<Integer> action) {
+    void start(ChecklistRepository.Job<ItemPosition> action) {
         start(action, null);
     }
 
-    void start(ChecklistRepository.Job<Integer> action, String editFilename) {
+    void start(ChecklistRepository.Job<ItemPosition> action, String editFilename) {
         if (!isPending()) {
             this.action = action;
             this.editFilename = editFilename;
