@@ -42,7 +42,7 @@ public final class FlingEditText extends AppCompatEditText {
     }
 
     @Override
-    public boolean onTouchEvent(MotionEvent event) {
+    public boolean dispatchTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             stopFling();
@@ -51,7 +51,7 @@ public final class FlingEditText extends AppCompatEditText {
         }
 
         int previousY = getScrollY();
-        boolean handled = super.onTouchEvent(event);
+        boolean handled = super.dispatchTouchEvent(event);
         if (action == MotionEvent.ACTION_MOVE && getScrollY() != previousY) {
             dragScrolled = true;
         }

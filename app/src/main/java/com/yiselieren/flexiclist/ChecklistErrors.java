@@ -33,6 +33,7 @@ final class ChecklistErrors {
 
     static void showLoading(Activity activity) {
         FrameLayout screen = new FrameLayout(activity);
+        screen.setBackgroundColor(DisplayTheme.color(activity, R.attr.displayPage));
         int wrap = FrameLayout.LayoutParams.WRAP_CONTENT;
         screen.addView(new ProgressBar(activity),
                 new FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER));

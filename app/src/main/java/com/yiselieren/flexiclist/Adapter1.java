@@ -97,10 +97,11 @@ public class Adapter1 extends BaseAdapter {
         progressCount.setTextColor(defaultBackground
                 ? ContextCompat.getColor(cntx, R.color.items_count_bg) : foregroundColor);
         progressCount.setText(unavailable ? cntx.getString(R.string.checklist_unavailable)
-                : showProgress ? cntx.getString(R.string.checklist_progress_passed, counts.passed, counts.total)
+                : showProgress ? cntx.getString(R.string.checklist_progress_passed,
+                        cntx.getString(R.string.item_count_fraction, counts.passed, counts.total))
                 : cntx.getString(R.string.checklist_progress_unknown));
-        progressCount.setContentDescription(!showProgress ? null : cntx.getString(
-                R.string.checklist_progress_description, counts.passed, counts.total));
+        progressCount.setContentDescription(!showProgress ? null : cntx.getResources().getQuantityString(
+                R.plurals.checklist_progress_description, counts.total, counts.passed, counts.total));
 
         v.setOnClickListener(view -> {
             if (unavailable) {

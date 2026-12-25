@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-    <!-- Checklist URLs are supplied by the user and can point to any host. -->
-    <base-config cleartextTrafficPermitted="true" />
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!-- Hosts are chosen at runtime. ChecklistDownload checks host and port consent before HTTP. -->
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
 </network-security-config>

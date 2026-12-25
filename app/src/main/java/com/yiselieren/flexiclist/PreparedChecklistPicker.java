@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.LinearLayout;
 import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -31,7 +32,8 @@ final class PreparedChecklistPicker {
         int infoColor = !classic ? DisplayTheme.color(activity, R.attr.displayText)
                 : ColorUtils.calculateContrast(instructionColor, listBackground) >= 3.0
                 ? instructionColor : ItemAppearance.contrastingTextColor(listBackground);
-        View header = inflater.inflate(R.layout.prepared_checklist_header, null);
+        View header = inflater.inflate(R.layout.prepared_checklist_header,
+                new LinearLayout(activity), false);
         TextView instruction = header.findViewById(R.id.prepared_instruction_text);
         TextView folderInfo = header.findViewById(R.id.prepared_folder_info);
         instruction.setTextColor(instructionColor);

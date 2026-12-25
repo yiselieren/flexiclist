@@ -138,7 +138,8 @@ public class MainActivity extends AppCompatActivity {
         if (theme.isClassic()) {
             emptyView.setBackgroundColor(ContextCompat.getColor(this, R.color.main_no_cl_bg));
             emptyView.setTextColor(ContextCompat.getColor(this, R.color.main_no_cl_fg));
-            emptyView.setTextSize(getResources().getDimension(R.dimen.main_nocl_fontsize));
+            emptyView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    getResources().getDimension(R.dimen.main_nocl_fontsize));
         }
         lv.setEmptyView(emptyView);
 

@@ -11,13 +11,8 @@
     <color name="main_cl_bg">#008080</color>
     <color name="main_cl_divider">#FFFFFF</color>
 
-    <color name="editor_title_bg">#404040</color>
-    <color name="editor_title_fg">#00FFFF</color>
     <color name="editor_bg">#FFFFFF</color>
     <color name="editor_fg">#000000</color>
-    <color name="editor_buttons_bg">#D0D0FF</color>
-    <color name="editor_button_save">#80D080</color>
-    <color name="editor_button_cancel">#D08080</color>
 
     <color name="item_bg">#404080</color>
     <color name="item_fg">#00FFFF</color>

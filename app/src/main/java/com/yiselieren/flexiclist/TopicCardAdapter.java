@@ -112,8 +112,8 @@ final class TopicCardAdapter extends BaseAdapter {
             }
             CardStyle.applyProgress(bar, counts.passed, counts.total, colors.passed, track);
         }
-        card.setContentDescription(known ? activity.getString(
-                R.string.topic_row_description, topic.name, counts.passed, counts.total)
+        card.setContentDescription(known ? activity.getResources().getQuantityString(
+                R.plurals.topic_row_description, counts.total, topic.name, counts.passed, counts.total)
                 : activity.getString(R.string.item_progress_unknown, topic.name));
     }
 

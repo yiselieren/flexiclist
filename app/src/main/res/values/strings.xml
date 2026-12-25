@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FlexiCList</string>
     <string name="app_label">FlexiCList</string>
     <string name="enable_keep_screen_on">Enable keep screen on</string>
@@ -54,7 +54,8 @@
     <string name="no_checklist">No checklists available.\n\nChoose “%1$s” from the menu to get a prepared checklist, or create or import your own.</string>
     <string name="general_help_message">FlexiCList shows one checklist item at a time. A checklist without topics opens straight to its items. A topic with subtopics opens a list of its items and subtopics.\n\nTap an item to mark it passed and jump to the next unchecked item in its topic. Forward moves on without changing progress. The Passed button unchecks the item and moves on. Progress is saved between sessions. Tap Reset all to start the checklist over.\n\nChoose Themes from the menu to select Day theme, Night theme, or Custom theme. Tap the moon or sun in the title bar to switch between the Day and Night themes. To change the Custom theme palette, tap Customize colors in the Custom theme card.\n\nChoose Help format to learn how to write, import, and export Markdown checklists.</string>
     <string name="checklist_help_title">Markdown checklist format</string>
-    <string name="checklist_help_message">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\nFor checklist info, add a line with &lt;!-- flexiclist-info after the title. Write your notes on the following lines and end the block with --&gt; on its own line. Use &lt;br&gt; for a line break, **bold** for bold text, and &amp;nbsp; for a nonbreaking space.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
+    <!-- Keep the literal Markdown comment delimiters in the help. -->
+    <string name="checklist_help_message" tools:ignore="TypographyDashes">Use UTF-8 .md files with one # title and a dash followed by a space for each item. Leave out headings for a single list, or start topics with ##. Add one # per subtopic level, up to ######.\n\nFor checklist info, add a line with &lt;!-- flexiclist-info after the title. Write your notes on the following lines and end the block with --&gt; on its own line. Use &lt;br&gt; for a line break, **bold** for bold text, and &amp;nbsp; for a nonbreaking space.\n\n# Example checklist\n\n## Before leaving\n- Keys - Pack\n\n### Documents\n- Tickets - Download\n\nThe first dash surrounded by spaces separates the description and action. Items can also contain just a description.</string>
     <string name="about_message">Version %1$s\n\nFlexiCList makes checklists easy to create, edit, and follow. Organize items into topics and work through them one at a time.\n\nFlexiCList is free and open source.\n\nMaintainer\nalexrez@gmail.com\n\nSource code\nhttps://github.com/yiselieren/flexiclist</string>
     <string name="legal_documents">Privacy and licenses</string>
     <string name="legal_document_error">Could not open the legal document.</string>
@@ -107,8 +108,12 @@
     <string name="checklist_use_http">Try HTTP</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
-    <string name="checklist_progress_passed">%1$d/%2$d passed</string>
-    <string name="checklist_progress_description">%1$d of %2$d items passed</string>
+    <string name="checklist_options_button">Checklist options</string>
+    <string name="checklist_progress_passed">%1$s passed</string>
+    <plurals name="checklist_progress_description">
+        <item quantity="one">%1$d of %2$d item passed</item>
+        <item quantity="other">%1$d of %2$d items passed</item>
+    </plurals>
     <string name="checklist_export_success">Markdown file saved</string>
     <string name="checklist_import_error">Could not import the checklist</string>
     <string name="checklist_export_error">Could not save the Markdown file</string>
@@ -148,15 +153,17 @@
     <string name="display_item_passed">Passed. Tap here to uncheck</string>
     <string name="items_reset_all">Reset all</string>
     <string name="item_count_fraction" translatable="false">%1$d/%2$d</string>
-    <string name="topic_row_description">%1$s, %2$d of %3$d items passed</string>
+    <plurals name="topic_row_description">
+        <item quantity="one">%1$s, %2$d of %3$d item passed</item>
+        <item quantity="other">%1$s, %2$d of %3$d items passed</item>
+    </plurals>
     <string name="topic_open_indicator" translatable="false">›</string>
     <string name="topic_open_indicator_rtl" translatable="false">‹</string>
     <string name="passed_item_row">%1$s, passed</string>
     <string name="unchecked_item_row">%1$s, unchecked</string>
     <string name="item_settings_show_topic_counts">Show item counts in topics</string>
     <string name="item_settings_mirror_navigation_for_rtl">Swap Back and Forward for right-to-left text</string>
-    <string name="item_settings_font">Maximum item font size (sp)</string>
-    <string name="item_settings_font_auto">Automatic (default)</string>
+    <string name="item_settings_font">Maximum item font size (sp). Leave blank for automatic sizing.</string>
     <string name="item_settings_font_error">Enter a size from %1$d to %2$d sp, or leave it blank for automatic sizing.</string>
     <string name="item_settings_background">Item background color</string>
     <string name="item_settings_description_color">Description text color</string>
@@ -165,7 +172,6 @@
     <string name="item_settings_unchecked_color">Unchecked topic color</string>
     <string name="item_settings_partially_checked_color">Partially checked topic color</string>
     <string name="item_settings_passed_color">Checked topic color</string>
-    <string name="item_settings_color_hint" translatable="false">#RRGGBB</string>
     <string name="item_settings_color_error">Enter a color such as #404080.</string>
     <string name="item_settings_choose_color">Choose color</string>
     <string name="item_settings_choose_color_description">%1$s picker</string>

@@ -15,6 +15,7 @@
     </style>
 
     <style name="AppTheme.NoActionBar">
+        <item name="android:windowBackground">@null</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
@@ -73,6 +74,7 @@
     </style>
 
     <style name="AppTheme.Day.NoActionBar">
+        <item name="android:windowBackground">@null</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
@@ -119,6 +121,7 @@
     </style>
 
     <style name="AppTheme.Night.NoActionBar">
+        <item name="android:windowBackground">@null</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
@@ -131,6 +134,7 @@
     </style>
 
     <style name="AppTheme.CustomDisplay.NoActionBar">
+        <item name="android:windowBackground">@null</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>

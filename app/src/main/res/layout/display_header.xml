@@ -2,7 +2,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="@dimen/display_header_height"
-    android:background="?attr/displayHeader"
     android:gravity="center_vertical"
     android:layoutDirection="ltr"
     android:orientation="horizontal"

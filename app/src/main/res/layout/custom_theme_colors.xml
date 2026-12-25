@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="@string/item_settings_color_hint"
+                android:importantForAutofill="no"
                 android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
@@ -60,7 +60,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="@string/item_settings_color_hint"
+                android:importantForAutofill="no"
                 android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button
@@ -90,7 +90,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="@string/item_settings_color_hint"
+                android:importantForAutofill="no"
                 android:inputType="textCapCharacters|textNoSuggestions" />
 
             <Button

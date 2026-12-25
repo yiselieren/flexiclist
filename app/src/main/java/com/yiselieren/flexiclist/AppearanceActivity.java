@@ -3,9 +3,9 @@ package com.yiselieren.flexiclist;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -16,7 +16,7 @@ public final class AppearanceActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme selected = DisplayTheme.load(this);
-        selected.applyToDisplay(this, false);
+        selected.applyToDisplay(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.display_appearance);
         findViewById(R.id.custom_theme_card).setClipToOutline(true);
@@ -60,10 +60,18 @@ public final class AppearanceActivity extends Activity {
         boolean isSelected = theme == selected;
         View frame = theme.isClassic() ? findViewById(R.id.custom_theme_card) : card;
         frame.setBackground(CardStyle.NORMAL.background(this, isSelected ? 5 : 2));
-        ((TextView) card.findViewById(R.id.appearance_name)).setText(nameRes);
+        if (frame != card) {
+            TypedValue ripple = new TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                    && ripple.resourceId != 0) {
+                card.setBackgroundResource(ripple.resourceId);
+            }
+        }
+        TextView title = card.findViewById(R.id.appearance_name);
+        title.setText(nameRes);
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, isSelected
+                ? R.drawable.ic_display_radio_on : R.drawable.ic_display_radio_off, 0);
         ((TextView) card.findViewById(R.id.appearance_description)).setText(descriptionRes);
-        ((ImageView) card.findViewById(R.id.appearance_radio)).setImageResource(isSelected
-                ? R.drawable.ic_display_radio_on : R.drawable.ic_display_radio_off);
         showSwatches(card, swatches);
         card.setContentDescription(getString(R.string.appearance_option,
                 getString(nameRes), getString(descriptionRes)));

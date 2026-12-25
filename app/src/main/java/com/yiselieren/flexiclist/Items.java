@@ -39,7 +39,7 @@ public class Items extends ComponentActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         DisplayTheme theme = DisplayTheme.load(this);
-        theme.applyToDisplay(this, true);
+        theme.applyToDisplay(this);
         super.onCreate(savedInstanceState);
         progressOperation = new ViewModelProvider(this).get(ProgressOperation.class);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

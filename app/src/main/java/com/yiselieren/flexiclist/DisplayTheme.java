@@ -49,12 +49,11 @@ enum DisplayTheme {
         }
     }
 
-    void applyToDisplay(Activity activity, boolean actionBar) {
+    void applyToDisplay(Activity activity) {
         if (isClassic()) {
-            activity.setTheme(actionBar ? R.style.AppTheme_CustomDisplay
-                    : R.style.AppTheme_CustomDisplay_NoActionBar);
+            activity.setTheme(R.style.AppTheme_CustomDisplay_NoActionBar);
         } else {
-            applyTo(activity, actionBar);
+            applyTo(activity, false);
         }
     }
 
