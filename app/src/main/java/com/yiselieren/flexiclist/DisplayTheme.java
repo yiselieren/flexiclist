@@ -14,7 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-/** The chosen look. Custom theme uses the colors saved in Settings. */
+/** The chosen look. Custom theme uses the saved color palette. */
 enum DisplayTheme {
     // Existing installations store CLASSIC for Custom theme.
     DAY, NIGHT, CLASSIC;

@@ -1,6 +1,7 @@
 package com.yiselieren.flexiclist;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,30 +36,34 @@ public final class AppearanceActivity extends Activity {
                 ContextCompat.getColor(this, R.color.night_action_text),
                 ContextCompat.getColor(this, R.color.night_done_fill));
 
+        bind(R.id.appearance_high_contrast, DisplayTheme.CLASSIC, selected,
+                R.string.appearance_high_contrast, R.string.appearance_high_contrast_description);
+        findViewById(R.id.customize_theme_colors).setOnClickListener(view ->
+                startActivity(new Intent(this, ItemSettingsActivity.class)
+                        .putExtra(ItemSettingsActivity.EDIT_THEME_COLORS, true)));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         ItemAppearance item = ItemAppearance.load(this);
         ItemAppearance.ListColors list = ItemAppearance.ListColors.load(this);
-        bind(R.id.appearance_high_contrast, DisplayTheme.CLASSIC, selected,
-                R.string.appearance_high_contrast, R.string.appearance_high_contrast_description,
+        showSwatches(findViewById(R.id.appearance_high_contrast),
                 item.background, item.descriptionColor, item.actionColor,
-                list.background, list.unchecked, list.passed);
+                list.background, list.unchecked, list.partiallyChecked, list.passed);
     }
 
     private void bind(int id, DisplayTheme theme, DisplayTheme selected, int nameRes,
                       int descriptionRes, int... swatches) {
         View card = findViewById(id);
         boolean isSelected = theme == selected;
-        card.setBackground(CardStyle.NORMAL.background(this, isSelected ? 5 : 2));
+        View frame = theme.isClassic() ? findViewById(R.id.custom_theme_card) : card;
+        frame.setBackground(CardStyle.NORMAL.background(this, isSelected ? 5 : 2));
         ((TextView) card.findViewById(R.id.appearance_name)).setText(nameRes);
         ((TextView) card.findViewById(R.id.appearance_description)).setText(descriptionRes);
         ((ImageView) card.findViewById(R.id.appearance_radio)).setImageResource(isSelected
                 ? R.drawable.ic_display_radio_on : R.drawable.ic_display_radio_off);
-        LinearLayout colors = card.findViewById(R.id.appearance_colors);
-        for (int color : swatches) {
-            View swatch = new View(this);
-            swatch.setBackgroundColor(color);
-            colors.addView(swatch, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        }
+        showSwatches(card, swatches);
         card.setContentDescription(getString(R.string.appearance_option,
                 getString(nameRes), getString(descriptionRes)));
         ViewCompat.setStateDescription(card,
@@ -69,5 +74,16 @@ public final class AppearanceActivity extends Activity {
             }
             finish();
         });
+    }
+
+    private void showSwatches(View card, int... swatches) {
+        LinearLayout colors = card.findViewById(R.id.appearance_colors);
+        colors.removeAllViews();
+        for (int color : swatches) {
+            View swatch = new View(this);
+            swatch.setBackgroundColor(color);
+            colors.addView(swatch, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
     }
 }

@@ -24,6 +24,7 @@
     <color name="item_action_fg">#FFFF00</color>
     <color name="items_checked_bg">#40FF40</color>
     <color name="items_unchecked_bg">#FF4040</color>
+    <color name="items_partially_checked_bg">#FFFF80</color>
     <color name="items_count_bg">#102340</color>
 
 </resources>

@@ -27,6 +27,7 @@ final class ItemAppearance {
     private static final String ACTION_COLOR = "action_color";
     private static final String LIST_BACKGROUND = "list_background";
     private static final String UNCHECKED_TOPIC_COLOR = "unchecked_topic_color";
+    private static final String PARTIALLY_CHECKED_TOPIC_COLOR = "partially_checked_topic_color";
     private static final String PASSED_TOPIC_COLOR = "passed_topic_color";
     private static final String SHOW_TOPIC_ITEM_COUNTS = "show_topic_item_counts";
     private static final String MIRROR_NAVIGATION_FOR_RTL = "mirror_navigation_for_rtl";
@@ -68,17 +69,24 @@ final class ItemAppearance {
                 preferences.getBoolean(MIRROR_NAVIGATION_FOR_RTL, defaults.mirrorNavigationForRtl));
     }
 
-    void save(Context context, ListColors listColors) {
+    static void saveGeneralSettings(Context context, int fontSizeSp, boolean showTopicItemCounts,
+                                    boolean mirrorNavigationForRtl) {
         preferences(context).edit()
                 .putInt(FONT_SIZE, fontSizeSp)
+                .putBoolean(SHOW_TOPIC_ITEM_COUNTS, showTopicItemCounts)
+                .putBoolean(MIRROR_NAVIGATION_FOR_RTL, mirrorNavigationForRtl)
+                .apply();
+    }
+
+    void saveColors(Context context, ListColors listColors) {
+        preferences(context).edit()
                 .putInt(BACKGROUND, background)
                 .putInt(DESCRIPTION_COLOR, descriptionColor)
                 .putInt(ACTION_COLOR, actionColor)
                 .putInt(LIST_BACKGROUND, listColors.background)
                 .putInt(UNCHECKED_TOPIC_COLOR, listColors.unchecked)
+                .putInt(PARTIALLY_CHECKED_TOPIC_COLOR, listColors.partiallyChecked)
                 .putInt(PASSED_TOPIC_COLOR, listColors.passed)
-                .putBoolean(SHOW_TOPIC_ITEM_COUNTS, showTopicItemCounts)
-                .putBoolean(MIRROR_NAVIGATION_FOR_RTL, mirrorNavigationForRtl)
                 .apply();
     }
 
@@ -89,17 +97,20 @@ final class ItemAppearance {
     static final class ListColors {
         final int background;
         final int unchecked;
+        final int partiallyChecked;
         final int passed;
 
-        ListColors(int background, int unchecked, int passed) {
+        ListColors(int background, int unchecked, int partiallyChecked, int passed) {
             this.background = background;
             this.unchecked = unchecked;
+            this.partiallyChecked = partiallyChecked;
             this.passed = passed;
         }
 
         static ListColors defaults(Context context) {
             return new ListColors(ContextCompat.getColor(context, R.color.main_cl_bg),
                     ContextCompat.getColor(context, R.color.items_unchecked_bg),
+                    ContextCompat.getColor(context, R.color.items_partially_checked_bg),
                     ContextCompat.getColor(context, R.color.items_checked_bg));
         }
 
@@ -109,6 +120,7 @@ final class ItemAppearance {
             return new ListColors(
                     preferences.getInt(LIST_BACKGROUND, defaults.background),
                     preferences.getInt(UNCHECKED_TOPIC_COLOR, defaults.unchecked),
+                    preferences.getInt(PARTIALLY_CHECKED_TOPIC_COLOR, defaults.partiallyChecked),
                     preferences.getInt(PASSED_TOPIC_COLOR, defaults.passed));
         }
     }

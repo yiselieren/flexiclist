@@ -121,7 +121,7 @@ final class TopicCardAdapter extends BaseAdapter {
         } else {
             int fill = switch (style) {
                 case DONE -> colors.passed;
-                case CURRENT -> ColorUtils.blendARGB(colors.unchecked, colors.passed, 0.35f);
+                case CURRENT -> colors.partiallyChecked;
                 default -> colors.unchecked;
             };
             textColor = ItemAppearance.contrastingTextColor(fill);
