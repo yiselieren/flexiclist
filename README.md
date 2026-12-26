@@ -62,8 +62,9 @@ error details, then retry or save a copy for recovery. When a file is
 missing, **Restore from file** fills the existing entry and clears its
 checkmarks. The replacement and reset must both finish before the
 restored checklist opens. Tap **Retry** on a pending row to resume an
-interrupted restore or deletion. New imports use a different filename
-while the entry exists.
+interrupted restore or deletion. If a restore cannot be verified, use
+**Cancel restore** to keep any available files as recovery copies. New
+imports use a different filename while the missing entry exists.
 
 To remove a checklist from your list, choose **Delete** and confirm.
 
@@ -216,13 +217,18 @@ app shows an error with the option to retry.
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
 
-Progress is saved between app sessions. The main screen shows checklist
-titles, with a progress bar followed by a count such as `3/8 passed`.
-Progress for an opened document is tied to its source and checklist
-revision. When the document changes, the new revision starts unchecked.
+Progress is saved between launches. On installation or upgrade,
+checkmarks start fresh and your checklist files and settings are kept.
+The main screen shows a progress bar and count such as `3/8 passed`.
+Opened documents keep progress for the latest opened revision and any
+older revisions still open. A new revision starts unchecked.
 If saved progress becomes unreadable, you can still read and navigate
 checklists. Choose **Reset all progress** to start fresh and preserve
 the unreadable file for recovery.
+
+If a checklist was edited while one of its topics was open, FlexiCList
+reopens the topic when its heading path is still unique. When the topic
+cannot be identified, the app returns to the current topic list.
 
 Topic cards show a progress bar and display a check mark when complete.
 Each topic’s progress and item count include any subtopics. Partly

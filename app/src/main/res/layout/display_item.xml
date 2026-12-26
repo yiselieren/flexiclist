@@ -25,7 +25,7 @@
         android:background="?attr/displayPage"
         android:padding="@dimen/display_gap">
 
-        <RelativeLayout
+        <com.yiselieren.flexiclist.ItemCardLayout
             android:id="@+id/item_card"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -101,7 +101,7 @@
                     android:text="@string/display_item_passed"
                     android:visibility="gone" />
             </FrameLayout>
-        </RelativeLayout>
+        </com.yiselieren.flexiclist.ItemCardLayout>
 
         <LinearLayout
             android:id="@id/item_navigation"

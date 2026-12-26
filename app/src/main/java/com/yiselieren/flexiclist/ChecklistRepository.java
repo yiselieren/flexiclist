@@ -2,7 +2,10 @@ package com.yiselieren.flexiclist;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -37,6 +40,7 @@ final class ChecklistRepository {
     private final Set<ChecklistProgress> openSnapshots =
             Collections.newSetFromMap(new WeakHashMap<>());
     private final ProgressStorage progressStorage;
+    private final PreviewRevisions previews = new PreviewRevisions();
     private final File deletingDirectory;
     private final File restoringDirectory;
     private Map<String, Set<String>> savedProgress;
@@ -110,6 +114,10 @@ final class ChecklistRepository {
         }
         Utils.LoadedChecklist loaded = Utils.loadChecklist(file);
         String key = ChecklistProgress.key(file, uri, loaded.revision());
+        if (uri != null) {
+            prunePreviews(previews.open(file, key), stored);
+            stored = savedProgress;
+        }
         ChecklistProgress progress = new ChecklistProgress(loaded.checklist(), key, loaded.revision(),
                 checked(stored, key));
         openSnapshots.add(progress);
@@ -140,13 +148,13 @@ final class ChecklistRepository {
                 // The staged file and its reservation survive for Retry or the next startup.
             }
         }
-        Set<String> restoring = pendingRestores();
-        for (String filename : new HashSet<>(restoring)) {
+        Map<String, Exception> restoring = new LinkedHashMap<>();
+        for (String filename : pendingRestores()) {
             try {
                 finishRestore(filename);
-                restoring.remove(filename);
-            } catch (IOException | SecurityException ignored) {
+            } catch (IOException | SecurityException e) {
                 // A replacement stays hidden until its checkmarks have been reset.
+                restoring.put(filename, e);
             }
         }
         File[] files = context.getFilesDir().listFiles();
@@ -166,23 +174,23 @@ final class ChecklistRepository {
         Map<String, Row> rows = new LinkedHashMap<>();
         for (String filename : order) {
             rows.put(filename, libraryRow(filename, stored, pending.contains(filename),
-                    restoring.contains(filename)));
+                    restoring.get(filename)));
         }
         for (String filename : pending) {
             if (!rows.containsKey(filename)) {
-                rows.put(filename, libraryRow(filename, stored, true, false));
+                rows.put(filename, libraryRow(filename, stored, true, null));
             }
         }
-        for (String filename : restoring) {
+        for (String filename : restoring.keySet()) {
             if (!rows.containsKey(filename)) {
-                rows.put(filename, libraryRow(filename, stored, false, true));
+                rows.put(filename, libraryRow(filename, stored, false, restoring.get(filename)));
             }
         }
         for (File file : files) {
             String name = file.getName();
             if (file.isFile() && !rows.containsKey(name)
                     && (ChecklistDirectory.isChecklistFile(name) || Utils.hasChecklistHeader(file))) {
-                rows.put(name, libraryRow(name, stored, false, false));
+                rows.put(name, libraryRow(name, stored, false, null));
             }
         }
         Set<File> present = new HashSet<>();
@@ -201,15 +209,15 @@ final class ChecklistRepository {
     }
 
     private Row libraryRow(String filename, Map<String, Set<String>> stored, boolean pending,
-                           boolean restoring) {
+                           Exception restoreFailure) {
         File file = savedFile(filename);
         if (pending) {
             return new Row(libraryTitle(Utils.fileStem(filename)), null, false,
                     new PendingDeletionException(), false);
         }
-        if (restoring) {
+        if (restoreFailure != null) {
             return new Row(libraryTitle(Utils.fileStem(filename)), null, false,
-                    new PendingRestoreException(), false);
+                    new PendingRestoreException(restoreFailure), false);
         }
         try {
             Stamp stamp = Stamp.read(file);
@@ -299,9 +307,26 @@ final class ChecklistRepository {
 
     private void finishRestore(String filename) throws IOException {
         File file = savedFile(filename);
+        File journal = restoreJournal(filename);
+        if (ChecklistRestore.cancelling(journal)) {
+            cancelRestore(filename);
+            return;
+        }
         invalidate(file);
-        ChecklistRestore.finish(file, restoreJournal(filename),
+        ChecklistRestore.finish(file, journal,
                 () -> clearProgress(ChecklistProgress.savedKey(filename)));
+    }
+
+    void cancelRestore(String filename) throws IOException {
+        File destination = savedFile(filename);
+        invalidate(destination);
+        ChecklistRestore.cancel(destination, restoreJournal(filename), source -> {
+            String recoveredName = context.getString(R.string.checklist_recovered_filename, filename);
+            File recovery = Utils.uniqueImportFile(context.getFilesDir(), recoveredName, reservedNames());
+            if (!source.isFile() || !source.renameTo(recovery)) {
+                throw new IOException("Could not save the restore recovery copy");
+            }
+        });
     }
 
     private File restoreJournal(String filename) {
@@ -323,13 +348,27 @@ final class ChecklistRepository {
 
     private void guardRestore(File file) throws PendingRestoreException {
         if (file.equals(savedFile(file.getName())) && ChecklistRestore.pending(restoreJournal(file.getName()))) {
-            throw new PendingRestoreException();
+            throw new PendingRestoreException(null);
         }
     }
 
     void removePreview(File file) {
         invalidate(file);
         file.delete();
+        PreviewRevisions.Scope scope = previews.close(file);
+        if (scope != null) {
+            prunePreviews(scope, readableProgress());
+        }
+    }
+
+    private void prunePreviews(PreviewRevisions.Scope scope, Map<String, Set<String>> stored) {
+        if (scope != null && stored != null) {
+            try {
+                savedProgress = progressStorage.prunePreviews(stored, scope);
+            } catch (IOException | SecurityException e) {
+                Log.w("FlexiCList", "Could not remove obsolete preview progress", e);
+            }
+        }
     }
 
     void save(File file, Checklist checklist) throws IOException {
@@ -396,11 +435,12 @@ final class ChecklistRepository {
         }
         progressStorage.reset(recover);
         savedProgress = new HashMap<>();
-        retireLegacyProgress();
         summaries.clear();
         for (ChecklistProgress active : openSnapshots) {
             active.update(Collections.emptySet());
         }
+        progressStorage.recordInstallation(installationStamp(), installation());
+        retireLegacyProgress();
     }
 
     void recoverOrder() throws IOException {
@@ -481,20 +521,30 @@ final class ChecklistRepository {
     private Map<String, Set<String>> progress() throws ProgressUnavailableException {
         if (savedProgress == null) {
             try {
-                Map<String, Set<String>> legacy = new HashMap<>();
-                for (Map.Entry<String, ?> entry : legacyPreferences().getAll().entrySet()) {
-                    Set<String> keys = PreferenceValues.strings(entry.getValue());
-                    if (!keys.isEmpty()) {
-                        legacy.put(entry.getKey(), Collections.unmodifiableSet(keys));
-                    }
-                }
-                savedProgress = progressStorage.load(legacy);
+                savedProgress = progressStorage.loadForInstallation(installationStamp(), installation());
                 retireLegacyProgress();
             } catch (IOException | SecurityException e) {
                 throw new ProgressUnavailableException(e);
             }
         }
         return savedProgress;
+    }
+
+    private File installationStamp() {
+        return new File(context.getNoBackupFilesDir(), "progress-installation");
+    }
+
+    @SuppressWarnings("deprecation")
+    private String installation() throws IOException {
+        PackageManager packages = context.getPackageManager();
+        try {
+            PackageInfo info = Build.VERSION.SDK_INT >= 33
+                    ? packages.getPackageInfo(context.getPackageName(), PackageManager.PackageInfoFlags.of(0))
+                    : packages.getPackageInfo(context.getPackageName(), 0);
+            return BuildConfig.VERSION_CODE + ":" + info.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IOException("Could not identify the installed app", e);
+        }
     }
 
     private SharedPreferences legacyPreferences() {
@@ -523,7 +573,15 @@ final class ChecklistRepository {
 
     static final class ChangedException extends IOException {}
     static final class PendingDeletionException extends IOException {}
-    static final class PendingRestoreException extends IOException {}
+    static final class PendingRestoreException extends IOException {
+        PendingRestoreException(Exception cause) {
+            super(cause);
+        }
+
+        boolean damaged() {
+            return getCause() instanceof ChecklistRestore.DamagedRestoreException;
+        }
+    }
 
     static final class ProgressUnavailableException extends IOException {
         ProgressUnavailableException(Exception cause) {

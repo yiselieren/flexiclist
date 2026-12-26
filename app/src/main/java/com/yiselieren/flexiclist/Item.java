@@ -5,9 +5,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -26,13 +24,12 @@ public class Item extends ComponentActivity {
     static final String ITEM_REVISION = "itemRevision";
     static final String ITEM_TOPIC = "itemTopic";
     private static final String ITEM_INDEX = "index";
-    private static final int BACK_SWIPE_DISTANCE_DP = 64;
     private static final int CARD_LABEL_RADIUS_DP = 12;
     private record Opened(ChecklistProgress progress, ChecklistProgress.ItemList items, int index,
-                          int firstUnchecked) {}
+                          int firstUnchecked, int[] path) {}
 
     private TextView number;
-    private View item;
+    private ItemCardLayout item;
     private View navigation;
     private Button passedButton;
     private Button checkButton;
@@ -49,15 +46,9 @@ public class Item extends ComponentActivity {
     private List<Checklist.Entry> entries;
     private List<String> itemKeys;
     private String topicKey;
+    private Bundle shownTopic;
     private int firstUncheckedOnLoad;
     private int index;
-    private boolean itemIsRtl;
-    private float backSwipeDistance;
-    private int touchSlop;
-    private float touchStartX;
-    private float touchStartY;
-    private boolean singleTouch;
-    private boolean tapCandidate;
     private ProgressOperation progressOperation;
     private boolean currentPassed;
 
@@ -81,10 +72,12 @@ public class Item extends ComponentActivity {
             finish();
             return;
         }
-        int[] path = getIntent().getIntArrayExtra(Items.TOPIC_PATH);
+        Bundle route = Items.readTopic(getIntent(), savedInstanceState);
+        int[] path = route.getIntArray(Items.TOPIC_PATH);
         int legacyTopicIndex = getIntent().getIntExtra("topicIndex", -1);
         if (path == null && legacyTopicIndex >= 0) {
             path = new int[]{legacyTopicIndex};
+            route.putIntArray(Items.TOPIC_PATH, path);
         }
         boolean flat = path == null;
         if (flat && getIntent().getBooleanExtra(Items.TEMPORARY_CHECKLIST, false)) {
@@ -92,7 +85,6 @@ public class Item extends ComponentActivity {
         }
 
         documentUri = getIntent().getData();
-        int[] topicPath = path;
         ItemPosition requested = savedInstanceState == null
                 ? new ItemPosition(getIntent().getStringExtra(ITEM_REVISION),
                         getIntent().getStringExtra(ITEM_TOPIC),
@@ -103,22 +95,34 @@ public class Item extends ComponentActivity {
         ChecklistRepository repository = ChecklistRepository.get(this);
         ChecklistRepository.run(() -> {
             ChecklistProgress loaded = repository.open(file, documentUri);
-            ChecklistProgress.ItemList items = flat ? loaded.flatItems : loaded.topicAt(topicPath);
-            if (items == null || items.entries.isEmpty()) {
-                return new Opened(loaded, items, 0, 0);
+            ChecklistProgress.TopicSelection selection = Items.resolveTopic(loaded, route);
+            ChecklistProgress.ItemList items = flat ? loaded.flatItems
+                    : selection == null ? null : selection.topic();
+            if (items == null || (items.entries.isEmpty() && !items.topics.isEmpty())) {
+                return new Opened(loaded, null, 0, 0, null);
+            }
+            int[] resolvedPath = selection == null ? null : selection.path();
+            if (items.entries.isEmpty()) {
+                return new Opened(loaded, items, 0, 0, resolvedPath);
             }
             int first = Math.max(0, findUncheckedFrom(0, items.itemKeys(), loaded.checkedItems()));
             int initial = requested.resolve(loaded.revision, items.key(), items.entries.size(), first);
-            return new Opened(loaded, items, initial, first);
+            return new Opened(loaded, items, initial, first, resolvedPath);
         }, (opened, error) -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
             if (error != null) {
                 ChecklistErrors.readAndClose(this, error);
+            } else if (opened.items() == null) {
+                Toast.makeText(this, R.string.checklist_topic_changed, Toast.LENGTH_LONG).show();
+                startActivity(Items.checklistIntent(this, getIntent(), Items.class));
+                temporaryChecklist = null;
+                finish();
             } else {
                 progress = opened.progress();
                 firstUncheckedOnLoad = opened.firstUnchecked();
+                shownTopic = Items.topicArguments(opened.path(), progress, opened.items());
                 showChecklist(theme, flat, opened.items(), opened.index());
             }
         });
@@ -150,8 +154,11 @@ public class Item extends ComponentActivity {
             colors = ItemAppearance.ListColors.load(this);
         }
         setUpItemCard(items.name, flat);
-        backSwipeDistance = BACK_SWIPE_DISTANCE_DP * getResources().getDisplayMetrics().density;
-        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        item.setBackAction(() -> {
+            if (canLeave()) {
+                finish();
+            }
+        });
 
         findViewById(R.id.item_back1).setOnClickListener(view -> back());
         findViewById(R.id.item_forward).setOnClickListener(view -> next());
@@ -162,7 +169,6 @@ public class Item extends ComponentActivity {
                 changeProgress(true);
             }
         });
-        item.setOnTouchListener(this::handleItemTouch);
         if (flat) {
             View reset = findViewById(R.id.checklist_reset_button);
             reset.setVisibility(View.VISIBLE);
@@ -263,6 +269,7 @@ public class Item extends ComponentActivity {
 
     private void updateItemActions() {
         boolean scroll = itemText.overflows();
+        item.setScrollableText(scroll);
         boolean savingProgress = progressOperation.isPending();
         boolean known = progress.progressKnown();
         TextView hint = findViewById(R.id.item_hint);
@@ -341,43 +348,6 @@ public class Item extends ComponentActivity {
         }
     }
 
-    private boolean handleItemTouch(View view, MotionEvent event) {
-        float dx = event.getX() - touchStartX;
-        float dy = event.getY() - touchStartY;
-        boolean withinTapSlop = dx * dx + dy * dy <= touchSlop * touchSlop;
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                touchStartX = event.getX();
-                touchStartY = event.getY();
-                singleTouch = true;
-                tapCandidate = true;
-                break;
-            case MotionEvent.ACTION_MOVE:
-                tapCandidate &= withinTapSlop;
-                break;
-            case MotionEvent.ACTION_POINTER_DOWN:
-            case MotionEvent.ACTION_CANCEL:
-                singleTouch = false;
-                break;
-            case MotionEvent.ACTION_UP:
-                if (singleTouch) {
-                    float swipeDistance = itemIsRtl ? -dx : dx;
-                    if (swipeDistance >= backSwipeDistance && swipeDistance > Math.abs(dy) * 1.5f) {
-                        if (canLeave()) {
-                            finish();
-                        }
-                    } else if (tapCandidate && withinTapSlop) {
-                        view.performClick();
-                    }
-                }
-                singleTouch = false;
-                break;
-            default:
-                break;
-        }
-        return true;
-    }
-
     private static int findUncheckedFrom(int start, List<String> itemKeys, Set<String> checked) {
         int count = itemKeys.size();
         for (int offset = 0; offset < count; offset++) {
@@ -432,8 +402,9 @@ public class Item extends ComponentActivity {
         }
         currentPassed = progress.checkedItems().contains(itemKeys.get(index));
         Checklist.Entry entry = entries.get(index);
-        itemIsRtl = ItemAppearance.isRightToLeft(entry.text());
-        boolean mirrorNavigation = appearance.mirrorNavigationForRtl && itemIsRtl;
+        boolean rtl = ItemAppearance.isRightToLeft(entry.text());
+        item.setItemRtl(rtl);
+        boolean mirrorNavigation = appearance.mirrorNavigationForRtl && rtl;
         navigation.setLayoutDirection(mirrorNavigation
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         number.setText(getString(R.string.item_count_fraction, index + 1, entries.size()));
@@ -453,6 +424,7 @@ public class Item extends ComponentActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        Items.saveTopic(outState, shownTopic);
         if (item != null) {
             outState.putInt(ITEM_INDEX, index);
             outState.putString(ITEM_REVISION, progress.revision);

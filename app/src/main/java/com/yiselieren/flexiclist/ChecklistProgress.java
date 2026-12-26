@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -30,41 +31,81 @@ final class ChecklistProgress {
         info = checklist.info;
         this.key = key;
         this.revision = revision;
-        topics = buildTopics(checklist.topics, "");
+        topics = buildTopics(checklist.topics, "", true);
         flatItems = topics.isEmpty()
-                ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList()) : null;
+                ? new ItemList(checklist.title, checklist.items, "flat", Collections.emptyList(), true) : null;
         update(checked);
     }
 
-    private static List<ItemList> buildTopics(List<Checklist.Topic> source, String keyPrefix) {
+    private static List<ItemList> buildTopics(List<Checklist.Topic> source, String keyPrefix,
+                                              boolean uniqueParent) {
         if (source.isEmpty()) {
             return Collections.emptyList();
         }
         // Match unchanged text after edits and keep repeated headings and items distinct.
         List<ItemList> topics = new ArrayList<>();
         Map<String, Integer> occurrences = new HashMap<>();
+        Map<String, Integer> totals = new HashMap<>();
+        for (Checklist.Topic topic : source) {
+            nextOccurrence(totals, topic.name);
+        }
         for (Checklist.Topic topic : source) {
             int occurrence = nextOccurrence(occurrences, topic.name);
             String key = keyPrefix + hash(topic.name) + "/" + occurrence;
-            List<ItemList> children = buildTopics(topic.topics, key + "/");
+            boolean unique = uniqueParent && totals.get(topic.name) == 1;
+            List<ItemList> children = buildTopics(topic.topics, key + "/", unique);
             if (!topic.items.isEmpty() || !children.isEmpty()) {
-                topics.add(new ItemList(topic.name, topic.items, key, children));
+                topics.add(new ItemList(topic.name, topic.items, key, children, unique));
             }
         }
         return topics;
     }
 
-    ItemList topicAt(int[] path) {
+    record TopicSelection(int[] path, ItemList topic) {}
+
+    TopicSelection selectTopic(int[] path, String expectedRevision, String key, boolean unique) {
+        return selectTopic(topics, revision, path, expectedRevision, key, unique);
+    }
+
+    static TopicSelection selectTopic(List<ItemList> topics, String revision, int[] path,
+                                      String expectedRevision, String key, boolean unique) {
+        if (path.length == 0 || key == null) {
+            return null;
+        }
+        if (!revision.equals(expectedRevision)) {
+            return unique ? findUniqueTopic(topics, key, new int[path.length], 0) : null;
+        }
         List<ItemList> siblings = topics;
-        ItemList topic = null;
+        ItemList found = null;
         for (int index : path) {
             if (index < 0 || index >= siblings.size()) {
                 return null;
             }
-            topic = siblings.get(index);
-            siblings = topic.topics;
+            found = siblings.get(index);
+            siblings = found.topics;
         }
-        return topic;
+        return key.equals(found.key()) ? new TopicSelection(path, found) : null;
+    }
+
+    private static TopicSelection findUniqueTopic(List<ItemList> topics, String key, int[] path, int depth) {
+        for (int index = 0; index < topics.size(); index++) {
+            ItemList topic = topics.get(index);
+            if (!topic.uniqueHeadingPath) {
+                continue;
+            }
+            path[depth] = index;
+            if (depth == path.length - 1) {
+                if (key.equals(topic.key())) {
+                    return new TopicSelection(Arrays.copyOf(path, path.length), topic);
+                }
+            } else {
+                TopicSelection found = findUniqueTopic(topic.topics, key, path, depth + 1);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     static String savedKey(String filename) {
@@ -151,14 +192,17 @@ final class ChecklistProgress {
         final String name;
         final List<Checklist.Entry> entries;
         final List<ItemList> topics;
+        final boolean uniqueHeadingPath;
         private final String key;
         private final List<String> itemKeys;
 
-        ItemList(String name, List<Checklist.Entry> entries, String key, List<ItemList> topics) {
+        ItemList(String name, List<Checklist.Entry> entries, String key, List<ItemList> topics,
+                 boolean uniqueHeadingPath) {
             this.name = name;
             this.entries = entries;
             this.key = key;
             this.topics = topics;
+            this.uniqueHeadingPath = uniqueHeadingPath;
             itemKeys = buildItemKeys();
         }
 

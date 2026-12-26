@@ -903,14 +903,34 @@ public class MainActivity extends AppCompatActivity {
                             (window, which) -> chooseReplacement(filename));
         } else if (row.error() instanceof ChecklistRepository.PendingDeletionException) {
             dialog.setMessage(R.string.checklist_delete_pending);
-        } else if (row.error() instanceof ChecklistRepository.PendingRestoreException) {
-            dialog.setMessage(R.string.checklist_restore_pending);
+        } else if (row.error() instanceof ChecklistRepository.PendingRestoreException failure) {
+            dialog.setMessage(failure.damaged() ? R.string.checklist_restore_damaged
+                            : R.string.checklist_restore_pending)
+                    .setNeutralButton(R.string.checklist_cancel_restore,
+                            (window, which) -> confirmCancelRestore(filename));
         } else {
             dialog.setMessage(ChecklistErrors.read(this, row.error()))
                     .setNeutralButton(R.string.action_save_markdown,
                             (window, which) -> saveAsMarkdown(filename));
         }
         dialog.show();
+    }
+
+    private void confirmCancelRestore(String filename) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.checklist_cancel_restore)
+                .setMessage(R.string.checklist_cancel_restore_message)
+                .setPositiveButton(R.string.checklist_cancel_restore, (dialog, which) -> work(() -> {
+                    repository.cancelRestore(filename);
+                    return null;
+                }, (ignored, error) -> {
+                    if (error != null) {
+                        showLibraryWriteError(R.string.checklist_save_error, error);
+                    }
+                    refreshList();
+                }))
+                .setNegativeButton(R.string.checklist_keep_restore, null)
+                .show();
     }
 
     private void chooseReplacement(String filename) {

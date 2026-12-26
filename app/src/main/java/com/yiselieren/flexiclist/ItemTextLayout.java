@@ -1,6 +1,5 @@
 package com.yiselieren.flexiclist;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -132,14 +131,8 @@ public final class ItemTextLayout extends ScrollView {
     }
 
     @Override
-    public boolean onInterceptTouchEvent(MotionEvent event) {
-        return overflow && super.onInterceptTouchEvent(event);
-    }
-
-    @Override
-    @SuppressLint("ClickableViewAccessibility")
-    public boolean onTouchEvent(MotionEvent event) {
-        // The scroll view handles only scrolling. Checking is a separate button action.
-        return overflow && super.onTouchEvent(event);
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        return (overflow || event.getActionMasked() == MotionEvent.ACTION_CANCEL)
+                && super.dispatchTouchEvent(event);
     }
 }

@@ -11,7 +11,8 @@ FlexiCList stores saved checklists, checklist order, passed items,
 editor drafts, and settings in Android’s private app storage. It may
 cache a temporary copy of a checklist opened from another app and
 associate saved progress with local hashes of the document identifier
-and checklist revision.
+and checklist revision. The latest opened revision and any revisions
+still open can retain checkmarks.
 
 FlexiCList has no accounts, ads, analytics, or crash-reporting service. The maintainer receives information you choose to send when you contact them.
 
@@ -39,7 +40,8 @@ Android’s file picker and share menu give FlexiCList access to individual file
 FlexiCList keeps saved checklists, settings, and progress until you delete or reset them. Delete a saved checklist from its menu, use Reset all progress to clear passed items, or clear FlexiCList’s storage in Android Settings to remove its local data. You can clear temporary copies in Android Settings under the app’s cache controls.
 
 If Android backup or device transfer is enabled, Android can include
-saved checklists, progress, and settings. Drafts stay on the device and
+saved checklists, progress, and settings. FlexiCList clears checkmarks
+on installation or upgrade. Drafts stay on the device and
 are excluded from backup and transfer. FlexiCList checks for abandoned
 drafts older than seven days during library access, at most once an hour
 after a successful check. It retries failed cleanup on later library

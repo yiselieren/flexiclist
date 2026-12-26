@@ -105,6 +105,11 @@
     <string name="checklist_restore_from_file">Restore from file</string>
     <string name="checklist_delete_pending">The file was staged for deletion. Retry to finish removing the checklist and its saved information.</string>
     <string name="checklist_restore_pending">The replacement is waiting for recovery. Tap Retry to finish restoring the checklist and clearing its old checkmarks.</string>
+    <string name="checklist_restore_damaged">The restore record or one of its files could not be verified. Cancel restore to keep any available files as recovery copies.</string>
+    <string name="checklist_cancel_restore">Cancel restore</string>
+    <string name="checklist_cancel_restore_message">Any available files will appear in the library as recovery copies. The missing entry will keep its saved checkmarks.</string>
+    <string name="checklist_keep_restore">Keep pending</string>
+    <string name="checklist_recovered_filename">Recovered %1$s</string>
     <string name="checklist_use_http">Try HTTP</string>
     <string name="checklist_url_download_error">The file could not be downloaded. Check the link and your internet connection.</string>
     <string name="checklist_options">Options for %1$s</string>
@@ -126,6 +131,7 @@
     <string name="checklist_progress_saving">Saving progress…</string>
     <string name="checklist_progress_retry">Try saving again to apply the change.</string>
     <string name="checklist_changed">This checklist changed. Reopen it to continue.</string>
+    <string name="checklist_topic_changed">The selected topic changed. Review the current checklist before continuing.</string>
     <string name="checklist_save_error">Could not save the checklist</string>
     <string name="checklist_format_error">Check the Markdown format on line %1$d. Start with a # title. Put all items directly under the title or group them under ## topics. Add one # per subtopic level, up to ######. Start each item with a dash and a space.</string>
     <string name="checklist_no_items">This checklist has no items.</string>

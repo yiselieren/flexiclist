@@ -21,10 +21,15 @@ import java.util.List;
 public class Items extends ComponentActivity {
     static final String TOPIC_PATH = "topicPath";
     static final String TEMPORARY_CHECKLIST = "temporaryChecklist";
+    private static final String TOPIC_REVISION = "topicRevision";
+    private static final String TOPIC_KEY = "topicKey";
+    private static final String UNIQUE_TOPIC = "uniqueTopic";
+    private static final String SHOWN_TOPIC = "shownTopic";
 
     private BaseAdapter adapter;
     private File temporaryChecklist;
     private ProgressOperation progressOperation;
+    private Bundle shownTopic;
 
     static File checklistFile(Context context, Intent intent) {
         String filename = intent.getStringExtra("filename");
@@ -56,43 +61,51 @@ public class Items extends ComponentActivity {
             finish();
             return;
         }
-        int[] path = getIntent().getIntArrayExtra(TOPIC_PATH);
-        if (path == null && getIntent().getBooleanExtra(TEMPORARY_CHECKLIST, false)) {
+        Bundle route = readTopic(getIntent(), savedInstanceState);
+        if (getIntent().getIntArrayExtra(TOPIC_PATH) == null
+                && getIntent().getBooleanExtra(TEMPORARY_CHECKLIST, false)) {
             temporaryChecklist = file;
         }
 
         ChecklistErrors.showLoading(this);
         ChecklistRepository repository = ChecklistRepository.get(this);
-        ChecklistRepository.run(() -> repository.open(file, getIntent().getData()), (progress, error) -> {
+        ChecklistRepository.run(() -> {
+            ChecklistProgress progress = repository.open(file, getIntent().getData());
+            return new Opened(progress, resolveTopic(progress, route));
+        }, (opened, error) -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
             if (error != null) {
                 ChecklistErrors.readAndClose(this, error);
             } else {
-                showChecklist(theme, file, path, progress);
+                if (route.getIntArray(TOPIC_PATH) != null && opened.selection() == null) {
+                    Toast.makeText(this, R.string.checklist_topic_changed, Toast.LENGTH_LONG).show();
+                }
+                showChecklist(theme, file, opened.progress(), opened.selection());
             }
         });
     }
 
-    private void showChecklist(DisplayTheme theme, File file, int[] path, ChecklistProgress progress) {
+    private record Opened(ChecklistProgress progress, ChecklistProgress.TopicSelection selection) {}
+
+    private void showChecklist(DisplayTheme theme, File file, ChecklistProgress progress,
+                               ChecklistProgress.TopicSelection selection) {
+        int[] path = selection == null ? null : selection.path();
+        ChecklistProgress.ItemList topic = selection == null ? null : selection.topic();
+        shownTopic = topicArguments(path, progress, topic);
         if (path == null && progress.flatItems != null) {
             if (progress.flatItems.entries.isEmpty()) {
                 Toast.makeText(this, R.string.checklist_no_items, Toast.LENGTH_SHORT).show();
             } else {
-                startActivity(checklistIntent(Item.class));
+                startActivity(checklistIntent(Item.class)
+                        .putExtras(topicArguments(null, progress, progress.flatItems)));
                 // The flat checklist's item screen now owns the temporary copy.
                 temporaryChecklist = null;
             }
             finish();
             return;
         }
-        ChecklistProgress.ItemList topic = path == null ? null : progress.topicAt(path);
-        if (path != null && topic == null) {
-            finish();
-            return;
-        }
-
         showTopics(progress, topic, file);
         ListView rows = findViewById(R.id.items_lv);
         ItemAppearance.ListColors colors = theme.isClassic()
@@ -109,16 +122,18 @@ public class Items extends ComponentActivity {
                 return;
             }
             if (position < itemCount) {
-                startActivity(checklistIntent(Item.class).putExtra(Item.START_ITEM_INDEX, position)
+                startActivity(checklistIntent(Item.class).putExtras(shownTopic)
+                        .putExtra(Item.START_ITEM_INDEX, position)
                         .putExtra(Item.ITEM_REVISION, progress.revision)
                         .putExtra(Item.ITEM_TOPIC, topic.key()));
             } else {
                 int childIndex = position - itemCount;
                 int[] childPath = path == null ? new int[1] : Arrays.copyOf(path, path.length + 1);
                 childPath[childPath.length - 1] = childIndex;
-                Class<? extends Activity> screen = topics.get(childIndex).topics.isEmpty()
+                ChecklistProgress.ItemList child = topics.get(childIndex);
+                Class<? extends Activity> screen = child.topics.isEmpty()
                         ? Item.class : Items.class;
-                startActivity(checklistIntent(screen).putExtra(TOPIC_PATH, childPath));
+                startActivity(checklistIntent(screen).putExtras(topicArguments(childPath, progress, child)));
             }
         });
         progressOperation.state().observe(this, state -> {
@@ -181,9 +196,52 @@ public class Items extends ComponentActivity {
     }
 
     private Intent checklistIntent(Class<? extends Activity> screen) {
-        return new Intent(this, screen)
-                .putExtras(getIntent())
-                .setData(getIntent().getData());
+        return checklistIntent(this, getIntent(), screen);
+    }
+
+    static Intent checklistIntent(Context context, Intent source, Class<? extends Activity> screen) {
+        return new Intent(context, screen)
+                .putExtra("filename", source.getStringExtra("filename"))
+                .putExtra(TEMPORARY_CHECKLIST, source.getBooleanExtra(TEMPORARY_CHECKLIST, false))
+                .setData(source.getData());
+    }
+
+    static Bundle readTopic(Intent source, Bundle state) {
+        Bundle saved = state == null ? null : state.getBundle(SHOWN_TOPIC);
+        if (saved != null) {
+            return saved;
+        }
+        Bundle extras = source.getExtras();
+        return extras == null ? new Bundle() : extras;
+    }
+
+    static Bundle topicArguments(int[] path, ChecklistProgress progress, ChecklistProgress.ItemList topic) {
+        Bundle result = new Bundle();
+        result.putIntArray(TOPIC_PATH, path);
+        if (topic != null) {
+            result.putString(TOPIC_REVISION, progress.revision);
+            result.putString(TOPIC_KEY, topic.key());
+            result.putBoolean(UNIQUE_TOPIC, topic.uniqueHeadingPath);
+        }
+        return result;
+    }
+
+    static ChecklistProgress.TopicSelection resolveTopic(ChecklistProgress progress, Bundle route) {
+        int[] path = route.getIntArray(TOPIC_PATH);
+        return path == null ? null : progress.selectTopic(path, route.getString(TOPIC_REVISION),
+                route.getString(TOPIC_KEY), route.getBoolean(UNIQUE_TOPIC));
+    }
+
+    static void saveTopic(Bundle state, Bundle topic) {
+        if (topic != null) {
+            state.putBundle(SHOWN_TOPIC, topic);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        saveTopic(state, shownTopic);
     }
 
     @Override

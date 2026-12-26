@@ -1,7 +1,10 @@
 package com.yiselieren.flexiclist;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,6 +53,50 @@ final class ProgressStorage {
     Map<String, Set<String>> replace(Map<String, Set<String>> current, String key,
                                      Set<String> checked) throws IOException {
         return contents.replace(current, key, checked);
+    }
+
+    Map<String, Set<String>> loadForInstallation(File stamp, String installation) throws IOException {
+        if (stamp.exists()) {
+            if (stamp.length() > 64) {
+                throw new IOException("Invalid installation progress marker");
+            }
+            try (BufferedReader reader = Utils.utf8Reader(new FileInputStream(stamp))) {
+                String recorded = reader.readLine();
+                if (recorded == null || !recorded.matches("[0-9]+:[0-9]+")
+                        || reader.read() != -1) {
+                    throw new IOException("Invalid installation progress marker");
+                }
+                if (installation.equals(recorded)) {
+                    return load(Collections.emptyMap());
+                }
+            }
+        }
+        reset(file.isDirectory());
+        recordInstallation(stamp, installation);
+        return Collections.emptyMap();
+    }
+
+    void recordInstallation(File stamp, String installation) throws IOException {
+        Utils.writeAtomically(stamp,
+                output -> output.write(installation.getBytes(StandardCharsets.US_ASCII)));
+    }
+
+    Map<String, Set<String>> prunePreviews(Map<String, Set<String>> current, PreviewRevisions.Scope scope)
+            throws IOException {
+        Map<String, Set<String>> updated = null;
+        for (String key : current.keySet()) {
+            if (scope.obsolete(key)) {
+                if (updated == null) {
+                    updated = new HashMap<>(current);
+                }
+                updated.remove(key);
+            }
+        }
+        if (updated == null) {
+            return current;
+        }
+        contents.write(updated);
+        return updated;
     }
 
     void reset(boolean preserveDamagedFile) throws IOException {
