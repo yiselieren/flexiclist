@@ -829,6 +829,9 @@ public class MainActivity extends AppCompatActivity {
         if (state == null || state.pending()) {
             return;
         }
+        if (state.error() != null && state.editFilename() == null) {
+            refreshList();
+        }
         if (state.error() == null) {
             progressOperation.clear();
             if (state.editFilename() != null) {

@@ -49,12 +49,16 @@ final class BackSwipe {
         }
     }
 
-    boolean undecided() {
+    private boolean undecided() {
         return direction == Direction.UNDECIDED;
     }
 
     boolean claimed() {
         return direction == Direction.BACK;
+    }
+
+    boolean wantsBack() {
+        return claimed() && !canceled;
     }
 
     boolean dragged() {

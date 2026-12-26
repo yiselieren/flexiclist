@@ -125,6 +125,10 @@ final class ChecklistProgress {
         return "preview:" + DraftFile.hashText(uri) + ":" + revision;
     }
 
+    static boolean isPreviewKey(String key) {
+        return key.startsWith("preview:");
+    }
+
     boolean progressKnown() {
         return status.known;
     }

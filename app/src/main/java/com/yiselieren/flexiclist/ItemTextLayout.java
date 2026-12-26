@@ -132,6 +132,12 @@ public final class ItemTextLayout extends ScrollView {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        if (overflow && event.getActionMasked() == MotionEvent.ACTION_MOVE
+                && getParent() instanceof ItemCardLayout card && card.wantsBackFromText()) {
+            // The text view yields its scroll request once the parent detects a Back swipe.
+            card.requestDisallowInterceptTouchEvent(false);
+            return true;
+        }
         return (overflow || event.getActionMasked() == MotionEvent.ACTION_CANCEL)
                 && super.dispatchTouchEvent(event);
     }

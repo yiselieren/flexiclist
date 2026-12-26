@@ -24,6 +24,7 @@ import java.util.Set;
 final class Utils {
     private static final String TEMP_PREFIX = ".checklist-";
     private static final String TEMP_SUFFIX = ".tmp";
+    private static final int MAX_FILENAME_BYTES = 255;
 
     private Utils() {}
 
@@ -66,11 +67,28 @@ final class Utils {
             name = "checklist";
         }
 
-        File file = new File(dir, name + ".md");
-        for (int suffix = 2; file.exists() || reserved.contains(file.getName()); suffix++) {
-            file = new File(dir, name + " (" + suffix + ").md");
+        for (int suffix = 1; ; suffix++) {
+            String ending = suffix == 1 ? ".md" : " (" + suffix + ").md";
+            String stem = trimUtf8(name, MAX_FILENAME_BYTES - ending.length()).trim();
+            File file = new File(dir, (validFilename(stem) ? stem : "checklist") + ending);
+            if (!file.exists() && !reserved.contains(file.getName())) {
+                return file;
+            }
         }
-        return file;
+    }
+
+    private static String trimUtf8(String text, int budget) {
+        int end = 0;
+        while (end < text.length()) {
+            int codePoint = text.codePointAt(end);
+            int bytes = codePoint <= 0x7f ? 1 : codePoint <= 0x7ff ? 2 : codePoint <= 0xffff ? 3 : 4;
+            if (bytes > budget) {
+                break;
+            }
+            budget -= bytes;
+            end += Character.charCount(codePoint);
+        }
+        return text.substring(0, end);
     }
 
     static Checklist readChecklist(File file) throws IOException {

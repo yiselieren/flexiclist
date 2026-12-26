@@ -269,7 +269,7 @@ public class Item extends ComponentActivity {
 
     private void updateItemActions() {
         boolean scroll = itemText.overflows();
-        item.setScrollableText(scroll);
+        item.setScrollableText(scroll ? itemText : null);
         boolean savingProgress = progressOperation.isPending();
         boolean known = progress.progressKnown();
         TextView hint = findViewById(R.id.item_hint);

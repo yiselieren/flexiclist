@@ -10,9 +10,9 @@ FlexiCList is maintained by Alex Rezinsky. Contact alexrez@gmail.com with privac
 FlexiCList stores saved checklists, checklist order, passed items,
 editor drafts, and settings in Android’s private app storage. It may
 cache a temporary copy of a checklist opened from another app and
-associate saved progress with local hashes of the document identifier
-and checklist revision. The latest opened revision and any revisions
-still open can retain checkmarks.
+associate preview checkmarks in memory with local hashes of the document
+identifier and checklist revision. The latest opened revision and any
+revisions still open can retain checkmarks for the current app session.
 
 FlexiCList has no accounts, ads, analytics, or crash-reporting service. The maintainer receives information you choose to send when you contact them.
 

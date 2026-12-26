@@ -46,15 +46,45 @@ public final class ChecklistRecoveryTest {
         String reordered = ChecklistProgress.documentKey(uri, Utils.loadChecklist(preview).revision());
         assertNotEquals(original, reordered);
 
-        ProgressStorage storage = new ProgressStorage(directory.getRoot());
-        Map<String, Set<String>> empty = storage.load(Map.of());
-        storage.replace(empty, original, Set.of("old-occurrence"));
-        Map<String, Set<String>> reopened = new ProgressStorage(directory.getRoot()).load(Map.of());
-        assertEquals(Set.of("old-occurrence"), reopened.get(same));
-        assertFalse(reopened.containsKey(removed));
-        assertFalse(reopened.containsKey(reordered));
+        Map<String, Set<String>> session = Map.of(original, Set.of("old-occurrence"));
+        assertEquals(Set.of("old-occurrence"), session.get(same));
+        assertFalse(session.containsKey(removed));
+        assertFalse(session.containsKey(reordered));
         assertNotEquals(reordered, ChecklistProgress.documentKey("content://other/document",
                 Utils.loadChecklist(preview).revision()));
+    }
+
+    @Test
+    public void oldPreviewCheckmarksAreRemovedFromSavedProgress() throws IOException {
+        String original = ChecklistProgress.documentKey("content://provider/document", "older");
+        String changed = ChecklistProgress.documentKey("content://provider/document", "newer");
+        File root = directory.getRoot();
+        Map<String, Set<String>> saved = Map.of("saved:library.md", Set.of("keep"));
+        new ProgressFile(new File(root, ".progress")).write(Map.of(
+                original, Set.of("old"), changed, Set.of("new"), "saved:library.md", Set.of("keep")));
+        ProgressStorage progress = new ProgressStorage(root);
+        assertEquals(saved, progress.load(Map.of()));
+        assertEquals(saved, new ProgressFile(new File(root, ".progress")).read());
+    }
+
+    @Test
+    public void recoveryFilenamesFitTheByteLimitEvenAfterSuffixing() throws IOException {
+        String original = "בדיקה".repeat(24) + "א".repeat(4) + ".md";
+        String recovery = "Recovered " + original;
+        File first = Utils.uniqueImportFile(directory.getRoot(), recovery, Set.of());
+        assertTrue(first.getName().startsWith("Recovered "));
+        assertTrue(first.getName().getBytes(StandardCharsets.UTF_8).length <= 255);
+        assertTrue(first.createNewFile());
+        File second = Utils.uniqueImportFile(directory.getRoot(), recovery, Set.of());
+        assertTrue(second.getName().endsWith(" (2).md"));
+        assertTrue(second.getName().getBytes(StandardCharsets.UTF_8).length <= 255);
+
+        String emoji = "Recovered " + "🛩".repeat(90) + ".md";
+        File firstEmoji = Utils.uniqueImportFile(directory.getRoot(), emoji, Set.of());
+        File secondEmoji = Utils.uniqueImportFile(directory.getRoot(), emoji, Set.of(firstEmoji.getName()));
+        assertTrue(secondEmoji.getName().endsWith(" (2).md"));
+        assertTrue(secondEmoji.getName().getBytes(StandardCharsets.UTF_8).length <= 255);
+        assertTrue(StandardCharsets.UTF_8.newEncoder().canEncode(secondEmoji.getName()));
     }
 
     @Test

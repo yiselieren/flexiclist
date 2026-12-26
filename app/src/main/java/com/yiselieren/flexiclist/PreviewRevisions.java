@@ -3,6 +3,7 @@ package com.yiselieren.flexiclist;
 import java.io.File;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -52,8 +53,14 @@ final class PreviewRevisions {
     }
 
     record Scope(String source, Set<String> keep) {
-        boolean obsolete(String key) {
-            return key.startsWith(source) && !keep.contains(key);
+        void prune(Map<String, Set<String>> progress) {
+            Iterator<String> keys = progress.keySet().iterator();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                if (key.startsWith(source) && !keep.contains(key)) {
+                    keys.remove();
+                }
+            }
         }
     }
 }

@@ -41,9 +41,11 @@ final class ChecklistRepository {
             Collections.newSetFromMap(new WeakHashMap<>());
     private final ProgressStorage progressStorage;
     private final PreviewRevisions previews = new PreviewRevisions();
+    private final Map<String, Set<String>> previewProgress = new HashMap<>();
     private final File deletingDirectory;
     private final File restoringDirectory;
     private Map<String, Set<String>> savedProgress;
+    private boolean progressResetPending;
     private DraftStore drafts;
     private long nextDraftPrune;
 
@@ -115,8 +117,10 @@ final class ChecklistRepository {
         Utils.LoadedChecklist loaded = Utils.loadChecklist(file);
         String key = ChecklistProgress.key(file, uri, loaded.revision());
         if (uri != null) {
-            prunePreviews(previews.open(file, key), stored);
-            stored = savedProgress;
+            prunePreviews(previews.open(file, key));
+            if (stored != null) {
+                stored = previewProgress;
+            }
         }
         ChecklistProgress progress = new ChecklistProgress(loaded.checklist(), key, loaded.revision(),
                 checked(stored, key));
@@ -355,19 +359,12 @@ final class ChecklistRepository {
     void removePreview(File file) {
         invalidate(file);
         file.delete();
-        PreviewRevisions.Scope scope = previews.close(file);
-        if (scope != null) {
-            prunePreviews(scope, readableProgress());
-        }
+        prunePreviews(previews.close(file));
     }
 
-    private void prunePreviews(PreviewRevisions.Scope scope, Map<String, Set<String>> stored) {
-        if (scope != null && stored != null) {
-            try {
-                savedProgress = progressStorage.prunePreviews(stored, scope);
-            } catch (IOException | SecurityException e) {
-                Log.w("FlexiCList", "Could not remove obsolete preview progress", e);
-            }
+    private void prunePreviews(PreviewRevisions.Scope scope) {
+        if (scope != null) {
+            scope.prune(previewProgress);
         }
     }
 
@@ -390,7 +387,7 @@ final class ChecklistRepository {
     void setChecked(File file, ChecklistProgress expected, String itemKey, boolean checked)
             throws IOException {
         verifyCurrent(file, expected);
-        Set<String> current = checked(progress(), expected.key);
+        Set<String> current = checked(progressForKey(expected.key), expected.key);
         if (current.contains(itemKey) == checked) {
             return;
         }
@@ -414,7 +411,7 @@ final class ChecklistRepository {
     }
 
     private void clearProgress(String key) throws IOException {
-        if (!checked(progress(), key).isEmpty()) {
+        if (!checked(progressForKey(key), key).isEmpty()) {
             writeProgress(key, Collections.emptySet());
         }
     }
@@ -427,19 +424,24 @@ final class ChecklistRepository {
     }
 
     void resetAll(boolean recover) throws IOException {
-        if (recover && readableProgress() != null) {
+        if (recover && !progressResetPending && readableProgress() != null) {
             return;
         }
-        if (!recover) {
+        if (!recover && !progressResetPending) {
             progress();
         }
-        progressStorage.reset(recover);
-        savedProgress = new HashMap<>();
+        progressResetPending = true;
+        savedProgress = null;
         summaries.clear();
+        for (ChecklistProgress active : openSnapshots) {
+            active.update(null);
+        }
+        savedProgress = progressStorage.resetForInstallation(installationStamp(), installation());
+        previewProgress.clear();
+        progressResetPending = false;
         for (ChecklistProgress active : openSnapshots) {
             active.update(Collections.emptySet());
         }
-        progressStorage.recordInstallation(installationStamp(), installation());
         retireLegacyProgress();
     }
 
@@ -519,6 +521,9 @@ final class ChecklistRepository {
     }
 
     private Map<String, Set<String>> progress() throws ProgressUnavailableException {
+        if (progressResetPending) {
+            throw new ProgressUnavailableException(new IOException("The progress reset must finish"));
+        }
         if (savedProgress == null) {
             try {
                 savedProgress = progressStorage.loadForInstallation(installationStamp(), installation());
@@ -528,6 +533,11 @@ final class ChecklistRepository {
             }
         }
         return savedProgress;
+    }
+
+    private Map<String, Set<String>> progressForKey(String key) throws ProgressUnavailableException {
+        Map<String, Set<String>> stored = progress();
+        return ChecklistProgress.isPreviewKey(key) ? previewProgress : stored;
     }
 
     private File installationStamp() {
@@ -559,7 +569,15 @@ final class ChecklistRepository {
     }
 
     private void writeProgress(String key, Set<String> checked) throws IOException {
-        savedProgress = progressStorage.replace(progress(), key, checked);
+        if (ChecklistProgress.isPreviewKey(key)) {
+            if (checked.isEmpty()) {
+                previewProgress.remove(key);
+            } else {
+                previewProgress.put(key, checked);
+            }
+        } else {
+            savedProgress = progressStorage.replace(progress(), key, checked);
+        }
         String filename = ChecklistProgress.savedName(key);
         if (filename != null) {
             summaries.remove(savedFile(filename));

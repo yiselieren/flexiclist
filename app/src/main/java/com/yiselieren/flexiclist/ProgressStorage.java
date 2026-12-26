@@ -40,7 +40,7 @@ final class ProgressStorage {
         // URI-only progress cannot be assigned safely to a particular document revision.
         Map<String, Set<String>> safe = new HashMap<>();
         for (Map.Entry<String, Set<String>> entry : progress.entrySet()) {
-            if (!entry.getKey().startsWith("document:")) {
+            if (!entry.getKey().startsWith("document:") && !ChecklistProgress.isPreviewKey(entry.getKey())) {
                 safe.put(entry.getKey(), entry.getValue());
             }
         }
@@ -71,32 +71,22 @@ final class ProgressStorage {
                 }
             }
         }
-        reset(file.isDirectory());
-        recordInstallation(stamp, installation);
-        return Collections.emptyMap();
+        return resetForInstallation(stamp, installation);
     }
 
-    void recordInstallation(File stamp, String installation) throws IOException {
-        Utils.writeAtomically(stamp,
-                output -> output.write(installation.getBytes(StandardCharsets.US_ASCII)));
-    }
-
-    Map<String, Set<String>> prunePreviews(Map<String, Set<String>> current, PreviewRevisions.Scope scope)
-            throws IOException {
-        Map<String, Set<String>> updated = null;
-        for (String key : current.keySet()) {
-            if (scope.obsolete(key)) {
-                if (updated == null) {
-                    updated = new HashMap<>(current);
-                }
-                updated.remove(key);
+    Map<String, Set<String>> resetForInstallation(File stamp, String installation) throws IOException {
+        boolean unreadable = false;
+        if (file.exists()) {
+            try {
+                contents.verify();
+            } catch (IOException | SecurityException e) {
+                unreadable = true;
             }
         }
-        if (updated == null) {
-            return current;
-        }
-        contents.write(updated);
-        return updated;
+        reset(unreadable);
+        Utils.writeAtomically(stamp,
+                output -> output.write(installation.getBytes(StandardCharsets.US_ASCII)));
+        return Collections.emptyMap();
     }
 
     void reset(boolean preserveDamagedFile) throws IOException {

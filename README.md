@@ -217,11 +217,12 @@ app shows an error with the option to retry.
 Swipe right across the item to return to the previous screen without
 changing progress. Swipe left when the item text is right to left.
 
-Progress is saved between launches. On installation or upgrade,
-checkmarks start fresh and your checklist files and settings are kept.
+Saved checklist progress survives ordinary launches. **Installation and
+upgrades clear checkmarks.** Your checklist files and settings are kept.
 The main screen shows a progress bar and count such as `3/8 passed`.
-Opened documents keep progress for the latest opened revision and any
-older revisions still open. A new revision starts unchecked.
+Temporary previews keep checkmarks for the latest opened revision and
+any older revisions still open during the current app session. Preview
+checkmarks start fresh when Android restarts the app process.
 If saved progress becomes unreadable, you can still read and navigate
 checklists. Choose **Reset all progress** to start fresh and preserve
 the unreadable file for recovery.

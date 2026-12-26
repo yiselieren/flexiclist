@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,27 +79,56 @@ public final class ChecklistNavigationRecoveryTest {
     }
 
     @Test
+    public void retryAfterAFailedInstallationMarkerWriteKeepsNewCheckmarksOnReload() throws IOException {
+        File root = temporary.getRoot();
+        File stamp = temporary.newFolder("blocked-stamp");
+        ProgressStorage progress = new ProgressStorage(root);
+        assertThrows(IOException.class, () -> progress.resetForInstallation(stamp, "7:100"));
+        assertThrows(IOException.class, () -> progress.loadForInstallation(stamp, "7:100"));
+
+        assertTrue(stamp.delete());
+        Map<String, Set<String>> empty = progress.resetForInstallation(stamp, "7:100");
+        String key = "saved:checklist.md";
+        progress.replace(empty, key, Set.of("checked-after-retry"));
+        assertEquals(Set.of("checked-after-retry"),
+                new ProgressStorage(root).loadForInstallation(stamp, "7:100").get(key));
+    }
+
+    @Test
+    public void upgradeArchivesUnreadableProgressBeforeStartingFresh() throws IOException {
+        File root = temporary.getRoot();
+        File stamp = new File(temporary.newFolder("private"), "stamp");
+        ProgressStorage progress = new ProgressStorage(root);
+        progress.loadForInstallation(stamp, "7:100");
+        byte[] truncated = {0, 0, 0, 1, 0, 0, 0};
+        Files.write(new File(root, ".progress").toPath(), truncated);
+        assertTrue(progress.loadForInstallation(stamp, "7:200").isEmpty());
+        File[] backups = root.listFiles((dir, name) -> name.startsWith(".progress-recovery-"));
+        assertEquals(1, backups.length);
+        assertArrayEquals(truncated, Files.readAllBytes(backups[0].toPath()));
+        assertTrue(new ProgressStorage(root).loadForInstallation(stamp, "7:200").isEmpty());
+    }
+
+    @Test
     public void previewPruningKeepsOpenRevisionsAndTheLatestRevisionAfterClose() throws IOException {
-        ProgressStorage progress = new ProgressStorage(temporary.getRoot());
         PreviewRevisions revisions = new PreviewRevisions();
         String original = ChecklistProgress.documentKey("content://a", "original");
         String changed = ChecklistProgress.documentKey("content://a", "changed");
         String unused = ChecklistProgress.documentKey("content://a", "obsolete");
         String other = ChecklistProgress.documentKey("content://b", "retained");
         String saved = "saved:checklist.md";
-        Map<String, Set<String>> marks = progress.load(Map.of(original, Set.of("a"),
+        Map<String, Set<String>> marks = new HashMap<>(Map.of(original, Set.of("a"),
                 changed, Set.of("b"), unused, Set.of("c"), other, Set.of("d"), saved, Set.of("e")));
         File first = temporary.newFile("first");
         File second = temporary.newFile("second");
         revisions.open(first, original);
-        marks = progress.prunePreviews(marks, revisions.open(second, changed));
+        revisions.open(second, changed).prune(marks);
         assertEquals(Set.of(original, changed, other, saved), marks.keySet());
         assertNull(revisions.open(first, original));
-        marks = progress.prunePreviews(marks, revisions.close(second));
+        revisions.close(second).prune(marks);
         assertEquals(Set.of(original, changed, other, saved), marks.keySet());
-        marks = progress.prunePreviews(marks, revisions.close(first));
+        revisions.close(first).prune(marks);
         assertEquals(Set.of(changed, other, saved), marks.keySet());
-        assertEquals(marks, new ProgressStorage(temporary.getRoot()).load(Map.of()));
     }
 
     @Test

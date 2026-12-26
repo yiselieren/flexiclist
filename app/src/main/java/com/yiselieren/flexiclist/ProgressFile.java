@@ -22,26 +22,39 @@ final class ProgressFile {
     }
 
     Map<String, Set<String>> read() throws IOException {
+        Map<String, Set<String>> result = new HashMap<>();
+        readInto(result);
+        return result;
+    }
+
+    void verify() throws IOException {
+        readInto(null);
+    }
+
+    private void readInto(Map<String, Set<String>> result) throws IOException {
         try (DataInputStream input = new DataInputStream(
                 new BufferedInputStream(new FileInputStream(file)))) {
             if (input.readInt() != VERSION) {
                 throw new IOException("Unsupported checklist progress file");
             }
-            Map<String, Set<String>> result = new HashMap<>();
             int count = readCount(input);
             for (int index = 0; index < count; index++) {
                 String name = input.readUTF();
                 int size = readCount(input);
-                Set<String> keys = new HashSet<>();
+                Set<String> keys = result == null ? null : new HashSet<>();
                 for (int key = 0; key < size; key++) {
-                    keys.add(input.readUTF());
+                    String value = input.readUTF();
+                    if (keys != null) {
+                        keys.add(value);
+                    }
                 }
-                result.put(name, Collections.unmodifiableSet(keys));
+                if (result != null) {
+                    result.put(name, Collections.unmodifiableSet(keys));
+                }
             }
             if (input.read() != -1) {
                 throw new IOException("Unexpected data in checklist progress file");
             }
-            return result;
         }
     }
 
